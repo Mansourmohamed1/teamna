@@ -10,6 +10,8 @@ import 'package:t2mna/features/profile/presentation/widgets/profile_recent_activ
 import 'package:t2mna/features/profile/presentation/widgets/profile_skills_card.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_stats_card.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_verified_banner.dart';
+import 'package:t2mna/features/settings/presentation/pages/settings_screen.dart';
+
 import 'verification_get_started_view.dart';
 
 class ProfileView extends StatefulWidget {
@@ -25,14 +27,14 @@ class _ProfileViewState extends State<ProfileView> {
   @override
   void initState() {
     super.initState();
+
     _profile = UserProfileModel(
       initials: 'NA',
       fullName: 'Nour Adel',
       roleAndCity: 'Flutter Developer · Cairo',
       batchTag: 'DEPI Round 7',
       trackTag: 'Flutter track',
-      bio:
-          'Building mobile apps with BLoC and Firebase. Looking for a team to ship a real product.',
+      bio: 'Building mobile apps with BLoC and Firebase. Looking for a team to ship a real product.',
       isVerified: true,
       verificationTitle: 'Verified · DEPI Round 7',
       verificationDate: 'Confirmed by t2mna on 12 Oct 2026',
@@ -60,21 +62,33 @@ class _ProfileViewState extends State<ProfileView> {
     );
   }
 
+  // Open Edit Profile
   Future<void> _openEditProfile() async {
     final updatedProfile = await Navigator.push<UserProfileModel>(
       context,
       MaterialPageRoute(builder: (_) => EditProfileView(profile: _profile)),
     );
 
-    if (updatedProfile != null) {
-      setState(() => _profile = updatedProfile);
+    if (updatedProfile != null && mounted) {
+      setState(() {
+        _profile = updatedProfile;
+      });
     }
   }
 
+  // Open Verification
   void _openVerification() {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const VerificationGetStartedView()),
+    );
+  }
+
+  // Open Settings
+  void _openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
     );
   }
 
@@ -93,27 +107,40 @@ class _ProfileViewState extends State<ProfileView> {
           ),
           child: Column(
             children: [
-              ProfileHeaderBar(onNotificationsTap: () {}, onSettingsTap: () {}),
+              ProfileHeaderBar(
+                onNotificationsTap: () {},
+                onSettingsTap: _openSettings,
+              ),
+
               SizedBox(height: AppSizes.lg.h),
+
               ProfileInfoCard(profile: _profile, onEditTap: _openEditProfile),
+
               SizedBox(height: AppSizes.md.h),
+
               ProfileVerifiedBanner(
                 title: _profile.verificationTitle,
                 subtitle: _profile.verificationDate,
                 onTap: _openVerification,
               ),
+
               SizedBox(height: AppSizes.md.h),
+
               ProfileStatsCard(
                 projectsCount: _profile.projectsCount,
                 applicationsCount: _profile.applicationsCount,
                 avgMatchPercentage: _profile.avgMatchPercentage,
               ),
+
               SizedBox(height: AppSizes.md.h),
+
               ProfileSkillsCard(
                 skills: _profile.skills,
                 primarySkill: _profile.primarySkill,
               ),
+
               SizedBox(height: AppSizes.md.h),
+
               ProfileRecentActivityCard(
                 activities: _profile.recentActivities,
                 onSeeAllTap: () {},
