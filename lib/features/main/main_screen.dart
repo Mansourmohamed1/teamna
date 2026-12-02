@@ -1,9 +1,10 @@
-
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:t2mna/core/di/injection.dart'; // حسب اسم ملف الـ DI عندك
+import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
@@ -82,9 +83,7 @@ class _MainScreenState extends State<MainScreen> {
                   height: 4.h,
                   decoration: BoxDecoration(
                     color: AppColors.blurcl.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(
-                      AppSizes.radiusRound,
-                    ),
+                    borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                   ),
                 ),
 
@@ -103,8 +102,7 @@ class _MainScreenState extends State<MainScreen> {
                 _buildCreateOption(
                   icon: Icons.rocket_launch_outlined,
                   iconColor: AppColors.primaryColor,
-                  iconBgColor:
-                      AppColors.purple500.withValues(alpha: 0.14),
+                  iconBgColor: AppColors.purple500.withValues(alpha: 0.14),
                   title: 'Create a project',
                   subtitle: 'Start building your team',
                   onTap: () {
@@ -113,12 +111,15 @@ class _MainScreenState extends State<MainScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const BuildTeamProblemView(),
+                        builder: (_) => BlocProvider(
+                          create: (_) =>
+                              getIt<CreateTeamCubit>()..loadInitialOptions(),
+                          child: const BuildTeamProblemView(),
+                        ),
                       ),
                     );
                   },
                 ),
-
                 SizedBox(height: AppSizes.sm.h),
 
                 _buildCreateOption(
@@ -164,8 +165,7 @@ class _MainScreenState extends State<MainScreen> {
                 _buildCreateOption(
                   icon: Icons.sync_rounded,
                   iconColor: AppColors.primaryColor,
-                  iconBgColor:
-                      AppColors.purple500.withValues(alpha: 0.14),
+                  iconBgColor: AppColors.purple500.withValues(alpha: 0.14),
                   title: 'Scope update',
                   subtitle: 'Review & confirm updated project plan',
                   onTap: () {
@@ -174,9 +174,7 @@ class _MainScreenState extends State<MainScreen> {
                     ScopeUpdateBottomSheet.show(
                       context,
                       onAgree: () {
-                        _showMessage(
-                          'You agreed to the updated scope!',
-                        );
+                        _showMessage('You agreed to the updated scope!');
                       },
                       onTalkToTeam: () {
                         setState(() {
@@ -201,8 +199,7 @@ class _MainScreenState extends State<MainScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>
-                            const LeaveProjectHandoffView(),
+                        builder: (_) => const LeaveProjectHandoffView(),
                       ),
                     );
                   },
@@ -231,16 +228,11 @@ class _MainScreenState extends State<MainScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppSizes.radiusXl),
       child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: 14.w,
-          vertical: 14.h,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
         decoration: BoxDecoration(
           color: AppColors.whiteColor,
           borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-          border: Border.all(
-            color: AppColors.bordercl,
-          ),
+          border: Border.all(color: AppColors.bordercl),
         ),
         child: Row(
           children: [
@@ -249,15 +241,9 @@ class _MainScreenState extends State<MainScreen> {
               height: 44.w,
               decoration: BoxDecoration(
                 color: iconBgColor,
-                borderRadius: BorderRadius.circular(
-                  AppSizes.radiusLg,
-                ),
+                borderRadius: BorderRadius.circular(AppSizes.radiusLg),
               ),
-              child: Icon(
-                icon,
-                color: iconColor,
-                size: AppSizes.iconMedium.sp,
-              ),
+              child: Icon(icon, color: iconColor, size: AppSizes.iconMedium.sp),
             ),
 
             SizedBox(width: AppSizes.md.w),
@@ -305,41 +291,25 @@ class _MainScreenState extends State<MainScreen> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20.w,
-          0,
-          20.w,
-          14.h,
-        ),
+        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 14.h),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(
-              AppSizes.radiusRound,
-            ),
+            borderRadius: BorderRadius.circular(AppSizes.radiusRound),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primaryColor.withValues(
-                  alpha: 0.14,
-                ),
+                color: AppColors.primaryColor.withValues(alpha: 0.14),
                 blurRadius: 24,
                 offset: const Offset(0, 8),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(
-              AppSizes.radiusRound,
-            ),
+            borderRadius: BorderRadius.circular(AppSizes.radiusRound),
             child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: 20,
-                sigmaY: 20,
-              ),
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
               child: Container(
                 height: 68.h,
-                padding: EdgeInsets.symmetric(
-                  horizontal: 10.w,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: 10.w),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
@@ -349,13 +319,9 @@ class _MainScreenState extends State<MainScreen> {
                       AppColors.whiteColor.withValues(alpha: 0.22),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(
-                    AppSizes.radiusRound,
-                  ),
+                  borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                   border: Border.all(
-                    color: AppColors.whiteColor.withValues(
-                      alpha: 0.85,
-                    ),
+                    color: AppColors.whiteColor.withValues(alpha: 0.85),
                     width: 1.5,
                   ),
                 ),
@@ -392,9 +358,7 @@ class _MainScreenState extends State<MainScreen> {
                           ),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.whiteColor.withValues(
-                              alpha: 0.5,
-                            ),
+                            color: AppColors.whiteColor.withValues(alpha: 0.5),
                             width: 1.2,
                           ),
                           boxShadow: [
@@ -458,17 +422,12 @@ class _MainScreenState extends State<MainScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
-        padding: EdgeInsets.symmetric(
-          horizontal: 10.w,
-          vertical: 6.h,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.primaryColor.withValues(alpha: 0.14)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(
-            AppSizes.radiusXl,
-          ),
+          borderRadius: BorderRadius.circular(AppSizes.radiusXl),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -495,9 +454,7 @@ class _MainScreenState extends State<MainScreen> {
                 color: isSelected
                     ? AppColors.primaryColor
                     : AppColors.lightPrimaryColor,
-                fontWeight: isSelected
-                    ? FontWeight.w600
-                    : FontWeight.w500,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
           ],
@@ -515,10 +472,7 @@ class _MainScreenState extends State<MainScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: IndexedStack(
-              index: _selectedIndex,
-              children: _screens,
-            ),
+            child: IndexedStack(index: _selectedIndex, children: _screens),
           ),
 
           Positioned(
