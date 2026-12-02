@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class ActiveSessionTile extends StatelessWidget {
@@ -7,7 +6,6 @@ class ActiveSessionTile extends StatelessWidget {
   final String location;
   final bool isCurrent;
   final VoidCallback? onSignOut;
-
   const ActiveSessionTile({
     super.key,
     required this.icon,
@@ -16,15 +14,11 @@ class ActiveSessionTile extends StatelessWidget {
     this.isCurrent = false,
     this.onSignOut,
   });
-
   @override
   Widget build(BuildContext context) {
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
           Container(
@@ -34,11 +28,7 @@ class ActiveSessionTile extends StatelessWidget {
               color: const Color(0xFFDBE7FB),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(
-              icon,
-              color: const Color(0xFF2A55A8),
-              size: 20,
-            ),
+            child: Icon(icon, color: const Color(0xFF2A55A8), size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -68,10 +58,7 @@ class ActiveSessionTile extends StatelessWidget {
           ),
           if (isCurrent)
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 4,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: const Color(0xFFD9F2EA),
                 borderRadius: BorderRadius.circular(999),
