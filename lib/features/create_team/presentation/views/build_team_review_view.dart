@@ -21,11 +21,14 @@ class BuildTeamReviewView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocConsumer<CreateTeamCubit, CreateTeamState>(
       listener: (context, state) {
+        if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+
         if (state is CreateTeamSuccess) {
           if (state.isDraft) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Draft saved successfully!')),
             );
+            Navigator.popUntil(context, (route) => route.isFirst);
           } else {
             Navigator.pushAndRemoveUntil(
               context,
@@ -63,7 +66,9 @@ class BuildTeamReviewView extends StatelessWidget {
                     totalSteps: 5,
                     leadingIcon: Icons.arrow_back,
                     onLeadingTap: () => Navigator.pop(context),
-                    onDraftTap: () => cubit.submitProject(isDraft: true),
+                    onDraftTap: isLoading
+                        ? () {}
+                        : () => cubit.submitProject(isDraft: true),
                   ),
                   Expanded(
                     child: Skeletonizer(
@@ -134,7 +139,7 @@ class BuildTeamReviewView extends StatelessWidget {
                         ),
                         SizedBox(height: AppSizes.md.h),
                         AppButton(
-                          text: 'Save as draft',
+                          text: isLoading ? 'Saving...' : 'Save as draft',
                           width: double.infinity,
                           backgroundColor: AppColors.purple500.withValues(
                             alpha: 0.14,

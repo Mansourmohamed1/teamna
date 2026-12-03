@@ -26,6 +26,23 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
   final _formKey = GlobalKey<FormState>();
   final _projectNameController = TextEditingController();
   final _problemStatementController = TextEditingController();
+  bool _hasSyncedInitialDraft = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncControllersFromCubit();
+  }
+
+  void _syncControllersFromCubit() {
+    if (_hasSyncedInitialDraft) return;
+    final form = context.read<CreateTeamCubit>().formData;
+    if (form.projectName.isNotEmpty || form.problemStatement.isNotEmpty) {
+      _projectNameController.text = form.projectName;
+      _problemStatementController.text = form.problemStatement;
+      _hasSyncedInitialDraft = true;
+    }
+  }
 
   @override
   void dispose() {
@@ -66,7 +83,9 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
   Widget build(BuildContext context) {
     return BlocConsumer<CreateTeamCubit, CreateTeamState>(
       listener: (context, state) {
-        if (state is CreateTeamSuccess && state.isDraft) {
+        if (state is CreateTeamLoaded) {
+          _syncControllersFromCubit();
+        } else if (state is CreateTeamSuccess && state.isDraft) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Draft saved successfully!')),
           );
@@ -83,6 +102,11 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
         final domains = form.availableDomains.isEmpty
             ? ['EdTech', 'Health', 'Transport', 'FinTech']
             : form.availableDomains;
+
+        final matchedDomain = domains.firstWhere(
+          (d) => d.toLowerCase() == form.selectedDomain.toLowerCase(),
+          orElse: () => form.selectedDomain,
+        );
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
@@ -161,7 +185,7 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                                   fontWeight: FontWeight.w700,
                                 ),
                                 items: domains,
-                                selectedItems: {form.selectedDomain},
+                                selectedItems: {matchedDomain},
                                 onItemToggle: cubit.selectDomain,
                               ),
                             ],

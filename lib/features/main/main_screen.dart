@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:t2mna/core/di/injection.dart'; // حسب اسم ملف الـ DI عندك
+import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
@@ -11,7 +11,7 @@ import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
 import 'package:t2mna/features/create_team/presentation/views/build_team_problem_view.dart';
-import 'package:t2mna/features/home/presentation/pages/home_screen.dart';
+import 'package:t2mna/features/home/presentation/views/home_screen.dart';
 import 'package:t2mna/features/leader_applicants/presentation/views/leader_applicants_view.dart';
 import 'package:t2mna/features/leader_applicants/presentation/views/leave_project_handoff_view.dart';
 import 'package:t2mna/features/leader_applicants/presentation/views/scope_update_bottom_sheet.dart';
@@ -106,10 +106,10 @@ class _MainScreenState extends State<MainScreen> {
                   title: 'Create a project',
                   subtitle: 'Start building your team',
                   onTap: () {
+                    final navigator = Navigator.of(context);
                     Navigator.pop(sheetContext);
 
-                    Navigator.push(
-                      context,
+                    navigator.push(
                       MaterialPageRoute(
                         builder: (_) => BlocProvider(
                           create: (_) =>
