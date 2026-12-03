@@ -24,6 +24,18 @@ import 'package:t2mna/features/create_team/domain/usecases/save_project_usecase.
     as _i763;
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart'
     as _i822;
+import 'package:t2mna/features/home/data/datasources/home_remote_datasource.dart'
+    as _i499;
+import 'package:t2mna/features/home/data/repositories/home_repository_impl.dart'
+    as _i586;
+import 'package:t2mna/features/home/domain/repositories/home_repository_interface.dart'
+    as _i647;
+import 'package:t2mna/features/home/domain/usecases/get_home_data_usecase.dart'
+    as _i521;
+import 'package:t2mna/features/home/domain/usecases/publish_draft_usecase.dart'
+    as _i633;
+import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart'
+    as _i904;
 
 extension GetItInjectableX on _i174.GetIt {
   // initializes the registration of main-scope dependencies inside of GetIt
@@ -34,6 +46,9 @@ extension GetItInjectableX on _i174.GetIt {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     gh.factory<_i925.CreateTeamRemoteDataSource>(
       () => _i925.CreateTeamRemoteDataSourceImpl(),
+    );
+    gh.factory<_i499.HomeRemoteDataSource>(
+      () => _i499.HomeRemoteDataSourceImpl(),
     );
     gh.factory<_i825.CreateTeamRepositoryInterface>(
       () => _i118.CreateTeamRepositoryImpl(
@@ -52,6 +67,21 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i822.CreateTeamCubit(
         getTeamOptionsUseCase: gh<_i808.GetTeamOptionsUseCase>(),
         saveProjectUseCase: gh<_i763.SaveProjectUseCase>(),
+      ),
+    );
+    gh.factory<_i647.HomeRepositoryInterface>(
+      () => _i586.HomeRepositoryImpl(gh<_i499.HomeRemoteDataSource>()),
+    );
+    gh.factory<_i521.GetHomeDataUseCase>(
+      () => _i521.GetHomeDataUseCase(gh<_i647.HomeRepositoryInterface>()),
+    );
+    gh.factory<_i633.PublishDraftUseCase>(
+      () => _i633.PublishDraftUseCase(gh<_i647.HomeRepositoryInterface>()),
+    );
+    gh.factory<_i904.HomeCubit>(
+      () => _i904.HomeCubit(
+        gh<_i521.GetHomeDataUseCase>(),
+        gh<_i633.PublishDraftUseCase>(),
       ),
     );
     return this;

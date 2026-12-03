@@ -22,6 +22,7 @@ class BuildTeamRolesView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocConsumer<CreateTeamCubit, CreateTeamState>(
       listener: (context, state) {
+        if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
         if (state is CreateTeamSuccess && state.isDraft) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Draft saved successfully!')),
@@ -99,7 +100,7 @@ class BuildTeamRolesView extends StatelessWidget {
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               itemCount: roles.length,
-                              separatorBuilder: (_, __) =>
+                              separatorBuilder: (_, _) =>
                                   SizedBox(height: 14.h),
                               itemBuilder: (context, index) {
                                 return RoleCounterCard(
@@ -110,7 +111,7 @@ class BuildTeamRolesView extends StatelessWidget {
                               },
                             ),
                             SizedBox(height: AppSizes.lg.h),
-                            TotalSeatsCard(totalSeats: form.totalSeats),
+                            TotalSeatsCard(totalSeats: form.totalSeats()),
                           ],
                         ),
                       ),
@@ -127,7 +128,7 @@ class BuildTeamRolesView extends StatelessWidget {
                       onPressed: isLoading
                           ? () {}
                           : () {
-                              if (form.totalSeats == 0) {
+                              if (form.totalSeats() == 0) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text(

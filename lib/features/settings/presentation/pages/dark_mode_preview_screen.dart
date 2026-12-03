@@ -22,7 +22,7 @@ class _DarkModePreviewScreenState
   bool _boldText = false;
   bool _reduceMotion = false;
 
-  static const bool _isDark = true;
+  static const bool isDark = true;
 
   @override
   Widget build(BuildContext context) {

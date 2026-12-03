@@ -21,6 +21,7 @@ class BuildTeamStackView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocConsumer<CreateTeamCubit, CreateTeamState>(
       listener: (context, state) {
+        if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
         if (state is CreateTeamSuccess && state.isDraft) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Draft saved successfully!')),
@@ -41,6 +42,10 @@ class BuildTeamStackView extends StatelessWidget {
                 'Back-End': ['Firebase', 'Node.js'],
               }
             : form.techCategories;
+
+        final normalizedSelected = form.selectedStacks
+            .map((s) => s.trim().toLowerCase())
+            .toSet();
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
@@ -87,12 +92,20 @@ class BuildTeamStackView extends StatelessWidget {
                             ),
                             SizedBox(height: AppSizes.xxl.h),
                             ...categories.entries.map((entry) {
+                              final matchedItems = entry.value
+                                  .where(
+                                    (item) => normalizedSelected.contains(
+                                      item.trim().toLowerCase(),
+                                    ),
+                                  )
+                                  .toSet();
+
                               return Padding(
                                 padding: EdgeInsets.only(bottom: AppSizes.xl.h),
                                 child: SelectableChipGroup(
                                   title: entry.key,
                                   items: entry.value,
-                                  selectedItems: form.selectedStacks,
+                                  selectedItems: matchedItems,
                                   onItemToggle: cubit.toggleStack,
                                 ),
                               );

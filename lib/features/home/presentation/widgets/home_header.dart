@@ -3,7 +3,17 @@ import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key});
+  final String userName;
+  final String initials;
+  final VoidCallback? onNotificationTap;
+
+  const HomeHeader({
+    super.key,
+    required this.userName,
+    required this.initials,
+    this.onNotificationTap,
+  });
+
   @override
   Widget build(BuildContext context) => Row(
     children: [
@@ -16,7 +26,7 @@ class HomeHeader extends StatelessWidget {
         ),
         alignment: Alignment.center,
         child: Text(
-          'NA',
+          initials,
           style: TextStyles.caption2.copyWith(
             color: AppColors.orangeColor,
             fontWeight: FontWeight.w700,
@@ -32,7 +42,7 @@ class HomeHeader extends StatelessWidget {
             style: TextStyles.caption2.copyWith(color: AppColors.blurcl),
           ),
           Text(
-            'Nour Adel',
+            userName,
             style: TextStyles.body.copyWith(
               color: AppColors.primaryColor,
               fontWeight: FontWeight.w700,
@@ -47,7 +57,7 @@ class HomeHeader extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         child: IconButton(
-          onPressed: () {},
+          onPressed: onNotificationTap ?? () {},
           icon: const Icon(
             Icons.notifications_none,
             color: AppColors.primaryColor,

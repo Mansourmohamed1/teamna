@@ -10,20 +10,15 @@ class CreateTeamLoading extends CreateTeamState {}
 class CreateTeamLoaded extends CreateTeamState {
   final List<String> availableDomains;
   final Map<String, List<String>> techCategories;
-
   final String projectName;
   final String problemStatement;
   final String selectedDomain;
-
   final Set<String> selectedStacks;
-
   final List<TeamRoleEntity> roles;
-
   final String selectedHours;
   final String selectedDuration;
   final String selectedTerm;
   final bool requireExitHandoff;
-
   final ProjectEntity? savedProject;
 
   CreateTeamLoaded({
@@ -41,11 +36,11 @@ class CreateTeamLoaded extends CreateTeamState {
     this.savedProject,
   });
 
-  int get totalSeats => roles.fold(0, (sum, r) => sum + r.count);
+  int totalSeats() => roles.fold(0, (sum, r) => sum + r.count);
 
-  String get formattedStack => selectedStacks.join(' · ');
+  String formattedStack() => selectedStacks.join(' · ');
 
-  String get formattedOpenSeats {
+  String formattedOpenSeats() {
     final activeRoles = roles.where((r) => r.count > 0).toList();
     if (activeRoles.isEmpty) return 'No seats selected';
     return activeRoles
@@ -53,7 +48,7 @@ class CreateTeamLoaded extends CreateTeamState {
         .join(' · ');
   }
 
-  String get formattedCommitment => '$selectedHours · $selectedDuration';
+  String formattedCommitment() => '$selectedHours · $selectedDuration';
 
   CreateTeamLoaded copyWith({
     List<String>? availableDomains,
@@ -90,10 +85,7 @@ class CreateTeamSuccess extends CreateTeamState {
   final ProjectEntity project;
   final bool isDraft;
 
-  CreateTeamSuccess({
-    required this.project,
-    this.isDraft = false,
-  });
+  CreateTeamSuccess({required this.project, this.isDraft = false});
 }
 
 class CreateTeamError extends CreateTeamState {
