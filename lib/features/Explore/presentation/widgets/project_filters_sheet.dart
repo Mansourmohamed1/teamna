@@ -2,17 +2,37 @@ import 'package:flutter/material.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
+import '../cubit/explore_state.dart';
+
 class ProjectFiltersSheet extends StatefulWidget {
-  const ProjectFiltersSheet({super.key});
+  final ExploreFilterState initialFilters;
+  final int totalMatchingCount;
+
+  const ProjectFiltersSheet({
+    super.key,
+    required this.initialFilters,
+    required this.totalMatchingCount,
+  });
+
   @override
   State<ProjectFiltersSheet> createState() => _ProjectFiltersSheetState();
 }
 
 class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
-  final selectedRoles = <String>{'Flutter'};
-  final selectedRounds = <String>{'DEPI', 'Round 7'};
-  String commitment = '5–10h';
-  String stage = 'MVP';
+  late Set<String> selectedRoles;
+  late Set<String> selectedDomains;
+  late String commitment;
+  late String stage;
+
+  @override
+  void initState() {
+    super.initState();
+    selectedRoles = Set<String>.from(widget.initialFilters.roles);
+    selectedDomains = Set<String>.from(widget.initialFilters.domains);
+    commitment = widget.initialFilters.commitment;
+    stage = widget.initialFilters.stage;
+  }
+
   @override
   Widget build(BuildContext context) => SafeArea(
     child: Padding(
@@ -44,7 +64,7 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
               TextButton(
                 onPressed: () => setState(() {
                   selectedRoles.clear();
-                  selectedRounds.clear();
+                  selectedDomains.clear();
                   commitment = 'Any';
                   stage = 'Any';
                 }),
@@ -55,25 +75,25 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
               ),
             ],
           ),
-          _heading('Missing role'),
-          _multi([
+          heading('Missing role'),
+          multi([
             'Flutter',
             'Front-End',
             'Back-End',
             'UI/UX',
             'QA',
           ], selectedRoles),
-          _heading('Initiative & round'),
-          _multi(['DEPI', 'Round 7', 'NTI', 'ITI'], selectedRounds),
-          _heading('Commitment'),
-          _single(
-            ['Under 5h', '5–10h', '10h+'],
+          heading('Domain'),
+          multi(['Transport', 'EdTech', 'Health', 'FinTech'], selectedDomains),
+          heading('Commitment'),
+          single(
+            ['Any', '5h', '10h', '15h'],
             commitment,
             (v) => setState(() => commitment = v),
           ),
-          _heading('Stage'),
-          _single(
-            ['Idea', 'MVP', 'Building'],
+          heading('Stage'),
+          single(
+            ['Any', 'Idea', 'MVP', 'Building'],
             stage,
             (v) => setState(() => stage = v),
           ),
@@ -82,7 +102,15 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
             width: double.infinity,
             height: 50,
             child: ElevatedButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(
+                context,
+                ExploreFilterState(
+                  roles: selectedRoles,
+                  domains: selectedDomains,
+                  commitment: commitment,
+                  stage: stage,
+                ),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.orangeColor,
                 foregroundColor: Colors.white,
@@ -91,14 +119,15 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
                   borderRadius: BorderRadius.circular(13),
                 ),
               ),
-              child: const Text('Show 24 projects'),
+              child: Text('Apply filters (${widget.totalMatchingCount})'),
             ),
           ),
         ],
       ),
     ),
   );
-  Widget _heading(String s) => Padding(
+
+  Widget heading(String s) => Padding(
     padding: const EdgeInsets.only(top: 14, bottom: 9),
     child: Text(
       s,
@@ -108,7 +137,8 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
       ),
     ),
   );
-  Widget _multi(List<String> options, Set<String> values) => Wrap(
+
+  Widget multi(List<String> options, Set<String> values) => Wrap(
     spacing: 7,
     runSpacing: 8,
     children: options
@@ -132,7 +162,8 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
         )
         .toList(),
   );
-  Widget _single(
+
+  Widget single(
     List<String> options,
     String value,
     ValueChanged<String> change,
