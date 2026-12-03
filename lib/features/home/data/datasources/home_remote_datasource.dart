@@ -14,10 +14,10 @@ abstract class HomeRemoteDataSource {
 
 @Injectable(as: HomeRemoteDataSource)
 class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore firestore = FirebaseFirestore.instance;
+  final FirebaseAuth auth = FirebaseAuth.instance;
 
-  String _buildInitials(String name) {
+  String buildInitials(String name) {
     final parts = name
         .trim()
         .split(RegExp(r'\s+'))
@@ -31,7 +31,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         .toUpperCase();
   }
 
-  List<String> _parseStringList(dynamic raw) {
+  List<String> parseStringList(dynamic raw) {
     if (raw == null) return const [];
     if (raw is List) {
       return raw
@@ -59,12 +59,11 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
 
   @override
   Stream<HomeSummaryEntity> watchHomeData() {
-    return _firestore.collection('projects').snapshots().asyncMap((
+    return firestore.collection('projects').snapshots().asyncMap((
       projectsSnapshot,
     ) async {
-      final user = _auth.currentUser;
+      final user = auth.currentUser;
       final uid = user?.uid ?? '';
-
       String userName = user?.displayName?.trim().isNotEmpty == true
           ? user!.displayName!.trim()
           : (user?.email?.split('@').first ?? 'Developer');
@@ -73,7 +72,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
 
       if (uid.isNotEmpty) {
         try {
-          final userDoc = await _firestore.collection('users').doc(uid).get();
+          final userDoc = await firestore.collection('users').doc(uid).get();
           if (userDoc.exists && userDoc.data() != null) {
             final uData = userDoc.data()!;
             final fullName =
@@ -86,8 +85,8 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
             if (fullName.isNotEmpty) {
               userName = fullName;
             }
-            userStack = _parseStringList(uData['techStack'] ?? uData['skills']);
-            createdProjectsIds = _parseStringList(uData['createdProjects']);
+            userStack = parseStringList(uData['techStack'] ?? uData['skills']);
+            createdProjectsIds = parseStringList(uData['createdProjects']);
           }
         } catch (e) {
           debugPrint('Home user doc read skipped: $e');
@@ -147,7 +146,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       int pendingInvitesCount = 0;
       if (uid.isNotEmpty) {
         try {
-          final appsSnap = await _firestore
+          final appsSnap = await firestore
               .collection('applications')
               .where('status', isEqualTo: 'pending')
               .get();
@@ -165,7 +164,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       int openTasksCount = 0;
       if (uid.isNotEmpty) {
         try {
-          final tasksSnap = await _firestore.collection('tasks').get();
+          final tasksSnap = await firestore.collection('tasks').get();
           openTasksCount = tasksSnap.docs.where((d) {
             final data = d.data();
             final status = (data['status'] ?? '').toString().toLowerCase();
@@ -185,7 +184,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
 
       return HomeSummaryEntity(
         userName: userName,
-        userInitials: _buildInitials(userName),
+        userInitials: buildInitials(userName),
         activeProjectsCount: activeProjectsCount,
         pendingInvitesCount: pendingInvitesCount,
         openTasksCount: openTasksCount,
@@ -200,7 +199,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
 
   @override
   Future<void> publishDraft(String projectId) async {
-    await _firestore.collection('projects').doc(projectId).update({
+    await firestore.collection('projects').doc(projectId).update({
       'status': 'published',
       'updatedAt': FieldValue.serverTimestamp(),
     });

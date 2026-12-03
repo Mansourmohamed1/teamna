@@ -21,6 +21,7 @@ class BuildTeamStackView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocConsumer<CreateTeamCubit, CreateTeamState>(
       listener: (context, state) {
+        if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
         if (state is CreateTeamSuccess && state.isDraft) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Draft saved successfully!')),

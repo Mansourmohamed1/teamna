@@ -1,6 +1,5 @@
 import 'package:t2mna/features/create_team/domain/entities/team_role_entity.dart';
-
-import '../../domain/entities/home_project_entity.dart';
+import 'package:t2mna/features/home/domain/entities/home_project_entity.dart';
 
 class HomeProjectModel extends HomeProjectEntity {
   const HomeProjectModel({
@@ -19,7 +18,7 @@ class HomeProjectModel extends HomeProjectEntity {
     required super.status,
   });
 
-  static List<String> _parseStringList(dynamic raw) {
+  static List<String> parseStringList(dynamic raw) {
     if (raw == null) return const [];
     if (raw is List) {
       return raw
@@ -45,7 +44,7 @@ class HomeProjectModel extends HomeProjectEntity {
     return const [];
   }
 
-  static List<TeamRoleEntity> _parseRoles(dynamic rawRoles) {
+  static List<TeamRoleEntity> parseRoles(dynamic rawRoles) {
     if (rawRoles == null) return const [];
     if (rawRoles is List) {
       return rawRoles
@@ -126,7 +125,7 @@ class HomeProjectModel extends HomeProjectEntity {
         ? Map<String, dynamic>.from(rawRules)
         : <String, dynamic>{};
 
-    final parsedRoles = _parseRoles(
+    final parsedRoles = parseRoles(
       data['roles'] ?? data['requiredRoles'] ?? commitment['roles'],
     );
     final List<TeamRoleEntity> finalRoles = List<TeamRoleEntity>.from(
@@ -165,7 +164,7 @@ class HomeProjectModel extends HomeProjectEntity {
       projectName: (data['projectName'] ?? 'Untitled Project').toString(),
       problemStatement: (data['problemStatement'] ?? '').toString(),
       domainId: (data['domainId'] ?? '').toString(),
-      techStack: _parseStringList(data['techStack']),
+      techStack: parseStringList(data['techStack']),
       roles: finalRoles,
       totalOpenSeats: openSeats,
       activeMembers: (data['activeMembers'] as num?)?.toInt() ?? 1,

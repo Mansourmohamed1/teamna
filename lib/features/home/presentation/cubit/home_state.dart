@@ -1,4 +1,5 @@
-import '../../domain/entities/home_summary_entity.dart';
+
+import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 
 abstract class HomeState {}
 

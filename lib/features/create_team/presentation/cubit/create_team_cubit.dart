@@ -13,24 +13,22 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
   final GetTeamOptionsUseCase getTeamOptionsUseCase;
   final SaveProjectUseCase saveProjectUseCase;
 
-  CreateTeamLoaded _formData = CreateTeamLoaded();
-  bool _isEditingDraft = false;
-  List<TeamRoleEntity> _pendingDraftRoles = const [];
-  String? _pendingDraftHours;
-  String? _pendingDraftDuration;
-  String? _pendingDraftTerm;
-  String? _pendingDraftDomain;
+  CreateTeamLoaded formData = CreateTeamLoaded();
+  bool isEditingDraft = false;
+  List<TeamRoleEntity> pendingDraftRoles = const [];
+  String? pendingDraftHours;
+  String? pendingDraftDuration;
+  String? pendingDraftTerm;
+  String? pendingDraftDomain;
 
   CreateTeamCubit({
     required this.getTeamOptionsUseCase,
     required this.saveProjectUseCase,
   }) : super(CreateTeamInitial());
 
-  CreateTeamLoaded get formData => _formData;
-
   void emitForm(CreateTeamLoaded updated) {
-    _formData = updated;
-    emit(_formData);
+    formData = updated;
+    emit(formData);
   }
 
   Future<void> loadInitialOptions() async {
@@ -38,18 +36,18 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     try {
       final options = await getTeamOptionsUseCase();
 
-      final draftRolesSource = _pendingDraftRoles.isNotEmpty
-          ? _pendingDraftRoles
-          : _formData.roles;
+      final draftRolesSource = pendingDraftRoles.isNotEmpty
+          ? pendingDraftRoles
+          : formData.roles;
 
-      final mergedRoles = _mergeRolesWithDraft(
+      final mergedRoles = mergeRolesWithDraft(
         baseRoles: options.availableRoles,
-        draftRoles: _isEditingDraft ? draftRolesSource : const [],
+        draftRoles: isEditingDraft ? draftRolesSource : const [],
       );
 
       String resolvedDomain;
-      final desiredDomain = _pendingDraftDomain ?? _formData.selectedDomain;
-      if (_isEditingDraft && desiredDomain.isNotEmpty) {
+      final desiredDomain = pendingDraftDomain ?? formData.selectedDomain;
+      if (isEditingDraft && desiredDomain.isNotEmpty) {
         resolvedDomain = options.domains.firstWhere(
           (d) => d.toLowerCase().trim() == desiredDomain.toLowerCase().trim(),
           orElse: () => desiredDomain,
@@ -60,22 +58,22 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
             : '';
       }
 
-      final resolvedHours = _isEditingDraft
-          ? _normalizeHoursOption(_pendingDraftHours ?? _formData.selectedHours)
-          : _formData.selectedHours;
+      final resolvedHours = isEditingDraft
+          ? normalizeHoursOption(pendingDraftHours ?? formData.selectedHours)
+          : formData.selectedHours;
 
-      final resolvedDuration = _isEditingDraft
-          ? _normalizeDurationOption(
-              _pendingDraftDuration ?? _formData.selectedDuration,
+      final resolvedDuration = isEditingDraft
+          ? normalizeDurationOption(
+              pendingDraftDuration ?? formData.selectedDuration,
             )
-          : _formData.selectedDuration;
+          : formData.selectedDuration;
 
-      final resolvedTerm = _isEditingDraft
-          ? _normalizeTermOption(_pendingDraftTerm ?? _formData.selectedTerm)
-          : _formData.selectedTerm;
+      final resolvedTerm = isEditingDraft
+          ? normalizeTermOption(pendingDraftTerm ?? formData.selectedTerm)
+          : formData.selectedTerm;
 
       emitForm(
-        _formData.copyWith(
+        formData.copyWith(
           availableDomains: options.domains,
           selectedDomain: resolvedDomain,
           techCategories: options.techCategories,
@@ -96,7 +94,7 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     required String problemStatement,
   }) {
     emitForm(
-      _formData.copyWith(
+      formData.copyWith(
         projectName: projectName,
         problemStatement: problemStatement,
       ),
@@ -104,12 +102,12 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
   }
 
   void selectDomain(String domain) {
-    _pendingDraftDomain = domain;
-    emitForm(_formData.copyWith(selectedDomain: domain));
+    pendingDraftDomain = domain;
+    emitForm(formData.copyWith(selectedDomain: domain));
   }
 
   void toggleStack(String stack) {
-    final updated = Set<String>.from(_formData.selectedStacks);
+    final updated = Set<String>.from(formData.selectedStacks);
     final existingMatch = updated
         .where((item) => item.toLowerCase() == stack.toLowerCase())
         .toList();
@@ -119,68 +117,68 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     } else {
       updated.add(stack);
     }
-    emitForm(_formData.copyWith(selectedStacks: updated));
+    emitForm(formData.copyWith(selectedStacks: updated));
   }
 
   void incrementRole(int index) {
-    final updatedRoles = List.of(_formData.roles);
+    final updatedRoles = List.of(formData.roles);
     final role = updatedRoles[index];
     updatedRoles[index] = role.copyWith(count: role.count + 1);
-    _pendingDraftRoles = updatedRoles;
-    emitForm(_formData.copyWith(roles: updatedRoles));
+    pendingDraftRoles = updatedRoles;
+    emitForm(formData.copyWith(roles: updatedRoles));
   }
 
   void decrementRole(int index) {
-    final updatedRoles = List.of(_formData.roles);
+    final updatedRoles = List.of(formData.roles);
     final role = updatedRoles[index];
     if (role.count > 0) {
       updatedRoles[index] = role.copyWith(count: role.count - 1);
-      _pendingDraftRoles = updatedRoles;
-      emitForm(_formData.copyWith(roles: updatedRoles));
+      pendingDraftRoles = updatedRoles;
+      emitForm(formData.copyWith(roles: updatedRoles));
     }
   }
 
   void selectHours(String hours) {
-    _pendingDraftHours = hours;
-    emitForm(_formData.copyWith(selectedHours: hours));
+    pendingDraftHours = hours;
+    emitForm(formData.copyWith(selectedHours: hours));
   }
 
   void selectDuration(String duration) {
-    _pendingDraftDuration = duration;
-    emitForm(_formData.copyWith(selectedDuration: duration));
+    pendingDraftDuration = duration;
+    emitForm(formData.copyWith(selectedDuration: duration));
   }
 
   void selectTerm(String term) {
-    _pendingDraftTerm = term;
-    emitForm(_formData.copyWith(selectedTerm: term));
+    pendingDraftTerm = term;
+    emitForm(formData.copyWith(selectedTerm: term));
   }
 
   void toggleExitHandoff(bool value) {
-    emitForm(_formData.copyWith(requireExitHandoff: value));
+    emitForm(formData.copyWith(requireExitHandoff: value));
   }
 
   Future<void> submitProject({required bool isDraft}) async {
     emit(CreateTeamLoading());
     try {
       final projectEntity = ProjectEntity(
-        id: _formData.savedProject?.id,
+        id: formData.savedProject?.id,
         ownerId: '',
-        projectName: _formData.projectName.isEmpty
+        projectName: formData.projectName.isEmpty
             ? 'Untitled Draft'
-            : _formData.projectName,
-        problemStatement: _formData.problemStatement,
-        domain: _formData.selectedDomain,
-        techStack: _formData.selectedStacks.toList(),
-        roles: _formData.roles,
-        hoursPerWeek: _formData.selectedHours,
-        duration: _formData.selectedDuration,
-        terms: _formData.selectedTerm,
-        requireExitHandoff: _formData.requireExitHandoff,
+            : formData.projectName,
+        problemStatement: formData.problemStatement,
+        domain: formData.selectedDomain,
+        techStack: formData.selectedStacks.toList(),
+        roles: formData.roles,
+        hoursPerWeek: formData.selectedHours,
+        duration: formData.selectedDuration,
+        terms: formData.selectedTerm,
+        requireExitHandoff: formData.requireExitHandoff,
         status: isDraft ? 'draft' : 'published',
       );
 
       final result = await saveProjectUseCase(projectEntity);
-      _formData = _formData.copyWith(savedProject: result);
+      formData = formData.copyWith(savedProject: result);
       emit(CreateTeamSuccess(project: result, isDraft: isDraft));
     } catch (e, stack) {
       debugPrint('Error saving project: $e\n$stack');
@@ -190,49 +188,49 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
 
   void loadDraft(ProjectEntity draft) {
     if (isClosed) return;
-    _isEditingDraft = true;
-    _pendingDraftRoles = List<TeamRoleEntity>.from(draft.roles);
-    _pendingDraftHours = draft.hoursPerWeek.isNotEmpty
+    isEditingDraft = true;
+    pendingDraftRoles = List<TeamRoleEntity>.from(draft.roles);
+    pendingDraftHours = draft.hoursPerWeek.isNotEmpty
         ? draft.hoursPerWeek
         : null;
-    _pendingDraftDuration = draft.duration.isNotEmpty ? draft.duration : null;
-    _pendingDraftTerm = draft.terms.isNotEmpty ? draft.terms : null;
-    _pendingDraftDomain = draft.domain.isNotEmpty ? draft.domain : null;
+    pendingDraftDuration = draft.duration.isNotEmpty ? draft.duration : null;
+    pendingDraftTerm = draft.terms.isNotEmpty ? draft.terms : null;
+    pendingDraftDomain = draft.domain.isNotEmpty ? draft.domain : null;
 
-    final updatedRoles = _formData.roles.isNotEmpty
-        ? _mergeRolesWithDraft(
-            baseRoles: _formData.roles,
-            draftRoles: _pendingDraftRoles,
+    final updatedRoles = formData.roles.isNotEmpty
+        ? mergeRolesWithDraft(
+            baseRoles: formData.roles,
+            draftRoles: pendingDraftRoles,
           )
-        : _pendingDraftRoles;
+        : pendingDraftRoles;
 
     emitForm(
-      _formData.copyWith(
+      formData.copyWith(
         projectName: draft.projectName,
         problemStatement: draft.problemStatement,
         selectedDomain:
-            _pendingDraftDomain ??
-            (_formData.availableDomains.isNotEmpty
-                ? _formData.availableDomains.first
+            pendingDraftDomain ??
+            (formData.availableDomains.isNotEmpty
+                ? formData.availableDomains.first
                 : 'transport'),
         selectedStacks: draft.techStack.toSet(),
         roles: updatedRoles,
-        selectedHours: _pendingDraftHours != null
-            ? _normalizeHoursOption(_pendingDraftHours!)
-            : _formData.selectedHours,
-        selectedDuration: _pendingDraftDuration != null
-            ? _normalizeDurationOption(_pendingDraftDuration!)
-            : _formData.selectedDuration,
-        selectedTerm: _pendingDraftTerm != null
-            ? _normalizeTermOption(_pendingDraftTerm!)
-            : _formData.selectedTerm,
+        selectedHours: pendingDraftHours != null
+            ? normalizeHoursOption(pendingDraftHours!)
+            : formData.selectedHours,
+        selectedDuration: pendingDraftDuration != null
+            ? normalizeDurationOption(pendingDraftDuration!)
+            : formData.selectedDuration,
+        selectedTerm: pendingDraftTerm != null
+            ? normalizeTermOption(pendingDraftTerm!)
+            : formData.selectedTerm,
         requireExitHandoff: draft.requireExitHandoff,
         savedProject: draft,
       ),
     );
   }
 
-  List<TeamRoleEntity> _mergeRolesWithDraft({
+  List<TeamRoleEntity> mergeRolesWithDraft({
     required List<TeamRoleEntity> baseRoles,
     required List<TeamRoleEntity> draftRoles,
   }) {
@@ -267,7 +265,7 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     return merged;
   }
 
-  String _normalizeHoursOption(String raw) {
+  String normalizeHoursOption(String raw) {
     final clean = raw
         .toLowerCase()
         .replaceAll(' ', '')
@@ -287,7 +285,7 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     return '5–10h';
   }
 
-  String _normalizeDurationOption(String raw) {
+  String normalizeDurationOption(String raw) {
     final lower = raw.toLowerCase();
     if (lower.contains('4')) return '4 weeks';
     if (lower.contains('12')) return '12 weeks';
@@ -295,7 +293,7 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     return raw.isNotEmpty ? raw : '8 weeks';
   }
 
-  String _normalizeTermOption(String raw) {
+  String normalizeTermOption(String raw) {
     final lower = raw.toLowerCase();
     if (lower.contains('open')) return 'Open source';
     if (lower.contains('learn')) return 'Learning project';

@@ -23,40 +23,40 @@ class BuildTeamProblemView extends StatefulWidget {
 }
 
 class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
-  final _formKey = GlobalKey<FormState>();
-  final _projectNameController = TextEditingController();
-  final _problemStatementController = TextEditingController();
-  bool _hasSyncedInitialDraft = false;
+  final formKey = GlobalKey<FormState>();
+  final projectNameController = TextEditingController();
+  final problemStatementController = TextEditingController();
+  bool hasSyncedInitialDraft = false;
 
   @override
   void initState() {
     super.initState();
-    _syncControllersFromCubit();
+    syncControllersFromCubit();
   }
 
-  void _syncControllersFromCubit() {
-    if (_hasSyncedInitialDraft) return;
+  void syncControllersFromCubit() {
+    if (hasSyncedInitialDraft) return;
     final form = context.read<CreateTeamCubit>().formData;
     if (form.projectName.isNotEmpty || form.problemStatement.isNotEmpty) {
-      _projectNameController.text = form.projectName;
-      _problemStatementController.text = form.problemStatement;
-      _hasSyncedInitialDraft = true;
+      projectNameController.text = form.projectName;
+      problemStatementController.text = form.problemStatement;
+      hasSyncedInitialDraft = true;
     }
   }
 
   @override
   void dispose() {
-    _projectNameController.dispose();
-    _problemStatementController.dispose();
+    projectNameController.dispose();
+    problemStatementController.dispose();
     super.dispose();
   }
 
-  void _onContinue(BuildContext context) {
-    if (_formKey.currentState?.validate() ?? false) {
+  void onContinue(BuildContext context) {
+    if (formKey.currentState?.validate() ?? false) {
       final cubit = context.read<CreateTeamCubit>();
       cubit.updateProblemInfo(
-        projectName: _projectNameController.text.trim(),
-        problemStatement: _problemStatementController.text.trim(),
+        projectName: projectNameController.text.trim(),
+        problemStatement: problemStatementController.text.trim(),
       );
       Navigator.push(
         context,
@@ -70,11 +70,11 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
     }
   }
 
-  void _onSaveDraft(BuildContext context) {
+  void onSaveDraft(BuildContext context) {
     final cubit = context.read<CreateTeamCubit>();
     cubit.updateProblemInfo(
-      projectName: _projectNameController.text.trim(),
-      problemStatement: _problemStatementController.text.trim(),
+      projectName: projectNameController.text.trim(),
+      problemStatement: problemStatementController.text.trim(),
     );
     cubit.submitProject(isDraft: true);
   }
@@ -83,8 +83,9 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
   Widget build(BuildContext context) {
     return BlocConsumer<CreateTeamCubit, CreateTeamState>(
       listener: (context, state) {
+        if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
         if (state is CreateTeamLoaded) {
-          _syncControllersFromCubit();
+          syncControllersFromCubit();
         } else if (state is CreateTeamSuccess && state.isDraft) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Draft saved successfully!')),
@@ -123,7 +124,7 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                     totalSteps: 5,
                     leadingIcon: Icons.close,
                     onLeadingTap: () => Navigator.pop(context),
-                    onDraftTap: () => _onSaveDraft(context),
+                    onDraftTap: () => onSaveDraft(context),
                   ),
                   Expanded(
                     child: Skeletonizer(
@@ -134,7 +135,7 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                           bottom: AppSizes.lg.h,
                         ),
                         child: Form(
-                          key: _formKey,
+                          key: formKey,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -158,7 +159,7 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                               CustomLabeledTextField(
                                 label: 'Project name',
                                 hintText: 'Campus Carpool',
-                                controller: _projectNameController,
+                                controller: projectNameController,
                                 prefixIcon: Icons.edit_outlined,
                                 validator: (val) => AppValidators.required(
                                   val,
@@ -169,7 +170,7 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                               CustomLabeledTextField(
                                 label: 'Problem statement',
                                 hintText: 'Students lose hours every week to unreliable transport...',
-                                controller: _problemStatementController,
+                                controller: problemStatementController,
                                 maxLines: 5,
                                 validator: (val) => AppValidators.required(
                                   val,
@@ -202,7 +203,7 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                     child: AppButton(
                       text: 'Continue',
                       width: double.infinity,
-                      onPressed: isLoading ? () {} : () => _onContinue(context),
+                      onPressed: isLoading ? () {} : () => onContinue(context),
                     ),
                   ),
                 ],

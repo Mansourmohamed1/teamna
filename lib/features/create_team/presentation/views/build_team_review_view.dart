@@ -23,15 +23,18 @@ class BuildTeamReviewView extends StatelessWidget {
       listener: (context, state) {
         if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
 
+        final messenger = ScaffoldMessenger.of(context);
+        final navigator = Navigator.of(context);
+
         if (state is CreateTeamSuccess) {
+          messenger.clearSnackBars();
           if (state.isDraft) {
-            ScaffoldMessenger.of(context).showSnackBar(
+            messenger.showSnackBar(
               const SnackBar(content: Text('Draft saved successfully!')),
             );
-            Navigator.popUntil(context, (route) => route.isFirst);
+            navigator.popUntil((route) => route.isFirst);
           } else {
-            Navigator.pushAndRemoveUntil(
-              context,
+            navigator.pushAndRemoveUntil(
               MaterialPageRoute(
                 builder: (_) => BuildTeamPublishedView(
                   projectName: state.project.projectName,
@@ -42,8 +45,9 @@ class BuildTeamReviewView extends StatelessWidget {
             );
           }
         } else if (state is CreateTeamError) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(state.message)));
+          messenger
+            ..clearSnackBars()
+            ..showSnackBar(SnackBar(content: Text(state.message)));
         }
       },
       builder: (context, state) {
@@ -65,7 +69,9 @@ class BuildTeamReviewView extends StatelessWidget {
                     currentStep: 5,
                     totalSteps: 5,
                     leadingIcon: Icons.arrow_back,
-                    onLeadingTap: () => Navigator.pop(context),
+                    onLeadingTap: isLoading
+                        ? () {}
+                        : () => Navigator.pop(context),
                     onDraftTap: isLoading
                         ? () {}
                         : () => cubit.submitProject(isDraft: true),
@@ -101,9 +107,9 @@ class BuildTeamReviewView extends StatelessWidget {
                             ProjectReviewSummaryCard(
                               projectName: form.projectName,
                               domain: form.selectedDomain,
-                              stack: form.formattedStack,
-                              openSeats: form.formattedOpenSeats,
-                              commitment: form.formattedCommitment,
+                              stack: form.formattedStack(),
+                              openSeats: form.formattedOpenSeats(),
+                              commitment: form.formattedCommitment(),
                               terms: form.selectedTerm,
                               exitHandoff: form.requireExitHandoff
                                   ? 'Required'
