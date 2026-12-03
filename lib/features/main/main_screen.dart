@@ -1,15 +1,15 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:t2mna/core/di/injection.dart';
-import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
+import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
-
+import 'package:t2mna/features/Explore/presentation/pages/project_screen.dart';
+import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_problem_view.dart';
 import 'package:t2mna/features/home/presentation/views/home_screen.dart';
 import 'package:t2mna/features/leader_applicants/presentation/views/leader_applicants_view.dart';
@@ -17,7 +17,6 @@ import 'package:t2mna/features/leader_applicants/presentation/views/leave_projec
 import 'package:t2mna/features/leader_applicants/presentation/views/scope_update_bottom_sheet.dart';
 import 'package:t2mna/features/leader_applicants/presentation/views/transfer_leadership_view.dart';
 import 'package:t2mna/features/profile/presentation/views/profile_view.dart';
-import 'package:t2mna/features/projects/presentation/pages/project_screen.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
 
 class MainScreen extends StatefulWidget {
@@ -86,9 +85,7 @@ class _MainScreenState extends State<MainScreen> {
                     borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                   ),
                 ),
-
                 SizedBox(height: AppSizes.lg.h),
-
                 Text(
                   'Quick Actions',
                   style: TextStyles.title2.copyWith(
@@ -96,9 +93,7 @@ class _MainScreenState extends State<MainScreen> {
                     color: AppColors.blackColor,
                   ),
                 ),
-
                 SizedBox(height: AppSizes.lg.h),
-
                 _buildCreateOption(
                   icon: Icons.rocket_launch_outlined,
                   iconColor: AppColors.primaryColor,
@@ -121,7 +116,6 @@ class _MainScreenState extends State<MainScreen> {
                   },
                 ),
                 SizedBox(height: AppSizes.sm.h),
-
                 _buildCreateOption(
                   icon: Icons.groups_outlined,
                   iconColor: AppColors.greenColor,
@@ -130,7 +124,6 @@ class _MainScreenState extends State<MainScreen> {
                   subtitle: 'Accept or reject team requests',
                   onTap: () {
                     Navigator.pop(sheetContext);
-
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -139,9 +132,7 @@ class _MainScreenState extends State<MainScreen> {
                     );
                   },
                 ),
-
                 SizedBox(height: AppSizes.sm.h),
-
                 _buildCreateOption(
                   icon: Icons.workspace_premium_outlined,
                   iconColor: AppColors.orangeColor,
@@ -150,7 +141,6 @@ class _MainScreenState extends State<MainScreen> {
                   subtitle: 'Nominate another member to lead',
                   onTap: () {
                     Navigator.pop(sheetContext);
-
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -159,9 +149,7 @@ class _MainScreenState extends State<MainScreen> {
                     );
                   },
                 ),
-
                 SizedBox(height: AppSizes.sm.h),
-
                 _buildCreateOption(
                   icon: Icons.sync_rounded,
                   iconColor: AppColors.primaryColor,
@@ -170,7 +158,6 @@ class _MainScreenState extends State<MainScreen> {
                   subtitle: 'Review & confirm updated project plan',
                   onTap: () {
                     Navigator.pop(sheetContext);
-
                     ScopeUpdateBottomSheet.show(
                       context,
                       onAgree: () {
@@ -184,9 +171,7 @@ class _MainScreenState extends State<MainScreen> {
                     );
                   },
                 ),
-
                 SizedBox(height: AppSizes.sm.h),
-
                 _buildCreateOption(
                   icon: Icons.exit_to_app_rounded,
                   iconColor: AppColors.redColor,
@@ -195,7 +180,6 @@ class _MainScreenState extends State<MainScreen> {
                   subtitle: 'Submit your branch & leave team',
                   onTap: () {
                     Navigator.pop(sheetContext);
-
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -204,7 +188,6 @@ class _MainScreenState extends State<MainScreen> {
                     );
                   },
                 ),
-
                 SizedBox(height: AppSizes.md.h),
               ],
             ),
@@ -245,9 +228,7 @@ class _MainScreenState extends State<MainScreen> {
               ),
               child: Icon(icon, color: iconColor, size: AppSizes.iconMedium.sp),
             ),
-
             SizedBox(width: AppSizes.md.w),
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,9 +241,7 @@ class _MainScreenState extends State<MainScreen> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-
                   SizedBox(height: 2.h),
-
                   Text(
                     subtitle,
                     style: TextStyles.caption2.copyWith(
@@ -273,7 +252,6 @@ class _MainScreenState extends State<MainScreen> {
                 ],
               ),
             ),
-
             Icon(
               Icons.arrow_forward_ios_rounded,
               size: 14.sp,
@@ -334,14 +312,12 @@ class _MainScreenState extends State<MainScreen> {
                       label: 'Home',
                       index: 0,
                     ),
-
                     _buildNavItem(
                       icon: Icons.explore_outlined,
                       activeIcon: Icons.explore_rounded,
                       label: 'Explore',
                       index: 1,
                     ),
-
                     GestureDetector(
                       onTap: _showCreateSheet,
                       child: Container(
@@ -378,14 +354,12 @@ class _MainScreenState extends State<MainScreen> {
                         ),
                       ),
                     ),
-
                     _buildNavItem(
                       icon: Icons.layers_outlined,
                       activeIcon: Icons.layers_rounded,
                       label: 'Workspace',
                       index: 2,
                     ),
-
                     _buildNavItem(
                       icon: Icons.person_outline_rounded,
                       activeIcon: Icons.person_rounded,
@@ -443,9 +417,7 @@ class _MainScreenState extends State<MainScreen> {
                 size: 22.sp,
               ),
             ),
-
             SizedBox(height: 2.h),
-
             Text(
               label,
               style: TextStyles.caption2.copyWith(
@@ -474,7 +446,6 @@ class _MainScreenState extends State<MainScreen> {
           Positioned.fill(
             child: IndexedStack(index: _selectedIndex, children: _screens),
           ),
-
           Positioned(
             left: 0,
             right: 0,

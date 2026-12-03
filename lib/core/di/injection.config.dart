@@ -24,6 +24,18 @@ import 'package:t2mna/features/create_team/domain/usecases/save_project_usecase.
     as _i763;
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart'
     as _i822;
+import 'package:t2mna/features/Explore/data/datasources/explore_remote_datasource.dart'
+    as _i147;
+import 'package:t2mna/features/Explore/data/repositories/explore_repository_impl.dart'
+    as _i1001;
+import 'package:t2mna/features/Explore/domain/repositories/explore_repository.dart'
+    as _i281;
+import 'package:t2mna/features/Explore/domain/usecases/get_explore_projects_usecase.dart'
+    as _i861;
+import 'package:t2mna/features/Explore/domain/usecases/submit_application_usecase.dart'
+    as _i352;
+import 'package:t2mna/features/Explore/presentation/cubit/explore_cubit.dart'
+    as _i141;
 import 'package:t2mna/features/home/data/datasources/home_remote_datasource.dart'
     as _i499;
 import 'package:t2mna/features/home/data/repositories/home_repository_impl.dart'
@@ -47,6 +59,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i925.CreateTeamRemoteDataSource>(
       () => _i925.CreateTeamRemoteDataSourceImpl(),
     );
+    gh.lazySingleton<_i147.ExploreRemoteDataSource>(
+      () => _i147.ExploreRemoteDataSourceImpl(),
+    );
     gh.factory<_i499.HomeRemoteDataSource>(
       () => _i499.HomeRemoteDataSourceImpl(),
     );
@@ -69,6 +84,9 @@ extension GetItInjectableX on _i174.GetIt {
         saveProjectUseCase: gh<_i763.SaveProjectUseCase>(),
       ),
     );
+    gh.lazySingleton<_i281.ExploreRepositoryInterface>(
+      () => _i1001.ExploreRepositoryImpl(gh<_i147.ExploreRemoteDataSource>()),
+    );
     gh.factory<_i647.HomeRepositoryInterface>(
       () => _i586.HomeRepositoryImpl(gh<_i499.HomeRemoteDataSource>()),
     );
@@ -82,6 +100,22 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i904.HomeCubit(
         gh<_i521.GetHomeDataUseCase>(),
         gh<_i633.PublishDraftUseCase>(),
+      ),
+    );
+    gh.lazySingleton<_i861.GetExploreProjectsUseCase>(
+      () => _i861.GetExploreProjectsUseCase(
+        gh<_i281.ExploreRepositoryInterface>(),
+      ),
+    );
+    gh.lazySingleton<_i352.SubmitApplicationUseCase>(
+      () => _i352.SubmitApplicationUseCase(
+        gh<_i281.ExploreRepositoryInterface>(),
+      ),
+    );
+    gh.factory<_i141.ExploreCubit>(
+      () => _i141.ExploreCubit(
+        getExploreProjectsUseCase: gh<_i861.GetExploreProjectsUseCase>(),
+        submitApplicationUseCase: gh<_i352.SubmitApplicationUseCase>(),
       ),
     );
     return this;

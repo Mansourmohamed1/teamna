@@ -5,6 +5,7 @@ import 'package:t2mna/core/constants/app_assets.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/features/Explore/presentation/pages/project_screen.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_state.dart';
@@ -12,7 +13,6 @@ import 'package:t2mna/features/home/presentation/widgets/home_banner.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_header.dart';
 import 'package:t2mna/features/home/presentation/widgets/homecontainer.dart';
 import 'package:t2mna/features/home/presentation/widgets/recommended_proj_card.dart';
-import 'package:t2mna/features/projects/presentation/pages/project_screen.dart';
 import 'package:t2mna/features/home/presentation/views/draft_projects_screen.dart';
 
 class HomeView extends StatelessWidget {
