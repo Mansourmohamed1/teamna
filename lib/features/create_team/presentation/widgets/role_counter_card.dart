@@ -4,9 +4,10 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
-import 'package:t2mna/features/create_team/data/model/team_role_model.dart';
+import 'package:t2mna/features/create_team/domain/entities/team_role_entity.dart';
+
 class RoleCounterCard extends StatelessWidget {
-  final TeamRoleModel role;
+  final TeamRoleEntity role;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
 
@@ -16,6 +17,47 @@ class RoleCounterCard extends StatelessWidget {
     required this.onIncrement,
     required this.onDecrement,
   });
+
+  // ====== حطي الدوال التلاتة هنا جوا RoleCounterCard ======
+  IconData _getIcon(String category) {
+    switch (category) {
+      case 'backend':
+        return Icons.dns_outlined;
+      case 'design':
+        return Icons.edit_outlined;
+      case 'qa':
+        return Icons.bug_report_outlined;
+      default:
+        return Icons.code_rounded;
+    }
+  }
+
+  Color _getIconColor(String category) {
+    switch (category) {
+      case 'backend':
+        return AppColors.orangeColor;
+      case 'design':
+        return AppColors.redColor;
+      case 'qa':
+        return AppColors.greenColor;
+      default:
+        return AppColors.primaryColor;
+    }
+  }
+
+  Color _getBgColor(String category) {
+    switch (category) {
+      case 'backend':
+        return AppColors.yellowColor;
+      case 'design':
+        return AppColors.lighRedColor;
+      case 'qa':
+        return AppColors.lightGreenColor;
+      default:
+        return AppColors.purple500.withValues(alpha: 0.14);
+    }
+  }
+  // ========================================================
 
   @override
   Widget build(BuildContext context) {
@@ -38,18 +80,17 @@ class RoleCounterCard extends StatelessWidget {
             width: 44.w,
             height: 44.w,
             decoration: BoxDecoration(
-              color: role.iconBgColor,
+              color: _getBgColor(role.category), // هنا الاستدعاء
               borderRadius: BorderRadius.circular(AppSizes.radiusLg),
             ),
             child: Icon(
-              role.icon,
-              color: role.iconColor,
+              _getIcon(role.category), // هنا الاستدعاء
+              color: _getIconColor(role.category), // هنا الاستدعاء
               size: AppSizes.iconMedium.sp,
             ),
           ),
           SizedBox(width: AppSizes.md.w),
 
-          // اسم الدور والتقنيات
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,7 +127,6 @@ class RoleCounterCard extends StatelessWidget {
                 hasBorder: true,
               ),
               SizedBox(width: 12.w),
-
               SizedBox(
                 width: 16.w,
                 child: Text(
@@ -102,7 +142,6 @@ class RoleCounterCard extends StatelessWidget {
                 ),
               ),
               SizedBox(width: 12.w),
-
               _CounterCircleButton(
                 icon: Icons.add,
                 onTap: onIncrement,
