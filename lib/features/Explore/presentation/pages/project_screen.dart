@@ -11,6 +11,7 @@ import 'package:t2mna/features/Explore/presentation/cubit/explore_cubit.dart';
 import 'package:t2mna/features/Explore/presentation/cubit/explore_state.dart';
 import 'package:t2mna/features/Explore/presentation/widgets/project_card.dart';
 import 'package:t2mna/features/Explore/presentation/widgets/project_filters_sheet.dart';
+import 'package:t2mna/features/offline/presentation/cubit/connectivity_cubit.dart';
 
 import 'project_details_screen.dart';
 
@@ -64,10 +65,24 @@ class _ProjectScreenBodyState extends State<_ProjectScreenBody> {
                   ),
                   const SizedBox(height: 16),
                    const ConnectionBanner(),  
-                  CustomSearchBar(
-                    hintText: 'Search projects, roles or stacks',
-                    onChanged: cubit.updateSearch,
-                    onFilterTap: () => showFilters(context, cubit, loaded),
+                                    BlocBuilder<ConnectivityCubit, ConnectionStatus>(
+                    builder: (context, status) {
+                      final online = status == ConnectionStatus.online;
+                      return IgnorePointer(
+                        ignoring: !online,
+                        child: Opacity(
+                          opacity: online ? 1 : 0.5,
+                          child: CustomSearchBar(
+                            hintText: online
+                                ? 'Search projects, roles or stacks'
+                                : 'Search needs a connection',
+                            onChanged: cubit.updateSearch,
+                            onFilterTap: () =>
+                                showFilters(context, cubit, loaded),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 13),
                   SizedBox(
