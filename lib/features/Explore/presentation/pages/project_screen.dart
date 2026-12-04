@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:t2mna/features/offline/presentation/widgets/connection_banner.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/shared/widgets/custom_search_bar.dart';
@@ -62,6 +63,7 @@ class _ProjectScreenBodyState extends State<_ProjectScreenBody> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                   const ConnectionBanner(),  
                   CustomSearchBar(
                     hintText: 'Search projects, roles or stacks',
                     onChanged: cubit.updateSearch,
