@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:t2mna/core/constants/app_fonts.dart';
-import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/shared/widgets/custom_button.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/core/theme/app_text_style.dart';
-import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/success_badge.dart';
-import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/verification_status.dart';
+import 'package:teamna/core/constants/app_fonts.dart';
+import 'package:teamna/core/constants/app_sizes.dart';
+import 'package:teamna/core/shared/widgets/custom_button.dart';
+import 'package:teamna/core/theme/app_colors.dart';
+import 'package:teamna/core/theme/app_text_style.dart';
+import 'package:teamna/features/profile_wizard/presentation/ui/widgets/success_badge.dart';
+import 'package:teamna/features/profile_wizard/presentation/ui/widgets/verification_status.dart';
 
 class ProfileSuccessScreen extends StatelessWidget {
   const ProfileSuccessScreen({super.key});

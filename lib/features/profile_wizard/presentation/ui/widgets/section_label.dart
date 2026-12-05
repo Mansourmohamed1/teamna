@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:t2mna/core/constants/app_fonts.dart';
-import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:teamna/core/constants/app_fonts.dart';
+import 'package:teamna/core/constants/app_sizes.dart';
+import 'package:teamna/core/theme/app_colors.dart';
+import 'package:teamna/core/theme/app_text_style.dart';
 
 class SectionLabel extends StatelessWidget {
   final String text;

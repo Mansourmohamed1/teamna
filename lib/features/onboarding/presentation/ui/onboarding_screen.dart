@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:t2mna/core/constants/app_duration.dart';
-import 'package:t2mna/core/routes/routes_name.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/features/onboarding/data/model/onboarding_item.dart';
-import 'package:t2mna/features/onboarding/presentation/ui/widgets/onboarding_illustration.dart';
-import 'package:t2mna/features/onboarding/presentation/ui/widgets/onboarding_panel.dart';
-import 'package:t2mna/features/onboarding/presentation/ui/widgets/onboarding_top_bar.dart';
+import 'package:teamna/core/cache/cache_helper.dart';
+import 'package:teamna/core/constants/app_duration.dart';
+import 'package:teamna/core/di/service_locator.dart';
+import 'package:teamna/core/routes/routes_name.dart';
+import 'package:teamna/core/theme/app_colors.dart';
+import 'package:teamna/features/onboarding/data/model/onboarding_item.dart';
+import 'package:teamna/features/onboarding/presentation/ui/widgets/onboarding_illustration.dart';
+import 'package:teamna/features/onboarding/presentation/ui/widgets/onboarding_panel.dart';
+import 'package:teamna/features/onboarding/presentation/ui/widgets/onboarding_top_bar.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -26,9 +28,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         curve: Curves.easeInOut,
       );
 
+  Future<void> _finishOnboarding() async {
+    await sl<CacheHelper>().setOnboardingSeen();
+    if (!mounted) return;
+    Navigator.pushReplacementNamed(context, RouteNames.login);
+  }
+
   void _onNext() {
     if (_isLast) {
-      Navigator.pushReplacementNamed(context, RouteNames.login);
+      _finishOnboarding();
     } else {
       _goTo(_index + 1);
     }
@@ -56,7 +64,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               itemCount: onboardingItems.length,
               onPageChanged: (i) => setState(() => _index = i),
               itemBuilder: (_, i) => OnboardingIllustration(
-                imagePath: onboardingItems[i].imagePath, imageHeight: onboardingItems[i].imageHeight,
+                imagePath: onboardingItems[i].imagePath,
+                imageHeight: onboardingItems[i].imageHeight,
               ),
             ),
             Align(

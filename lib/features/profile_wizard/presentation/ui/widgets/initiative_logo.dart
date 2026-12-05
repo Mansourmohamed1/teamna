@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:t2mna/core/constants/app_sizes.dart';
+import 'package:teamna/core/constants/app_sizes.dart';
 
 class InitiativeLogo extends StatelessWidget {
   final String path;

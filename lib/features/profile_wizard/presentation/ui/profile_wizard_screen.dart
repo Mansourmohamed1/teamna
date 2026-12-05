@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:t2mna/core/constants/app_duration.dart';
-import 'package:t2mna/core/constants/app_fonts.dart';
-import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/shared/widgets/custom_button.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/core/theme/app_text_style.dart';
-import 'package:t2mna/features/profile_wizard/presentation/data/model/profile_wizard_data.dart';
-import 'package:t2mna/features/profile_wizard/presentation/ui/profile_success_screen.dart';
-import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/initiative_step.dart';
-import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/skills_step.dart';
-import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/track_round_step.dart';
-import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/verify_step.dart';
-import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/wizard_header.dart';
-import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/wizard_progress.dart';
+import 'package:teamna/core/constants/app_duration.dart';
+import 'package:teamna/core/constants/app_fonts.dart';
+import 'package:teamna/core/constants/app_sizes.dart';
+import 'package:teamna/core/shared/widgets/custom_button.dart';
+import 'package:teamna/core/theme/app_colors.dart';
+import 'package:teamna/core/theme/app_text_style.dart';
+import 'package:teamna/features/profile_wizard/data/model/profile_wizard_data.dart';
+import 'package:teamna/features/profile_wizard/presentation/ui/profile_success_screen.dart';
+import 'package:teamna/features/profile_wizard/presentation/ui/widgets/initiative_step.dart';
+import 'package:teamna/features/profile_wizard/presentation/ui/widgets/skills_step.dart';
+import 'package:teamna/features/profile_wizard/presentation/ui/widgets/track_round_step.dart';
+import 'package:teamna/features/profile_wizard/presentation/ui/widgets/verify_step.dart';
+import 'package:teamna/features/profile_wizard/presentation/ui/widgets/wizard_header.dart';
+import 'package:teamna/features/profile_wizard/presentation/ui/widgets/wizard_progress.dart';
 
 class ProfileWizardScreen extends StatefulWidget {
   const ProfileWizardScreen({super.key});
