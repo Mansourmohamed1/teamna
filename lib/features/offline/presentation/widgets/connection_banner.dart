@@ -42,7 +42,7 @@ class _ConnectionBannerState extends State<ConnectionBanner> {
         final loading = status == ConnectionStatus.reconnecting;
 
         return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: online
@@ -60,10 +60,11 @@ class _ConnectionBannerState extends State<ConnectionBanner> {
               Expanded(
                 child: Text(
                   online
-                      ? 'Back online'
+                      ? 'Back online\nUpdated just now · 2 changes synced'
                       : loading
                           ? 'Reconnecting...'
-                          : "You're offline\nShowing saved projects",
+                          : "You're offline\n"
+                              'Showing projects saved at 9:12 AM',
                 ),
               ),
               if (!online && !loading)

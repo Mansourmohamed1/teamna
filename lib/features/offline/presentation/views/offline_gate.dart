@@ -22,6 +22,19 @@ class _OfflineGateState extends State<OfflineGate> {
       listener: (context, status) {
         if (status == ConnectionStatus.online) {
           setState(() => _dismissed = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+              backgroundColor: const Color(0xFF2E1A55),
+              content: const Text('All changes synced'),
+              action: SnackBarAction(
+                label: 'Dismiss',
+                textColor: Colors.orange,
+                onPressed: () {},
+              ),
+            ),
+          );
         }
       },
       builder: (context, status) {

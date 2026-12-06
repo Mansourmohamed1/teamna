@@ -44,7 +44,7 @@ class OfflineScreen extends StatelessWidget {
                                     ? 'Connected'
                                     : loading
                                         ? 'Reconnecting...'
-                                        : 'No connection'),
+                                        : 'No connection · Last synced 9:12 AM'),
                               ),
                               const SizedBox(height: 24),
                               if (!online && !loading)
@@ -92,7 +92,7 @@ class OfflineScreen extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 24),
-                              if (loading)
+                              if (loading) ...[
                                 ValueListenableBuilder<int>(
                                   valueListenable: cubit.attempt,
                                   builder: (context, attempt, _) => Column(
@@ -105,11 +105,24 @@ class OfflineScreen extends StatelessWidget {
                                       const SizedBox(height: 8),
                                       Text(
                                         'Attempt $attempt of '
-                                        '${ConnectivityCubit.maxAttempts}',
+                                        '${ConnectivityCubit.maxAttempts}'
+                                        ' · 2 changes waiting to sync',
+                                        textAlign: TextAlign.center,
                                       ),
                                     ],
                                   ),
                                 ),
+                                const SizedBox(height: 16),
+                                const _InfoCard(
+                                  title: 'Saved on this device',
+                                  icon: Icons.check,
+                                  color: AppColors.greenColor,
+                                  items: [
+                                    'Task "Booking screen" updated',
+                                    'Profile bio edited',
+                                  ],
+                                ),
+                              ],
                               if (!online && !loading)
                                 const Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,6 +211,7 @@ class _InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.whiteColor,

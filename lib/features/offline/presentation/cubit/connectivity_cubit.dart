@@ -23,7 +23,7 @@ class ConnectivityCubit extends Cubit<ConnectionStatus> {
     if (isClosed) return;
     if (!results.contains(ConnectivityResult.none)) {
       _session++;
-      emit(ConnectionStatus.online);
+      if (state != ConnectionStatus.online) emit(ConnectionStatus.online);
     } else if (state != ConnectionStatus.reconnecting) {
       emit(ConnectionStatus.offline);
     }
