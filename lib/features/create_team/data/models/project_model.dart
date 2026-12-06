@@ -1,0 +1,79 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:t2mna/features/create_team/domain/entities/project_entity.dart';
+
+class ProjectModel extends ProjectEntity {
+  const ProjectModel({
+    super.id,
+    required super.ownerId,
+    required super.projectName,
+    required super.problemStatement,
+    required super.domain,
+    required super.techStack,
+    required super.roles,
+    required super.hoursPerWeek,
+    required super.duration,
+    required super.terms,
+    required super.requireExitHandoff,
+    required super.status,
+    super.projectUrl,
+  });
+
+  factory ProjectModel.fromEntity(ProjectEntity entity) {
+    return ProjectModel(
+      id: entity.id,
+      ownerId: entity.ownerId,
+      projectName: entity.projectName,
+      problemStatement: entity.problemStatement,
+      domain: entity.domain,
+      techStack: entity.techStack,
+      roles: entity.roles,
+      hoursPerWeek: entity.hoursPerWeek,
+      duration: entity.duration,
+      terms: entity.terms,
+      requireExitHandoff: entity.requireExitHandoff,
+      status: entity.status,
+      projectUrl: entity.projectUrl,
+    );
+  }
+
+  int _parseWeeklyHours() {
+    if (hoursPerWeek.contains('Under')) return 4;
+    if (hoursPerWeek.contains('10h+')) return 12;
+    return 8; 
+  }
+
+  int _parseDurationWeeks() {
+    final match = RegExp(r'\d+').firstMatch(duration);
+    return match != null ? int.parse(match.group(0)!) : 8;
+  }
+
+  String _parseTermKey() {
+    return terms.toLowerCase().contains('open') ? 'open_source' : 'learning';
+  }
+
+  Map<String, dynamic> toFirestore({
+    required String docId,
+    required String url,
+  }) {
+    return {
+      'id': docId,
+      'activeMembers': 1,
+      'createdAt': FieldValue.serverTimestamp(),
+      'createdByUserId': ownerId,
+      'domainId': domain.toLowerCase(),
+      'projectName': projectName,
+      'problemStatement': problemStatement,
+      'techStack': techStack,
+      'totalOpenSeats': totalOpenSeats,
+      'status': status,
+      'projectUrl': url,
+      'commitment': {
+        'durationType': 'preset',
+        'durationWeeks': _parseDurationWeeks(),
+        'requireExitHandoff': requireExitHandoff,
+        'term': _parseTermKey(),
+        'weeklyHours': _parseWeeklyHours(),
+      },
+    };
+  }
+}

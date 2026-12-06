@@ -1,145 +1,169 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
+import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_published_view.dart';
-import '../widgets/build_team_app_bar.dart';
-import '../widgets/project_review_summary_card.dart';
-import '../widgets/tip_info_card.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/project_review_summary_card.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
 
 class BuildTeamReviewView extends StatelessWidget {
-  final String projectName;
-  final String domain;
-  final String stack;
-  final String openSeats;
-  final String commitment;
-  final String terms;
-  final String exitHandoff;
-
-  const BuildTeamReviewView({
-    super.key,
-    this.projectName = 'Campus Carpool',
-    this.domain = 'Transport',
-    this.stack = 'Flutter · Firebase · BLoC',
-    this.openSeats = '2 Flutter · 1 Back-End · 1 UI/UX',
-    this.commitment = '5–10h · 8 weeks',
-    this.terms = 'Learning project',
-    this.exitHandoff = 'Required',
-  });
-
-  void _onPublishProject(BuildContext context) {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const BuildTeamPublishedView()),
-      (route) => route.isFirst,
-    );
-  }
-
-  void _onSaveAsDraft(BuildContext context) {}
+  const BuildTeamReviewView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppSizes.screenHorizontalPadding.w,
-          ),
-          child: Column(
-            children: [
-              SizedBox(height: AppSizes.sm.h),
-              BuildTeamAppBar(
-                currentStep: 5,
-                totalSteps: 5,
-                leadingIcon: Icons.arrow_back,
-                onLeadingTap: () => Navigator.pop(context),
-                onDraftTap: () => _onSaveAsDraft(context),
+    return BlocConsumer<CreateTeamCubit, CreateTeamState>(
+      listener: (context, state) {
+        if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+
+        final messenger = ScaffoldMessenger.of(context);
+        final navigator = Navigator.of(context);
+
+        if (state is CreateTeamSuccess) {
+          messenger.clearSnackBars();
+          if (state.isDraft) {
+            messenger.showSnackBar(
+              const SnackBar(content: Text('Draft saved successfully!')),
+            );
+            navigator.popUntil((route) => route.isFirst);
+          } else {
+            navigator.pushAndRemoveUntil(
+              MaterialPageRoute(
+                builder: (_) => BuildTeamPublishedView(
+                  projectName: state.project.projectName,
+                  projectUrl: state.project.projectUrl ?? '',
+                ),
               ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.only(
-                    top: AppSizes.xxl.h,
-                    bottom: AppSizes.lg.h,
+              (route) => route.isFirst,
+            );
+          }
+        } else if (state is CreateTeamError) {
+          messenger
+            ..clearSnackBars()
+            ..showSnackBar(SnackBar(content: Text(state.message)));
+        }
+      },
+      builder: (context, state) {
+        final cubit = context.read<CreateTeamCubit>();
+        final form = cubit.formData;
+        final isLoading = state is CreateTeamLoading;
+
+        return Scaffold(
+          backgroundColor: AppColors.backgroundColor,
+          body: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSizes.screenHorizontalPadding.w,
+              ),
+              child: Column(
+                children: [
+                  SizedBox(height: AppSizes.sm.h),
+                  BuildTeamAppBar(
+                    currentStep: 5,
+                    totalSteps: 5,
+                    leadingIcon: Icons.arrow_back,
+                    onLeadingTap: isLoading
+                        ? () {}
+                        : () => Navigator.pop(context),
+                    onDraftTap: isLoading
+                        ? () {}
+                        : () => cubit.submitProject(isDraft: true),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Review and publish',
-                        style: TextStyles.headline2.copyWith(
-                          fontFamily: AppFonts.Poppins,
-                          color: AppColors.blackColor,
+                  Expanded(
+                    child: Skeletonizer(
+                      enabled: isLoading,
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          top: AppSizes.xxl.h,
+                          bottom: AppSizes.lg.h,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Review and publish',
+                              style: TextStyles.headline2.copyWith(
+                                fontFamily: AppFonts.Poppins,
+                                color: AppColors.blackColor,
+                              ),
+                            ),
+                            SizedBox(height: AppSizes.sm.h),
+                            Text(
+                              'Everything looks good? Your project goes live right away.',
+                              style: TextStyles.caption.copyWith(
+                                fontFamily: AppFonts.Poppins,
+                                color: AppColors.lightPrimaryColor,
+                                height: 1.4,
+                              ),
+                            ),
+                            SizedBox(height: AppSizes.xxl.h),
+                            ProjectReviewSummaryCard(
+                              projectName: form.projectName,
+                              domain: form.selectedDomain,
+                              stack: form.formattedStack(),
+                              openSeats: form.formattedOpenSeats(),
+                              commitment: form.formattedCommitment(),
+                              terms: form.selectedTerm,
+                              exitHandoff: form.requireExitHandoff
+                                  ? 'Required'
+                                  : 'Not required',
+                            ),
+                            SizedBox(height: AppSizes.lg.h),
+                            TipInfoCard(
+                              title: 'Auto-archive rules',
+                              description: 'Applications close when seats fill. The project pauses after 14 days of inactivity.',
+                              icon: Icons.access_time_rounded,
+                              iconColor: AppColors.orangeColor,
+                              backgroundColor: AppColors.yellowColor,
+                            ),
+                          ],
                         ),
                       ),
-                      SizedBox(height: AppSizes.sm.h),
-                      Text(
-                        'Everything looks good? Your project goes live right away.',
-                        style: TextStyles.caption.copyWith(
-                          fontFamily: AppFonts.Poppins,
-                          color: AppColors.lightPrimaryColor,
-                          height: 1.4,
-                        ),
-                      ),
-                      SizedBox(height: AppSizes.xxl.h),
-
-                      ProjectReviewSummaryCard(
-                        projectName: projectName,
-                        domain: domain,
-                        stack: stack,
-                        openSeats: openSeats,
-                        commitment: commitment,
-                        terms: terms,
-                        exitHandoff: exitHandoff,
-                      ),
-                      SizedBox(height: AppSizes.lg.h),
-
-                      TipInfoCard(
-                        title: 'Auto-archive rules',
-                        description:
-                            'Applications close when seats fill. The project pauses after 14 days of inactivity.',
-                        icon: Icons.access_time_rounded,
-                        iconColor: AppColors.orangeColor,
-                        backgroundColor: AppColors.yellowColor,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-
-              Padding(
-                padding: EdgeInsets.only(
-                  top: AppSizes.sm.h,
-                  bottom: AppSizes.lg.h,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppButton(
-                      text: 'Publish project',
-                      width: double.infinity,
-                      onPressed: () => _onPublishProject(context),
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: AppSizes.sm.h,
+                      bottom: AppSizes.lg.h,
                     ),
-                    SizedBox(height: AppSizes.md.h),
-                    AppButton(
-                      text: 'Save as draft',
-                      width: double.infinity,
-                      backgroundColor: AppColors.purple500.withValues(
-                        alpha: 0.14,
-                      ),
-                      foregroundColor: AppColors.purple500,
-                      onPressed: () => _onSaveAsDraft(context),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppButton(
+                          text: isLoading ? 'Publishing...' : 'Publish project',
+                          width: double.infinity,
+                          onPressed: isLoading
+                              ? () {}
+                              : () => cubit.submitProject(isDraft: false),
+                        ),
+                        SizedBox(height: AppSizes.md.h),
+                        AppButton(
+                          text: isLoading ? 'Saving...' : 'Save as draft',
+                          width: double.infinity,
+                          backgroundColor: AppColors.purple500.withValues(
+                            alpha: 0.14,
+                          ),
+                          foregroundColor: AppColors.purple500,
+                          onPressed: isLoading
+                              ? () {}
+                              : () => cubit.submitProject(isDraft: true),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
