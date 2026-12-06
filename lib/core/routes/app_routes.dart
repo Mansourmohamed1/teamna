@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
+import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:t2mna/features/auth/presentation/ui/login_screen.dart';
 import 'package:t2mna/features/auth/presentation/ui/register_screen.dart';
 import 'package:t2mna/features/main/main_screen.dart';
 import 'package:t2mna/features/onboarding/presentation/ui/onboarding_screen.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/profile_success.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/profile_wizard_screen.dart';
-<<<<<<< HEAD
 import 'package:t2mna/features/splash/presentation/splash_screen.dart';
-=======
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/developer_workspace/developer_workspace_screen.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/leader_workspace/leader_workspace_screen.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
-import 'package:t2mna/features/splash/splash_screen.dart';
->>>>>>> Main-Dev
 
 abstract final class AppRoutes {
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
@@ -31,14 +30,21 @@ abstract final class AppRoutes {
           builder: (_) => const OnboardingScreen(),
           settings: settings,
         );
-      case RouteNames.register:
-        return MaterialPageRoute(
-          builder: (_) => const RegisterScreen(),
-          settings: settings,
-        );
       case RouteNames.login:
         return MaterialPageRoute(
-          builder: (_) => const LoginScreen(),
+          builder: (context) => BlocProvider(
+            create: (context) => getIt<AuthCubit>(),
+            child: const LoginScreen(),
+          ),
+          settings: settings,
+        );
+
+      case RouteNames.register:
+        return MaterialPageRoute(
+          builder: (context) => BlocProvider(
+            create: (context) => getIt<AuthCubit>(),
+            child: const RegisterScreen(),
+          ),
           settings: settings,
         );
       case RouteNames.profileWizard:

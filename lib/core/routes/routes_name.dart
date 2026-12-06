@@ -15,8 +15,5 @@ abstract final class RouteNames {
 
   
   
-<<<<<<< HEAD
   
-=======
->>>>>>> Main-Dev
 }

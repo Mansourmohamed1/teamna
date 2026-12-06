@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -17,7 +18,7 @@ class ProjectWorkspaceScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final userId = "QnY7rBOgcBhkOugVXGo3Vv37SJw2";
+    final userId = FirebaseAuth.instance.currentUser!.uid;
 
     return BlocProvider(
       create: (context) {
@@ -43,7 +44,8 @@ class ProjectWorkspaceScreen extends StatelessWidget {
           showLeading: false,
           centerTitle: false,
           onActionPressed: () {
-            Navigator.pushNamed(context, RouteNames.leaderWorkspace);
+            debugPrint('------------------ $userId');
+            // Navigator.pushNamed(context, RouteNames.leaderWorkspace);
           },
         ),
 

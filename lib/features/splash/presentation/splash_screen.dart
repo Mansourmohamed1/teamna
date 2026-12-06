@@ -63,7 +63,7 @@ class _SplashScreenState extends State<SplashScreen>
             SplashNavigateToOnboarding() => RouteNames.onboarding,
             SplashNavigateToLogin() => RouteNames.login,
             SplashNavigateToProfileWizard() => RouteNames.profileWizard,
-            SplashNavigateToHome() => '/home',
+            SplashNavigateToHome() => RouteNames.mainApp,
             SplashInitial() => null,
           };
 

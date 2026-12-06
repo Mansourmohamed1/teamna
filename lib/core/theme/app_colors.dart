@@ -24,8 +24,5 @@ class AppColors {
   static const Color greenColor = Color(0xFF2BA58B);
   static const Color lightGreenColor = Color(0xFFD8F1E9);
   static const Color yellowColor = Color(0xFFFBEEC8);
-<<<<<<< HEAD
-=======
   static const Color textColor = Color(0xFF2D1B55);
->>>>>>> Main-Dev
 }
