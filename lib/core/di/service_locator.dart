@@ -8,6 +8,10 @@ import 'package:t2mna/features/auth/data/data_sources/auth_remote_dataSource.dar
 import 'package:t2mna/features/auth/data/repo/auth_repository_impl.dart';
 import 'package:t2mna/features/auth/domain/repositories/auth_repository.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:t2mna/features/profile_wizard/data/data_sources/remoteDataSource.dart';
+import 'package:t2mna/features/profile_wizard/domain/repo/profile_wizard_repo.dart';
+import 'package:t2mna/features/profile_wizard/domain/repo/profile_wizard_repository_impl.dart';
+import 'package:t2mna/features/profile_wizard/presentation/cubit/profile_wizard_cubit.dart';
 import 'package:t2mna/features/splash/presentation/cubit/splash_cubit.dart';
 import '../cache/cache_helper.dart';
 
@@ -32,4 +36,12 @@ Future<void> initServiceLocator() async {
   );
   sl.registerFactory(() => AuthCubit(sl()));
   sl.registerFactory(() => SplashCubit(sl(), sl(), sl()));
+  
+  sl.registerLazySingleton<ProfileWizardRemoteDataSource>(
+    () => ProfileWizardRemoteDataSourceImpl(sl(), sl(), sl()),
+  );
+  sl.registerLazySingleton<ProfileWizardRepository>(
+    () => ProfileWizardRepositoryImpl(sl(), sl()),
+  );
+  sl.registerFactory(() => ProfileWizardCubit(sl()));
 }

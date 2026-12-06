@@ -6,7 +6,12 @@ import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
 class VerificationStatusCard extends StatelessWidget {
-  const VerificationStatusCard({super.key});
+  final String profileSummary;
+
+  const VerificationStatusCard({
+    super.key,
+    required this.profileSummary,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -56,12 +61,12 @@ class VerificationStatusCard extends StatelessWidget {
             title: 'Account created',
             subtitle: 'Just now',
           ),
-          const _VerificationItem(
+          _VerificationItem(
             icon: Icons.check,
             color: AppColors.greenColor,
             background: AppColors.lightGreenColor,
             title: 'Profile completed',
-            subtitle: 'DEPI · Flutter · Round 7',
+            subtitle: profileSummary,
           ),
           const _VerificationItem(
             icon: Icons.access_time,

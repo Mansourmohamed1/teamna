@@ -10,7 +10,14 @@ import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/success_ba
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/verification_status.dart';
 
 class ProfileSuccessScreen extends StatelessWidget {
-  const ProfileSuccessScreen({super.key});
+  final String initiativeName;
+  final String profileSummary;
+
+  const ProfileSuccessScreen({
+    super.key,
+    required this.initiativeName,
+    required this.profileSummary,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +43,7 @@ class ProfileSuccessScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSizes.sm),
                     Text(
-                      'We are reviewing your DEPI proof. You can start exploring projects while we verify.',
+                      'We are reviewing your $initiativeName proof. You can start exploring projects while we verify.',
                       textAlign: TextAlign.center,
                       style: TextStyles.caption2.copyWith(
                         fontFamily: AppFonts.Poppins,
@@ -44,7 +51,7 @@ class ProfileSuccessScreen extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: AppSizes.xxl.h),
-                    const VerificationStatusCard(),
+                    VerificationStatusCard(profileSummary: profileSummary),
                   ],
                 ),
               ),
@@ -55,7 +62,11 @@ class ProfileSuccessScreen extends StatelessWidget {
                 text: 'Start exploring',
                 backgroundColor: AppColors.orangeColor,
                 onPressed: () {
-                 Navigator.pushReplacementNamed(context, RouteNames.mainApp);
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    RouteNames.home,
+                    (route) => false,
+                  );
                 },
               ),
             ),

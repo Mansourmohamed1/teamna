@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -9,25 +10,48 @@ import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/upload_box
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/uploaded_file_tile.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/wizard_layout.dart';
 
-
 class VerifyStep extends StatelessWidget {
   final ProfileWizardData data;
   final VoidCallback onChanged;
 
   const VerifyStep({super.key, required this.data, required this.onChanged});
 
-  Future<void> _pickFile() async {
-  final result = await FilePicker.pickFiles(
-    type: FileType.custom,
-    allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
-  );
+  static const _maxFileSizeBytes = 5 * 1024 * 1024; 
 
-  if (result.isNotEmpty) {
-    data.fileName = result.single.name;
+  Future<void> _pickFile(BuildContext context) async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+    );
 
+    if (result == null || result.files.isEmpty) return;
+
+    final file = result.files.single;
+
+    if (file.size > _maxFileSizeBytes) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('File size must be 5 MB or less.')),
+        );
+      }
+      return;
+    }
+
+    data.fileName = file.name;
+    data.filePath = file.path;
     onChanged();
   }
-}
+
+  String _fileInfo() {
+    if (data.filePath == null) return 'Ready to upload';
+    try {
+      final bytes = File(data.filePath!).lengthSync();
+      final mb = bytes / (1024 * 1024);
+      return '${mb.toStringAsFixed(2)} MB · Ready to upload';
+    } catch (_) {
+      return 'Ready to upload';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,14 +59,15 @@ class VerifyStep extends StatelessWidget {
       title: 'Verify your track',
       subtitle: 'Get the verified badge so teams know your training is real.',
       children: [
-        UploadBox(onTap: _pickFile),
+        UploadBox(onTap: () => _pickFile(context)),
         if (data.fileName != null) ...[
           SizedBox(height: AppSizes.lg.h),
           UploadedFileTile(
             fileName: data.fileName!,
-            info: '1.2 MB · Uploaded',
+            info: _fileInfo(),
             onRemove: () {
               data.fileName = null;
+              data.filePath = null;
               onChanged();
             },
           ),
@@ -51,7 +76,8 @@ class VerifyStep extends StatelessWidget {
         const InfoBanner(
           icon: Icons.lock_outline,
           title: 'Private by design',
-          message: 'Only platform admins can open your documents. They are stored in a private bucket.',
+          message:
+              'Only platform admins can open your documents. They are stored in a private bucket.',
           backgroundColor: AppColors.lightGreenColor,
           accentColor: AppColors.greenColor,
         ),
