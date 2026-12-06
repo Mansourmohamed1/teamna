@@ -5,7 +5,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
-import 'package:t2mna/features/profile_wizard/presentation/data/model/initiative.dart';
+import 'package:t2mna/features/profile_wizard/data/model/initiative.dart';
 
 class InitiativeCard extends StatelessWidget {
   final Initiative initiative;

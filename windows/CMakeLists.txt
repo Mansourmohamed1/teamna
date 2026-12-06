@@ -1,18 +1,10 @@
 # Project-level configuration.
 cmake_minimum_required(VERSION 3.14)
-<<<<<<< HEAD
 project(t2mna LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
 set(BINARY_NAME "t2mna")
-=======
-project(t2mna LANGUAGES CXX)
-
-# The name of the executable created for the application. Change this to change
-# the on-disk name of your application.
-set(BINARY_NAME "t2mna")
->>>>>>> origin/dev
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.

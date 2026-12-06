@@ -1,101 +1,175 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
-import 'package:t2mna/features/project_workspace/presentation/widgets/mark_blocked_sheet.dart';
-import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_board.dart';
-import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_handoffs.dart';
-import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_header.dart';
-import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_overview.dart';
-import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_tabs.dart';
-import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_team.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-class ProjectWorkspaceScreen extends StatefulWidget {
+import 'package:t2mna/core/constants/app_design.dart';
+import 'package:t2mna/core/routes/routes_name.dart';
+import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
+import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/features/project_workspace/data/repo/project_workspace_repo_imp.dart';
+import 'package:t2mna/features/project_workspace/domain/usecase/project_workspace_usecase.dart';
+
+import 'package:t2mna/features/project_workspace/presentation/cubit/project_workspace_cubit_cubit.dart';
+
+import 'workspace_card.dart';
+
+class ProjectWorkspaceScreen extends StatelessWidget {
   const ProjectWorkspaceScreen({super.key});
 
   @override
-  State<ProjectWorkspaceScreen> createState() => _ProjectWorkspaceScreenState();
-}
-
-class _ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
-  int selectedTab = 0;
-  int selectedBoardFilter = 2;
-
-  final List<CarpoolTask> tasks = [
-    CarpoolTask('Rider live map screen', 'Flutter', 'Nour', 'Wed',
-        TaskStatus.blocked, 'Awaiting Auth API',
-        'Cannot load the rider profile until login tokens exist.'),
-    CarpoolTask('Driver verification form', 'Flutter', 'Hana', 'Fri',
-        TaskStatus.progress, '60% complete', ''),
-    CarpoolTask('Firestore rules for rides', 'Back-End', 'Sara', 'Sat',
-        TaskStatus.progress, '20% complete', ''),
-    CarpoolTask('Design rider booking screen', 'Design', 'Hana', 'Thu',
-        TaskStatus.todo, 'Not started', ''),
-    CarpoolTask('Smoke test checklist', 'QA', 'Omar', 'Sun',
-        TaskStatus.done, 'Completed', ''),
-  ];
-
-  void _showMessage(String value) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(value), behavior: SnackBarBehavior.floating),
-    );
-  }
-
-  void _showBlockSheet(CarpoolTask task) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.backgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => MarkBlockedSheet(
-        task: task,
-        onSave: (reason, note) {
-          setState(() {
-            task.status = TaskStatus.blocked;
-            task.reason = reason;
-            task.note = note;
-          });
-        },
-      ),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            WorkspaceHeader(onOptionsTap: () => _showMessage('Project options')),
-            WorkspaceTabs(
-              selectedIndex: selectedTab,
-              onChanged: (index) => setState(() => selectedTab = index),
-            ),
-            Expanded(
-              child: IndexedStack(
-                index: selectedTab,
-                children: [
-                  WorkspaceOverview(
-                    onSeeBoard: () => setState(() => selectedTab = 2),
+    final userId = FirebaseAuth.instance.currentUser!.uid;
+
+    return BlocProvider(
+      create: (context) {
+        final repository = ProjectWorkspaceRepoImp();
+
+        final useCase = ProjectWorkspaceUsecase(repository);
+
+        final cubit = ProjectWorkspaceCubitCubit(useCase);
+
+        // if (userId != null) {
+        cubit.getMyProjects(userId);
+        // }
+
+        return cubit;
+      },
+
+      child: Scaffold(
+        backgroundColor: AppColors.backgroundColor,
+
+        appBar: MainAppBar(
+          title: 'Project Workspace',
+          action: const Icon(Icons.settings),
+          showLeading: false,
+          centerTitle: false,
+          onActionPressed: () {
+            debugPrint('------------------ $userId');
+            // Navigator.pushNamed(context, RouteNames.leaderWorkspace);
+          },
+        ),
+
+        body: Padding(
+          padding: EdgeInsets.all(AppDesign.padding),
+
+          child: BlocBuilder<ProjectWorkspaceCubitCubit, ProjectWorkspaceCubitState>(
+            builder: (context, state) {
+              if (state is ProjectWorkspaceCubitLoading) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (state is ProjectWorkspaceCubitError) {
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(state.message, textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      ElevatedButton(
+                        onPressed: () {
+                          context
+                              .read<ProjectWorkspaceCubitCubit>()
+                              .getMyProjects(userId);
+                          debugPrint('Retrying to fetch projects for userId: ${state.message}');
+                        },
+                        child: const Text('Retry'),
+                      ),
+                    ],
                   ),
-                  WorkspaceTeam(onMessage: _showMessage),
-                  WorkspaceBoard(
-                    tasks: tasks,
-                    selectedFilter: selectedBoardFilter,
-                    onFilterChanged: (index) =>
-                        setState(() => selectedBoardFilter = index),
-                    onTaskChanged: () => setState(() {}),
-                    onBlockTask: _showBlockSheet,
-                  ),
-                  const WorkspaceHandoffs(),
-                ],
-              ),
-            ),
-          ],
+                );
+              }
+
+              if (state is ProjectWorkspaceCubitSuccess) {
+                final projects = state.projects;
+
+                if (projects.isEmpty) {
+                  return _buildEmptyState();
+                }
+
+                return ListView.separated(
+                  itemCount: projects.length,
+
+                  itemBuilder: (context, index) {
+                    final project = projects[index];
+
+                    return WorkspaceCard(
+                      currentUserId: userId,
+                      project: project,
+
+                      onTap: () {
+                        debugPrint(
+                          'Fetching projects for userId: ${project.members[userId]?.userId}',
+                        );
+                        debugPrint(
+                          'Project ID: ${project.id}, Project Name: ${project.requiredRoles}',
+                        );
+                        if (project.members[userId]?.role == 'leader') {
+                          Navigator.pushNamed(
+                            context,
+                            RouteNames.leaderWorkspace,
+                            arguments: project,
+                          );
+                          debugPrint(
+                            'Navigating to Leader Workspace for project: ${project.projectName}, ${project.members}',
+                          );
+                        } else {
+                          Navigator.pushNamed(
+                            context,
+                            RouteNames.developerWorkspace,
+                            arguments: project,
+                          );
+                        }
+                      },
+
+                      onMorePressed: () {},
+                    );
+                  },
+
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 15),
+                );
+              }
+
+              return const SizedBox.shrink();
+            },
+          ),
         ),
       ),
     );
   }
+}
+
+Widget _buildEmptyState() {
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 35),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: const Column(
+      children: [
+        Icon(
+          Icons.work_outline_rounded,
+          size: 55,
+          color: AppColors.primaryColor,
+        ),
+        SizedBox(height: 15),
+        Text(
+          'No Projects Found',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: AppColors.purple500,
+          ),
+        ),
+        SizedBox(height: 8),
+        Text(
+          'You haven’t joined any projects yet.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Color(0xFF81758F), fontSize: 13),
+        ),
+      ],
+    ),
+  );
 }

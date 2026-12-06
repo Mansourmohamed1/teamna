@@ -3,7 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/app_text_field.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/features/profile_wizard/presentation/data/model/profile_wizard_data.dart';
+import 'package:t2mna/features/profile_wizard/data/model/profile_wizard_data.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/banner.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/chip_group.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/section_label.dart';

@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import 'package:t2mna/core/constants/app_duration.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
+import 'package:t2mna/core/di/service_locator.dart';
+import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
-import 'package:t2mna/features/profile_wizard/presentation/data/model/profile_wizard_data.dart';
+
+import 'package:t2mna/features/profile_wizard/data/model/profile_wizard_data.dart';
+import 'package:t2mna/features/profile_wizard/presentation/cubit/profile_wizard_cubit.dart';
+import 'package:t2mna/features/profile_wizard/presentation/cubit/profile_wizard_state.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/profile_success_screen.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/initiative_step.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/skills_step.dart';
@@ -27,90 +34,156 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
 
   final _pageController = PageController();
   final _data = ProfileWizardData();
+
+  late final ProfileWizardCubit _cubit;
+
   int _step = 0;
 
   bool get _isLast => _step == _totalSteps - 1;
 
-  void _refresh() => setState(() {});
+  @override
+  void initState() {
+    super.initState();
 
-  void _goTo(int page) => _pageController.animateToPage(
-    page,
-    duration: AppDurations.normal,
-    curve: Curves.easeInOut,
-  );
+    _cubit = sl<ProfileWizardCubit>();
+    _cubit.loadDraftInto(_data);
+  }
 
-  void _onBack() => _step == 0 ? Navigator.maybePop(context) : _goTo(_step - 1);
+  void _refresh() {
+    setState(() {});
+    _cubit.saveDraft(_data);
+  }
 
-  void _onContinue() => _isLast ? _finish() : _goTo(_step + 1);
-
-  void _finish() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const ProfileSuccessScreen()),
+  void _goTo(int page) {
+    _pageController.animateToPage(
+      page,
+      duration: AppDurations.normal,
+      curve: Curves.easeInOut,
     );
+  }
+
+  void _onBack() {
+    if (_step == 0) {
+      Navigator.maybePop(context);
+    } else {
+      _goTo(_step - 1);
+    }
+  }
+
+  void _onContinue() {
+    if (_isLast) {
+      _cubit.submitProfile(data: _data, withVerification: true);
+    } else {
+      _cubit.saveDraft(_data);
+      _goTo(_step + 1);
+    }
   }
 
   @override
   void dispose() {
     _pageController.dispose();
     _data.dispose();
+    _cubit.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            WizardHeader(
-              currentStep: _step + 1,
-              totalSteps: _totalSteps,
-              onBack: _onBack,
-              onSkip: _finish, 
-            ),
-            WizardProgressBar(currentStep: _step + 1, totalSteps: _totalSteps),
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: (i) => setState(() => _step = i),
-                children: [
-                  InitiativeStep(data: _data, onChanged: _refresh),
-                  TrackRoundStep(data: _data, onChanged: _refresh),
-                  SkillsStep(data: _data, onChanged: _refresh),
-                  VerifyStep(data: _data, onChanged: _refresh),
-                ],
+    return BlocProvider.value(
+      value: _cubit,
+      child: BlocConsumer<ProfileWizardCubit, ProfileWizardState>(
+        listener: (context, state) {
+          if (state is ProfileWizardError) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(state.message)));
+          } else if (state is ProfileWizardSubmitted) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ProfileSuccessScreen(
+                  initiativeName: _data.initiativeName,
+                  profileSummary:
+                      '${_data.initiativeName} · ${_data.track} · ${_data.round}',
+                ),
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.only(bottom: AppSizes.xl.h),
+            );
+          } else if (state is ProfileWizardSkipped) {
+            Navigator.pushReplacementNamed(context, RouteNames.home);
+          }
+        },
+        builder: (context, state) {
+          final isLoading = state is ProfileWizardLoading;
+
+          return Scaffold(
+            backgroundColor: AppColors.backgroundColor,
+            body: SafeArea(
               child: Column(
                 children: [
-                  AppButton(
-                    text: _isLast ? 'Submit for verification' : 'Continue',
-                    onPressed: _onContinue,
+                  WizardHeader(
+                    currentStep: _step + 1,
+                    totalSteps: _totalSteps,
+                    onBack: _onBack,
+                    onSkip: isLoading ? () {} : _cubit.skipProfile,
                   ),
-                  if (_isLast) ...[
-                    SizedBox(height: AppSizes.md.h),
-                    GestureDetector(
-                      onTap: _finish,
-                      child: Text(
-                        'I will do this later',
-                        style: TextStyles.caption2.copyWith(
-                          fontFamily: AppFonts.Poppins,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.orangeColor,
-                        ),
-                      ),
+                  WizardProgressBar(
+                    currentStep: _step + 1,
+                    totalSteps: _totalSteps,
+                  ),
+                  Expanded(
+                    child: PageView(
+                      controller: _pageController,
+                      physics: const NeverScrollableScrollPhysics(),
+                      onPageChanged: (i) {
+                        setState(() => _step = i);
+                      },
+                      children: [
+                        InitiativeStep(data: _data, onChanged: _refresh),
+                        TrackRoundStep(data: _data, onChanged: _refresh),
+                        SkillsStep(data: _data, onChanged: _refresh),
+                        VerifyStep(data: _data, onChanged: _refresh),
+                      ],
                     ),
-                  ],
+                  ),
+                  Padding(
+                    padding: EdgeInsets.only(bottom: AppSizes.xl.h),
+                    child: Column(
+                      children: [
+                        if (isLoading)
+                          const CircularProgressIndicator()
+                        else
+                          AppButton(
+                            text: _isLast
+                                ? 'Submit for verification'
+                                : 'Continue',
+                            onPressed: _onContinue,
+                          ),
+                        if (_isLast && !isLoading) ...[
+                          SizedBox(height: AppSizes.md.h),
+                          GestureDetector(
+                            onTap: () {
+                              _cubit.submitProfile(
+                                data: _data,
+                                withVerification: false,
+                              );
+                            },
+                            child: Text(
+                              'I will do this later',
+                              style: TextStyles.caption2.copyWith(
+                                fontFamily: AppFonts.Poppins,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.orangeColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

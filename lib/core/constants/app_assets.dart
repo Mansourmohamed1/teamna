@@ -1,4 +1,6 @@
 abstract final class AppAssets {
+ static const String splashLogoLottie = 'assets/animation/teamna_logo_animation.json';
+  static const String splashWavesLottie = 'assets/animation/wave.json';
   static const String bannerInvited = 'assets/images/banner_invited.png';
   static const String boyImage = 'assets/images/boy.png';
   static const String girlImage = 'assets/images/girl.png';
