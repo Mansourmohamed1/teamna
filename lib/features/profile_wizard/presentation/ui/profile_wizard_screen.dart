@@ -68,7 +68,7 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
               currentStep: _step + 1,
               totalSteps: _totalSteps,
               onBack: _onBack,
-              onSkip: _finish, // TODO: روحي للـ Home
+              onSkip: _finish, 
             ),
             WizardProgressBar(currentStep: _step + 1, totalSteps: _totalSteps),
             Expanded(

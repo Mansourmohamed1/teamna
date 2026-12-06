@@ -1,5 +1,10 @@
+
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
@@ -7,16 +12,28 @@ import 'package:t2mna/core/theme/app_text_style.dart';
 
 class EditProfilePhotoRow extends StatelessWidget {
   final String initials;
+  final String? photoUrl;
+  final File? selectedImage;
   final VoidCallback onChangeTap;
 
   const EditProfilePhotoRow({
     super.key,
     required this.initials,
     required this.onChangeTap,
+    this.photoUrl,
+    this.selectedImage,
   });
 
   @override
   Widget build(BuildContext context) {
+    ImageProvider? imageProvider;
+
+    if (selectedImage != null) {
+      imageProvider = FileImage(selectedImage!);
+    } else if (photoUrl != null && photoUrl!.isNotEmpty) {
+      imageProvider = CachedNetworkImageProvider(photoUrl!);
+    }
+
     return Row(
       children: [
         Stack(
@@ -25,14 +42,17 @@ class EditProfilePhotoRow extends StatelessWidget {
             CircleAvatar(
               radius: 34.r,
               backgroundColor: const Color(0xFFDCE7F9),
-              child: Text(
-                initials,
-                style: TextStyles.title2.copyWith(
-                  fontFamily: AppFonts.Poppins,
-                  color: const Color(0xFF4A72B8),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              backgroundImage: imageProvider,
+              child: imageProvider == null
+                  ? Text(
+                      initials,
+                      style: TextStyles.title2.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: const Color(0xFF4A72B8),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    )
+                  : null,
             ),
             Positioned(
               bottom: -2.h,
@@ -45,7 +65,10 @@ class EditProfilePhotoRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.primaryColor,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.whiteColor, width: 1.5),
+                    border: Border.all(
+                      color: AppColors.whiteColor,
+                      width: 1.5,
+                    ),
                   ),
                   child: Icon(
                     Icons.camera_alt_outlined,
@@ -90,7 +113,10 @@ class EditProfilePhotoRow extends StatelessWidget {
             side: BorderSide(
               color: AppColors.purple500.withValues(alpha: 0.35),
             ),
-            padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 10.h),
+            padding: EdgeInsets.symmetric(
+              horizontal: 18.w,
+              vertical: 10.h,
+            ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSizes.radiusRound),
             ),

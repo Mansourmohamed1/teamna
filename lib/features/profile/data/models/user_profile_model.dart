@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 class ProfileActivityItem {
@@ -33,6 +34,9 @@ class UserProfileModel {
   final String primarySkill;
   final List<ProfileActivityItem> recentActivities;
 
+  final String? photoUrl;
+  final String githubUrl;
+
   const UserProfileModel({
     required this.initials,
     required this.fullName,
@@ -49,5 +53,36 @@ class UserProfileModel {
     required this.skills,
     required this.primarySkill,
     required this.recentActivities,
+    this.photoUrl,
+    this.githubUrl = '',
   });
+
+  UserProfileModel copyWith({
+    String? initials,
+    String? fullName,
+    String? roleAndCity,
+    String? bio,
+    String? photoUrl,
+    String? githubUrl,
+  }) {
+    return UserProfileModel(
+      initials: initials ?? this.initials,
+      fullName: fullName ?? this.fullName,
+      roleAndCity: roleAndCity ?? this.roleAndCity,
+      batchTag: batchTag,
+      trackTag: trackTag,
+      bio: bio ?? this.bio,
+      isVerified: isVerified,
+      verificationTitle: verificationTitle,
+      verificationDate: verificationDate,
+      projectsCount: projectsCount,
+      applicationsCount: applicationsCount,
+      avgMatchPercentage: avgMatchPercentage,
+      skills: skills,
+      primarySkill: primarySkill,
+      recentActivities: recentActivities,
+      photoUrl: photoUrl ?? this.photoUrl,
+      githubUrl: githubUrl ?? this.githubUrl,
+    );
+  }
 }
