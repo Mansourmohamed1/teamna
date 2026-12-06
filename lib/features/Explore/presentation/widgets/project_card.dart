@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
-import '../../data/project_model.dart';
+
+import '../../domain/entities/explore_project_entity.dart';
 
 class ProjectCard extends StatelessWidget {
-  final ProjectModel project;
+  final ExploreProjectEntity project;
   final VoidCallback onTap;
+
   const ProjectCard({super.key, required this.project, required this.onTap});
 
   @override
@@ -31,9 +33,7 @@ class ProjectCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     project.age,
-                    style: TextStyles.caption.copyWith(
-                      color: AppColors.blurcl,
-                    ),
+                    style: TextStyles.caption.copyWith(color: AppColors.blurcl),
                   ),
                   const Spacer(),
                   _pill(
@@ -61,12 +61,14 @@ class ProjectCard extends StatelessWidget {
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 7,
-                runSpacing: 7,
-                children: project.roles.map((r) => _tag(r)).toList(),
-              ),
+              if (project.roles.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  children: project.roles.map((r) => _tag(r)).toList(),
+                ),
+              ],
               const SizedBox(height: 13),
               Row(
                 children: [
@@ -119,6 +121,7 @@ class ProjectCard extends StatelessWidget {
       ),
     ),
   );
+
   Widget _tag(String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
     decoration: BoxDecoration(
@@ -133,6 +136,7 @@ class ProjectCard extends StatelessWidget {
       ),
     ),
   );
+
   Widget _avatar(String text, Color color) => Container(
     width: 25,
     height: 25,

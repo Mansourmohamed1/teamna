@@ -43,12 +43,16 @@ dependencies:
   liquid_glass_lens_navbar: ^0.1.0
   lottie: ^3.8.2
   firebase_core: ^5.2.0
-  cloud_firestore: ^7.2.0
+
   firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
+  firebase_storage: ^14.1.0
+  image_picker: ^1.2.4
   flutter_bloc: ^9.1.2
   get_it: ^9.3.0
   injectable: ^3.0.0
   skeletonizer: ^3.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
