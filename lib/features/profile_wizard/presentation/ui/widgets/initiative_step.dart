@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:teamna/core/constants/app_sizes.dart';
-import 'package:teamna/features/profile_wizard/data/model/initiative.dart';
-import 'package:teamna/features/profile_wizard/data/model/profile_wizard_data.dart';
-import 'package:teamna/features/profile_wizard/presentation/ui/widgets/initiative_card.dart';
-import 'package:teamna/features/profile_wizard/presentation/ui/widgets/wizard_layout.dart';
+import 'package:t2mna/core/constants/app_sizes.dart';
+import 'package:t2mna/features/profile_wizard/data/model/initiative.dart';
+import 'package:t2mna/features/profile_wizard/data/model/profile_wizard_data.dart';
+import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/initiative_card.dart';
+import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/wizard_layout.dart';
 
 class InitiativeStep extends StatelessWidget {
   final ProfileWizardData data;

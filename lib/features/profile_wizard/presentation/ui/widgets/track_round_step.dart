@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:teamna/core/constants/app_sizes.dart';
-import 'package:teamna/features/profile_wizard/data/model/profile_wizard_data.dart';
-import 'package:teamna/features/profile_wizard/presentation/ui/widgets/chip_group.dart';
-import 'package:teamna/features/profile_wizard/presentation/ui/widgets/section_label.dart';
-import 'package:teamna/features/profile_wizard/presentation/ui/widgets/selector.dart';
-import 'package:teamna/features/profile_wizard/presentation/ui/widgets/wizard_layout.dart';
+import 'package:t2mna/core/constants/app_sizes.dart';
+import 'package:t2mna/features/profile_wizard/data/model/profile_wizard_data.dart';
+import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/chip_group.dart';
+import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/section_label.dart';
+import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/selector.dart';
+import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/wizard_layout.dart';
 
 class TrackRoundStep extends StatelessWidget {
   final ProfileWizardData data;

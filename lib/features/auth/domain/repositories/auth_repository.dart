@@ -1,5 +1,5 @@
 import 'package:dartz/dartz.dart';
-import 'package:teamna/core/errors/failures.dart';
+import 'package:t2mna/core/errors/failures.dart';
 import '../entities/user_entity.dart';
 
 abstract class AuthRepository {

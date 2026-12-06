@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:teamna/core/cache/cache_helper.dart';
-import 'package:teamna/core/constants/firebase_constants.dart';
+import 'package:t2mna/core/cache/cache_helper.dart';
+import 'package:t2mna/core/constants/firebase_constants.dart';
 import 'splash_state.dart';
 
 class SplashCubit extends Cubit<SplashState> {

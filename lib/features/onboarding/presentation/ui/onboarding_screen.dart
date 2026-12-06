@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:teamna/core/cache/cache_helper.dart';
-import 'package:teamna/core/constants/app_duration.dart';
-import 'package:teamna/core/di/service_locator.dart';
-import 'package:teamna/core/routes/routes_name.dart';
-import 'package:teamna/core/theme/app_colors.dart';
-import 'package:teamna/features/onboarding/data/model/onboarding_item.dart';
-import 'package:teamna/features/onboarding/presentation/ui/widgets/onboarding_illustration.dart';
-import 'package:teamna/features/onboarding/presentation/ui/widgets/onboarding_panel.dart';
-import 'package:teamna/features/onboarding/presentation/ui/widgets/onboarding_top_bar.dart';
+import 'package:t2mna/core/cache/cache_helper.dart';
+import 'package:t2mna/core/constants/app_duration.dart';
+import 'package:t2mna/core/di/service_locator.dart';
+import 'package:t2mna/core/routes/routes_name.dart';
+import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/features/onboarding/data/model/onboarding_item.dart';
+import 'package:t2mna/features/onboarding/presentation/ui/widgets/onboarding_illustration.dart';
+import 'package:t2mna/features/onboarding/presentation/ui/widgets/onboarding_panel.dart';
+import 'package:t2mna/features/onboarding/presentation/ui/widgets/onboarding_top_bar.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});

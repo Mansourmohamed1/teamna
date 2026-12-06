@@ -1,7 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:teamna/core/constants/firebase_constants.dart';
+import 'package:t2mna/core/constants/firebase_constants.dart';
+
 import '../models/user_model.dart';
 
 abstract class AuthRemoteDataSource {

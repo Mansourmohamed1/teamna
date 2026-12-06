@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart';
-import 'package:teamna/core/constants/app_assets.dart';
-import 'package:teamna/core/di/service_locator.dart';
-import 'package:teamna/core/routes/routes_name.dart';
-import 'package:teamna/features/splash/presentation/cubit/splash_cubit.dart';
-import 'package:teamna/features/splash/presentation/cubit/splash_state.dart';
+import 'package:t2mna/core/constants/app_assets.dart';
+import 'package:t2mna/core/di/service_locator.dart';
+import 'package:t2mna/core/routes/routes_name.dart';
+import 'package:t2mna/features/splash/presentation/cubit/splash_cubit.dart';
+import 'package:t2mna/features/splash/presentation/cubit/splash_state.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});

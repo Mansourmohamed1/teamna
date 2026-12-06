@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:teamna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_colors.dart';
 
 class SuccessBadge extends StatelessWidget {
   const SuccessBadge({super.key});

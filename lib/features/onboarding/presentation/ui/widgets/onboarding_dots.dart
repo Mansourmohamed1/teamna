@@ -1,7 +1,7 @@
 import 'package:dots_indicator/dots_indicator.dart';
 import 'package:flutter/material.dart';
-import 'package:teamna/core/constants/app_sizes.dart';
-import 'package:teamna/core/theme/app_colors.dart';
+import 'package:t2mna/core/constants/app_sizes.dart';
+import 'package:t2mna/core/theme/app_colors.dart';
 
 class OnboardingDots extends StatelessWidget {
   final int count;

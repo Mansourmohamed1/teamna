@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:teamna/core/constants/app_sizes.dart';
-import 'package:teamna/features/profile_wizard/presentation/ui/widgets/selectable_chip.dart';
+import 'package:t2mna/core/constants/app_sizes.dart';
+import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/selectable_chip.dart';
 
 class ChipGroup extends StatelessWidget {
   final List<String> options;

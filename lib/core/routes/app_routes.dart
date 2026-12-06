@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:teamna/core/routes/routes_name.dart';
-import 'package:teamna/features/auth/presentation/ui/login_screen.dart';
-import 'package:teamna/features/auth/presentation/ui/register_screen.dart';
-import 'package:teamna/features/onboarding/presentation/ui/onboarding_screen.dart';
-import 'package:teamna/features/profile_wizard/presentation/ui/profile_success.dart';
-import 'package:teamna/features/profile_wizard/presentation/ui/profile_wizard_screen.dart';
-import 'package:teamna/features/splash/presentation/splash_screen.dart';
+import 'package:t2mna/core/routes/routes_name.dart';
+import 'package:t2mna/features/auth/presentation/ui/login_screen.dart';
+import 'package:t2mna/features/auth/presentation/ui/register_screen.dart';
+import 'package:t2mna/features/onboarding/presentation/ui/onboarding_screen.dart';
+import 'package:t2mna/features/profile_wizard/presentation/ui/profile_success.dart';
+import 'package:t2mna/features/profile_wizard/presentation/ui/profile_wizard_screen.dart';
+import 'package:t2mna/features/splash/presentation/splash_screen.dart';
 
 abstract final class AppRoutes {
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {

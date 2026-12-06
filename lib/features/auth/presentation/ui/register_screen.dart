@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:teamna/core/constants/app_fonts.dart';
-import 'package:teamna/core/constants/app_sizes.dart';
-import 'package:teamna/core/di/service_locator.dart';
-import 'package:teamna/core/routes/routes_name.dart';
-import 'package:teamna/core/shared/widgets/app_text_field.dart';
-import 'package:teamna/core/shared/widgets/custom_button.dart';
-import 'package:teamna/core/theme/app_colors.dart';
-import 'package:teamna/core/theme/app_text_style.dart';
-import 'package:teamna/core/validators/validation.dart';
-import 'package:teamna/features/auth/presentation/cubit/auth_cubit.dart';
-import 'package:teamna/features/auth/presentation/cubit/auth_state.dart';
-import 'package:teamna/features/auth/presentation/ui/widgets/auth_footer_link.dart';
-import 'package:teamna/features/auth/presentation/ui/widgets/checkbox.dart';
+import 'package:t2mna/core/constants/app_fonts.dart';
+import 'package:t2mna/core/constants/app_sizes.dart';
+import 'package:t2mna/core/di/service_locator.dart';
+import 'package:t2mna/core/routes/routes_name.dart';
+import 'package:t2mna/core/shared/widgets/app_text_field.dart';
+import 'package:t2mna/core/shared/widgets/custom_button.dart';
+import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/validators/validation.dart';
+import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:t2mna/features/auth/presentation/cubit/auth_state.dart';
+import 'package:t2mna/features/auth/presentation/ui/widgets/auth_footer_link.dart';
+import 'package:t2mna/features/auth/presentation/ui/widgets/checkbox.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});

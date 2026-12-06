@@ -4,11 +4,11 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:teamna/features/auth/data/data_sources/auth_remote_dataSource.dart';
-import 'package:teamna/features/auth/data/repo/auth_repository_impl.dart';
-import 'package:teamna/features/auth/domain/repositories/auth_repository.dart';
-import 'package:teamna/features/auth/presentation/cubit/auth_cubit.dart';
-import 'package:teamna/features/splash/presentation/cubit/splash_cubit.dart';
+import 'package:t2mna/features/auth/data/data_sources/auth_remote_dataSource.dart';
+import 'package:t2mna/features/auth/data/repo/auth_repository_impl.dart';
+import 'package:t2mna/features/auth/domain/repositories/auth_repository.dart';
+import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:t2mna/features/splash/presentation/cubit/splash_cubit.dart';
 import '../cache/cache_helper.dart';
 
 final sl = GetIt.instance;
