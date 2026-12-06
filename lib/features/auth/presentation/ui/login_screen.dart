@@ -55,6 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< HEAD
     return BlocProvider(
       create: (_) => sl<AuthCubit>(),
       child: Scaffold(
@@ -75,6 +76,106 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SnackBar(
                   content: Text('Password reset link sent to your email.'),
                   backgroundColor: AppColors.primaryColor,
+=======
+    return Scaffold(
+      backgroundColor: AppColors.backgroundColor,
+      body: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            right: 0,
+            child: Image.asset('assets/images/Ellipse.png', width: 155.w),
+          ),
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSizes.screenHorizontalPadding,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: 32.h),
+                    Image.asset('assets/images/logllogin.png', height: 90.h),
+                    SizedBox(height: 20.h),
+                    Text(
+                      'Welcome back',
+                      style: TextStyles.headline2.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: AppColors.primaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: AppSizes.sm),
+                    Text(
+                      'Sign in and keep building with your team.',
+                      style: TextStyles.caption2.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: AppColors.greyColor,
+                      ),
+                    ),
+                    SizedBox(height: AppSizes.xxl.h),
+                    AppTextField(
+                      label: 'Email',
+                      hint: 'you@example.com',
+                      prefixIcon: Icons.mail_outline,
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: AppValidators.email,
+                    ),
+                    SizedBox(height: AppSizes.lg.h),
+                    AppTextField(
+                      label: 'Password',
+                      hint: 'Enter your password',
+                      prefixIcon: Icons.lock_outline,
+                      controller: _passwordController,
+                      isPassword: true,
+                      validator: (v) => AppValidators.required(
+                        v,
+                        message: 'Password is required',
+                      ),
+                    ),
+                    SizedBox(height: AppSizes.md.h),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: GestureDetector(
+                        onTap: () {
+                          /* TODO: forgot password */
+                        },
+                        child: Text(
+                          'Forgot password?',
+                          style: TextStyles.caption2.copyWith(
+                            fontFamily: AppFonts.Poppins,
+                            color: AppColors.orangeColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: AppSizes.xl.h),
+                    AppButton(text: 'Log in', onPressed: _onLogin),
+                    SizedBox(height: AppSizes.lg.h),
+                    const OrDivider(),
+                    SizedBox(height: AppSizes.lg.h),
+                    AppButton(
+                      text: 'Continue with Google',
+                      onPressed: () {
+                        /* TODO: google sign in */
+                      },
+                      backgroundColor: AppColors.whiteColor,
+                      foregroundColor: AppColors.primaryColor,
+                      borderColor: AppColors.bordercl,
+                    ),
+                    SizedBox(height: AppSizes.xl.h),
+                    AuthFooterLink(
+                      text: 'New to t2mna?',
+                      linkText: 'Create account',
+                      onTap: () {
+                        Navigator.pushNamed(context, '/register');
+                      },
+                    ),
+                    SizedBox(height: AppSizes.xl.h),
+                  ],
+>>>>>>> Main-Dev
                 ),
               );
             } else if (state is AuthError) {

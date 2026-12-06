@@ -2,15 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/features/auth/presentation/ui/login_screen.dart';
 import 'package:t2mna/features/auth/presentation/ui/register_screen.dart';
+import 'package:t2mna/features/main/main_screen.dart';
 import 'package:t2mna/features/onboarding/presentation/ui/onboarding_screen.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/profile_success.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/profile_wizard_screen.dart';
+<<<<<<< HEAD
 import 'package:t2mna/features/splash/presentation/splash_screen.dart';
+=======
+import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+import 'package:t2mna/features/project_workspace/presentation/pages/developer_workspace/developer_workspace_screen.dart';
+import 'package:t2mna/features/project_workspace/presentation/pages/leader_workspace/leader_workspace_screen.dart';
+import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
+import 'package:t2mna/features/splash/splash_screen.dart';
+>>>>>>> Main-Dev
 
 abstract final class AppRoutes {
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
-      //  AUTH 
+      //  AUTH
 
       case RouteNames.splash:
         return MaterialPageRoute(
@@ -22,43 +31,54 @@ abstract final class AppRoutes {
           builder: (_) => const OnboardingScreen(),
           settings: settings,
         );
-        case RouteNames.register:
+      case RouteNames.register:
         return MaterialPageRoute(
           builder: (_) => const RegisterScreen(),
           settings: settings,
         );
-        case RouteNames.login:
+      case RouteNames.login:
         return MaterialPageRoute(
           builder: (_) => const LoginScreen(),
           settings: settings,
         );
-        case RouteNames.profileWizard:
+      case RouteNames.profileWizard:
         return MaterialPageRoute(
           builder: (_) => const ProfileWizardScreen(),
           settings: settings,
         );
-        case RouteNames.profileSuccess:
+      case RouteNames.profileSuccess:
         return MaterialPageRoute(
           builder: (_) => const ProfileSuccessScreen(),
           settings: settings,
         );
-        
+      case RouteNames.mainApp:
+        return MaterialPageRoute(
+          builder: (_) => const MainScreen(),
+          settings: settings,
+        );
+      case RouteNames.projectWorkspace:
+        return MaterialPageRoute(
+          builder: (_) => const ProjectWorkspaceScreen(),
+          settings: settings,
+        );
+      case RouteNames.leaderWorkspace:
+        return MaterialPageRoute(
+          builder: (_) => LeaderWorkspaceScreen(
+            project: settings.arguments as ProjectWorkspaceModel,
+          ),
+          settings: settings,
+        );
 
-
-
-    
-
-      
-
-
-
-      //  NOT FOUND 
+      case RouteNames.developerWorkspace:
+        return MaterialPageRoute(
+          builder: (_) => DeveloperWorkspaceScreen(
+            project: settings.arguments as ProjectWorkspaceModel,
+          ),
+          settings: settings,
+        );
 
       default:
-        return _placeholderRoute(
-          settings,
-          'Not Found',
-        );
+        return _placeholderRoute(settings, 'Not Found');
     }
   }
 
@@ -68,11 +88,7 @@ abstract final class AppRoutes {
   ) {
     return MaterialPageRoute<void>(
       settings: settings,
-      builder: (_) => Scaffold(
-        body: Center(
-          child: Text(title),
-        ),
-      ),
+      builder: (_) => Scaffold(body: Center(child: Text(title))),
     );
   }
 }

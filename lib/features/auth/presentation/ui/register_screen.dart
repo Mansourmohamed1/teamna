@@ -60,6 +60,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< HEAD
     return BlocProvider(
       create: (_) => sl<AuthCubit>(),
       child: Scaffold(
@@ -90,6 +91,107 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     'assets/image/Ellipse (1).png',
                     width: 150.w,
                   ),
+=======
+    return Scaffold(
+      backgroundColor: AppColors.backgroundColor,
+      body: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            right: 0,
+            child: Image.asset('assets/images/Ellipse (1).png', width: 150.w),
+          ),
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSizes.screenHorizontalPadding,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: AppSizes.radiusXxl.h),
+                    GestureDetector(
+                      onTap: () => Navigator.maybePop(context),
+                      child: Container(
+                        width: 36.r,
+                        height: 36.r,
+                        decoration: const BoxDecoration(
+                          color: AppColors.whiteColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back,
+                          size: AppSizes.iconMedium,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: AppSizes.xl.h),
+                    Text(
+                      'Create your account',
+                      style: TextStyles.headline2.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: AppColors.primaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: AppSizes.sm),
+                    Text(
+                      'Join Egyptian developers building real projects together.',
+                      style: TextStyles.caption2.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: AppColors.greyColor,
+                      ),
+                    ),
+                    SizedBox(height: AppSizes.xl.h),
+                    AppTextField(
+                      label: 'Full name',
+                      hint: 'Your full name',
+                      prefixIcon: Icons.person_outline,
+                      controller: _nameController,
+                      validator: (v) => AppValidators.required(
+                        v,
+                        message: 'Enter your full name',
+                      ),
+                    ),
+                    SizedBox(height: AppSizes.lg.h),
+                    AppTextField(
+                      label: 'Email',
+                      hint: 'you@example.com',
+                      prefixIcon: Icons.mail_outline,
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: AppValidators.email,
+                    ),
+                    SizedBox(height: AppSizes.lg.h),
+                    AppTextField(
+                      label: 'Password',
+                      hint: 'At least 8 characters',
+                      prefixIcon: Icons.lock_outline,
+                      controller: _passwordController,
+                      isPassword: true,
+                      validator: (v) => AppValidators.password(v, minLength: 8),
+                    ),
+                    SizedBox(height: AppSizes.lg.h),
+                    TermsCheckbox(
+                      value: _agreed,
+                      onChanged: (v) => setState(() => _agreed = v),
+                    ),
+                    SizedBox(height: AppSizes.lg.h),
+                    AppButton(
+                      text: 'Create account',
+                      onPressed: _onRegister,
+                      backgroundColor: AppColors.orangeColor,
+                    ),
+                    SizedBox(height: AppSizes.lg.h),
+                    AuthFooterLink(
+                      text: 'Already have an account?',
+                      linkText: 'Log in',
+                      onTap: () => Navigator.maybePop(context),
+                    ),
+                    SizedBox(height: AppSizes.xl.h),
+                  ],
+>>>>>>> Main-Dev
                 ),
                 SafeArea(
                   child: SingleChildScrollView(

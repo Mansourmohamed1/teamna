@@ -10,6 +10,9 @@ class AppButton extends StatelessWidget {
   final Color? backgroundColor;
   final Color? foregroundColor;
   final Color? borderColor;
+  final double? width;
+  final double? height;
+  final TextStyle? textStyle;
 
   const AppButton({
     super.key,
@@ -18,13 +21,16 @@ class AppButton extends StatelessWidget {
     this.backgroundColor,
     this.foregroundColor,
     this.borderColor,
+    this.width,
+    this.height,
+    this.textStyle,
   });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: AppSizes.buttonWidth,
-      height: AppSizes.buttonHeight,
+      width: width ?? AppSizes.buttonWidth,
+      height: height ?? AppSizes.buttonHeight,
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
@@ -45,7 +51,7 @@ class AppButton extends StatelessWidget {
           children: [
             Text(
               text,
-              style: TextStyles.body.copyWith(
+              style: textStyle ?? TextStyles.body.copyWith(
                 fontFamily: AppFonts.Poppins,
                 fontWeight: FontWeight.w500,
                 color: foregroundColor ?? AppColors.whiteColor,

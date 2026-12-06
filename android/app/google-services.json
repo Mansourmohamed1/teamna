@@ -12,6 +12,7 @@
           "package_name": "com.example.t2mna"
         }
       },
+<<<<<<< HEAD
       "oauth_client": [
         {
           "client_id": "882767410818-eoirdb1j8jvs6ahmqqqndo3tf320e24h.apps.googleusercontent.com",
@@ -26,6 +27,9 @@
           "client_type": 3
         }
       ],
+=======
+      "oauth_client": [],
+>>>>>>> Main-Dev
       "api_key": [
         {
           "current_key": "AIzaSyBzkzr7ytUkV5J4DzT-xUdMQs9Tk7Tsedg"
@@ -33,6 +37,7 @@
       ],
       "services": {
         "appinvite_service": {
+<<<<<<< HEAD
           "other_platform_oauth_client": [
             {
               "client_id": "882767410818-k0v08mnaa5k1okc7pl68m2u2rumdlpca.apps.googleusercontent.com",
@@ -46,6 +51,9 @@
               }
             }
           ]
+=======
+          "other_platform_oauth_client": []
+>>>>>>> Main-Dev
         }
       }
     }

@@ -7,7 +7,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
+<<<<<<< HEAD
 	<string>teamna</string>
+=======
+<<<<<<< HEAD
+	<string>t2mna</string>
+=======
+	<string>T2mna</string>
+>>>>>>> origin/dev
+>>>>>>> Main-Dev
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +23,15 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
+<<<<<<< HEAD
 	<string>teamna</string>
+=======
+<<<<<<< HEAD
+	<string>t2mna</string>
+=======
+	<string>t2mna</string>
+>>>>>>> origin/dev
+>>>>>>> Main-Dev
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
