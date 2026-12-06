@@ -58,8 +58,8 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
 
       title: Text(
         title,
-        style: TextStyles.body.copyWith(
-          color: AppColors.blackColor,
+        style: TextStyles.title1.copyWith(
+          color: AppColors.textColor,
         ),
       ),
 
