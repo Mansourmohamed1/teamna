@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 
 import '../cubit/connectivity_cubit.dart';
-
+import '../cubit/sync_cubit.dart';
 class OfflineScreen extends StatelessWidget {
   const OfflineScreen({super.key, this.onViewSaved});
 
@@ -18,6 +18,10 @@ class OfflineScreen extends StatelessWidget {
         final cubit = context.read<ConnectivityCubit>();
         final online = status == ConnectionStatus.online;
         final loading = status == ConnectionStatus.reconnecting;
+        final sync = context.watch<SyncCubit>().state;
+        final time = sync.lastSynced == null
+    ? 'Never synced'
+    : TimeOfDay.fromDateTime(sync.lastSynced!).format(context);
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
@@ -44,7 +48,7 @@ class OfflineScreen extends StatelessWidget {
                                     ? 'Connected'
                                     : loading
                                         ? 'Reconnecting...'
-                                        : 'No connection · Last synced 9:12 AM'),
+                                        : 'No connection · Last synced $time'),
                               ),
                               const SizedBox(height: 24),
                               if (!online && !loading)
@@ -106,7 +110,7 @@ class OfflineScreen extends StatelessWidget {
                                       Text(
                                         'Attempt $attempt of '
                                         '${ConnectivityCubit.maxAttempts}'
-                                        ' · 2 changes waiting to sync',
+                                        ' · ${sync.pending} changes waiting to sync',
                                         textAlign: TextAlign.center,
                                       ),
                                     ],

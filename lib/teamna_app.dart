@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/routes/app_routes.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/features/offline/presentation/cubit/connectivity_cubit.dart';
+import 'package:t2mna/features/offline/presentation/cubit/sync_cubit.dart';
 import 'package:t2mna/features/offline/presentation/views/offline_gate.dart';
 
 class TeamnaApp extends StatelessWidget {
@@ -18,8 +19,11 @@ class TeamnaApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           initialRoute: RouteNames.splash,
           onGenerateRoute: AppRoutes.onGenerateRoute,
-          builder: (context, child) => BlocProvider(
-            create: (_) => ConnectivityCubit(),
+          builder: (context, child) => MultiBlocProvider(
+            providers: [
+              BlocProvider(create: (_) => ConnectivityCubit()),
+              BlocProvider(create: (_) => SyncCubit()),
+            ],
             child: OfflineGate(child: child!),
           ),
         );
