@@ -16,25 +16,28 @@ class VerifyStep extends StatelessWidget {
 
   const VerifyStep({super.key, required this.data, required this.onChanged});
 
-  static const _maxFileSizeBytes = 5 * 1024 * 1024; 
+  static const _maxFileSizeBytes = 5 * 1024 * 1024; // 5 MB
 
   Future<void> _pickFile(BuildContext context) async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
     );
 
-    if (result == null || result.files.isEmpty) return;
+    if (result == null || result.isEmpty) return;
 
-    final file = result.files.single;
+    final file = result.single;
 
-    if (file.size > _maxFileSizeBytes) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('File size must be 5 MB or less.')),
-        );
+    if (file.path != null) {
+      final size = File(file.path!).lengthSync();
+      if (size > _maxFileSizeBytes) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('File size must be 5 MB or less.')),
+          );
+        }
+        return;
       }
-      return;
     }
 
     data.fileName = file.name;

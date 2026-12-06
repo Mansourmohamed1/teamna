@@ -7,7 +7,7 @@ import 'package:t2mna/features/auth/presentation/ui/login_screen.dart';
 import 'package:t2mna/features/auth/presentation/ui/register_screen.dart';
 import 'package:t2mna/features/main/main_screen.dart';
 import 'package:t2mna/features/onboarding/presentation/ui/onboarding_screen.dart';
-import 'package:t2mna/features/profile_wizard/presentation/ui/profile_success.dart';
+import 'package:t2mna/features/profile_wizard/presentation/ui/profile_success_screen.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/profile_wizard_screen.dart';
 import 'package:t2mna/features/splash/presentation/splash_screen.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
@@ -53,8 +53,12 @@ abstract final class AppRoutes {
           settings: settings,
         );
       case RouteNames.profileSuccess:
+        final args = settings.arguments as Map<String, String>?;
         return MaterialPageRoute(
-          builder: (_) => const ProfileSuccessScreen(),
+          builder: (_) => ProfileSuccessScreen(
+            initiativeName: args?['initiativeName'] ?? '',
+            profileSummary: args?['profileSummary'] ?? '',
+          ),
           settings: settings,
         );
       case RouteNames.mainApp:
