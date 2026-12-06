@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
-import 'package:t2mna/features/project_workspace/presentation/widgets/overview_task_card.dart';
+import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/overview/overview_card.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_common_widgets.dart';
 
 class WorkspaceOverview extends StatelessWidget {
-  final VoidCallback onSeeBoard;
+  final ProjectWorkspaceModel project;
 
-  const WorkspaceOverview({super.key, required this.onSeeBoard});
+  const WorkspaceOverview({super.key, required this.project});
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -70,7 +71,6 @@ class WorkspaceOverview extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         InkWell(
-          onTap: onSeeBoard,
           borderRadius: BorderRadius.circular(15),
           child: Container(
             padding: const EdgeInsets.all(13),
@@ -106,44 +106,11 @@ class WorkspaceOverview extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        WorkspaceSectionHeading('Due this week', action: 'See board', onAction: onSeeBoard),
+        WorkspaceSectionHeading('Due this week', action: 'See board', onAction: (){}),
         const SizedBox(height: 9),
-        const OverviewTaskCard(
-          title: 'Design rider booking screen',
-          category: 'Design',
-          owner: 'Hana',
-          due: 'Thu',
-          progress: .72,
-          tagColor: Color(0xFFF9DCE8),
-        ),
+        OverviewCard(project:project,),
         const SizedBox(height: 17),
-        const WorkspaceSectionHeading('Recent activity'),
-        const SizedBox(height: 8),
-        _ActivityRow('NA', 'Nour moved Login flow to Done', '2h', const Color(0xFFFFE6D1)),
-        _ActivityRow('SM', 'Sara added 3 tasks to Sprint 2', '5h', const Color(0xFFECE4FA)),
       ],
     ),
-  );
-}
-
-class _ActivityRow extends StatelessWidget {
-  final String initials, text, time;
-  final Color color;
-
-  const _ActivityRow(this.initials, this.text, this.time, this.color);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 9),
-    child: Row(children: [
-      WorkspaceTinyAvatar(initials, color, size: 30) ,
-      const SizedBox(width: 8),
-      Expanded(child: Text(text, style: TextStyles.caption2.copyWith(
-        color: AppColors.greyColor,
-      ))),
-      Text(time, style: TextStyles.caption2.copyWith(
-        color: AppColors.blurcl,
-      )),
-    ]),
   );
 }
