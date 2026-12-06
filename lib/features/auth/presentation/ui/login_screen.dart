@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -47,9 +46,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final emailError = AppValidators.email(_emailController.text.trim());
 
     if (emailError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(emailError)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(emailError)));
       return;
     }
 
@@ -65,12 +63,10 @@ class _LoginScreenState extends State<LoginScreen> {
       body: BlocConsumer<AuthCubit, AuthState>(
         listener: (context, state) {
           if (state is AuthError) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
-            );
-          }else if (state is AuthLoginSuccess) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(state.message)));
+          } else if (state is AuthLoginSuccess) {
             Navigator.pushReplacementNamed(context, RouteNames.mainApp);
-          
           }
         },
         builder: (context, state) {
@@ -81,10 +77,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Positioned(
                 top: 0,
                 right: 0,
-                child: Image.asset(
-                  'assets/images/Ellipse.png',
-                  width: 155.w,
-                ),
+                child: Image.asset('assets/images/Ellipse.png', width: 155.w),
               ),
               SafeArea(
                 child: SingleChildScrollView(

@@ -120,7 +120,7 @@ class OverviewCard extends StatelessWidget {
             ),
             const SizedBox(height: 9),
             _InfoRow(
-              label: 'Members',                                                                                                                                                                                                 
+              label: 'Members',
               value:
                   '${project.members.length.toString()} of ${project.totalOpenSeats.toString()}',
             ),

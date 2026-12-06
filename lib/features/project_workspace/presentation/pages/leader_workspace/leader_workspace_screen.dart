@@ -13,7 +13,7 @@ import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_
 class LeaderWorkspaceScreen extends StatefulWidget {
   const LeaderWorkspaceScreen({super.key, required this.project});
   final ProjectWorkspaceModel project;
-  
+
   @override
   State<LeaderWorkspaceScreen> createState() => _LeaderWorkspaceScreenState();
 }
@@ -21,7 +21,7 @@ class LeaderWorkspaceScreen extends StatefulWidget {
 class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
   int selectedTab = 0;
   int selectedBoardFilter = 2;
-  
+
   final List<CarpoolTask> tasks = [
     CarpoolTask(
       'Rider live map screen',

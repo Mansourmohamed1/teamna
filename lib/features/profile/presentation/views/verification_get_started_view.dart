@@ -91,7 +91,7 @@ class VerificationGetStartedView extends StatelessWidget {
                       ),
                       SizedBox(height: AppSizes.md.h),
 
-                      // العنوان الرئيسي
+                     
                       Text(
                         'Prove your DEPI badge',
                         style: TextStyles.headline2.copyWith(
@@ -101,7 +101,7 @@ class VerificationGetStartedView extends StatelessWidget {
                       ),
                       SizedBox(height: AppSizes.sm.h),
 
-                      // النص التوضيحي
+                      
                       Text(
                         'Verified members are matched first and get a badge on every application.',
                         style: TextStyles.caption.copyWith(
@@ -175,7 +175,7 @@ class VerificationGetStartedView extends StatelessWidget {
                 ),
               ),
 
-              // الأزرار السفلية
+
               Padding(
                 padding: EdgeInsets.only(
                   top: AppSizes.sm.h,
@@ -190,7 +190,7 @@ class VerificationGetStartedView extends StatelessWidget {
                       backgroundColor: AppColors.orangeColor,
                       foregroundColor: AppColors.whiteColor,
                       onPressed: () {
-                        // الانتقال لشاشة رفع المستندات القادمة
+                       
                       },
                     ),
                     SizedBox(height: AppSizes.sm.h),

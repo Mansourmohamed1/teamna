@@ -12,7 +12,7 @@ import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_
 class DeveloperWorkspaceScreen extends StatefulWidget {
   const DeveloperWorkspaceScreen({super.key, required this.project});
   final ProjectWorkspaceModel project;
-  
+
   @override
   State<DeveloperWorkspaceScreen> createState() => _DeveloperWorkspaceScreenState();
 }

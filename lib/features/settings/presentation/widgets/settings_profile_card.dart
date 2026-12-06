@@ -1,11 +1,73 @@
 
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
-class SettingsProfileCard extends StatelessWidget {
+import 'package:t2mna/features/profile/data/datasources/profile_firebase_datasource.dart';
+
+class SettingsProfileCard extends StatefulWidget {
   const SettingsProfileCard({super.key});
 
   @override
+  State<SettingsProfileCard> createState() => _SettingsProfileCardState();
+}
+
+class _SettingsProfileCardState extends State<SettingsProfileCard> {
+  final ProfileFirebaseDataSource _dataSource =
+      ProfileFirebaseDataSource();
+
+  String _name = 'Loading...';
+  String? _photoUrl;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final data = await _dataSource.getProfileData();
+
+      if (!mounted) return;
+
+      setState(() {
+        _name = (data?['name'] ?? data?['fullName'] ?? 'User').toString();
+        _photoUrl = data?['photoUrl']?.toString();
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _name = 'User';
+        _isLoading = false;
+      });
+
+      debugPrint('Settings profile loading error: $e');
+    }
+  }
+
+  String _buildInitials(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+
+    if (parts.isEmpty) return 'U';
+
+    if (parts.length == 1) {
+      return parts.first[0].toUpperCase();
+    }
+
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final hasPhoto = _photoUrl != null && _photoUrl!.isNotEmpty;
+
     return Container(
       height: 70,
       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -31,33 +93,62 @@ class SettingsProfileCard extends StatelessWidget {
               color: const Color(0xFFE3DCFB),
               borderRadius: BorderRadius.circular(22),
             ),
-            child: const Text(
-              'MA',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF4A2F94),
-              ),
-            ),
+            clipBehavior: Clip.antiAlias,
+            child: _isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : hasPhoto
+                    ? CachedNetworkImage(
+                        imageUrl: _photoUrl!,
+                        fit: BoxFit.cover,
+                        width: 44,
+                        height: 44,
+                        errorWidget: (_, __, ___) => Center(
+                          child: Text(
+                            _buildInitials(_name),
+                            style: const TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF4A2F94),
+                            ),
+                          ),
+                        ),
+                      )
+                    : Text(
+                        _buildInitials(_name),
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF4A2F94),
+                        ),
+                      ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Mariam Ali',
-                  style: TextStyle(
+                  _name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF2D1B55),
                   ),
                 ),
-                Text(
+                const Text(
                   'mariam.ali@email.com',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,

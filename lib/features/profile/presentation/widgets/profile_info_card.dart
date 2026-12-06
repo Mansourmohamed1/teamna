@@ -5,6 +5,7 @@ import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import '../../data/models/user_profile_model.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class ProfileInfoCard extends StatelessWidget {
   final UserProfileModel profile;
@@ -31,22 +32,28 @@ class ProfileInfoCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // الأفاتار مع علامة التوثيق الخضراء
+            
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  CircleAvatar(
-                    radius: 34.r,
-                    backgroundColor: const Color(0xFFDCE7F9),
-                    child: Text(
+            CircleAvatar(
+              radius: 34.r,
+              backgroundColor: const Color(0xFFDCE7F9),
+              backgroundImage: profile.photoUrl != null &&
+                      profile.photoUrl!.isNotEmpty
+                  ? CachedNetworkImageProvider(profile.photoUrl!)
+                  : null,
+              child: profile.photoUrl == null || profile.photoUrl!.isEmpty
+                  ? Text(
                       profile.initials,
                       style: TextStyles.title2.copyWith(
                         fontFamily: AppFonts.Poppins,
                         color: const Color(0xFF4A72B8),
                         fontWeight: FontWeight.w700,
                       ),
-                    ),
-                  ),
+                    )
+                  : null,
+            ),
                   if (profile.isVerified)
                     Positioned(
                       bottom: -2.h,
@@ -73,7 +80,6 @@ class ProfileInfoCard extends StatelessWidget {
               ),
               SizedBox(width: 14.w),
 
-              // الاسم والتخصص والشارات
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,7 +125,7 @@ class ProfileInfoCard extends StatelessWidget {
               ),
               SizedBox(width: 8.w),
 
-              // زر التعديل الدائري
+              
               InkWell(
                 onTap: onEditTap,
                 borderRadius: BorderRadius.circular(AppSizes.radiusRound),
@@ -142,7 +148,7 @@ class ProfileInfoCard extends StatelessWidget {
           ),
           SizedBox(height: AppSizes.md.h),
 
-          // صندوق النبذة التعريفية
+       
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),

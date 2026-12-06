@@ -15,8 +15,8 @@ class ProjectWorkspaceRemoteDatasourcesCopy {
 
     if(projectIds.isEmpty){
       return [];
-    } 
+    }
     final projectsSnapshot = await _firestore.collection('projects').where(FieldPath.documentId,whereIn: projectIds.toList()).get();
-    
+
   }
 }

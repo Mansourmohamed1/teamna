@@ -36,7 +36,7 @@ Future<void> initServiceLocator() async {
   );
   sl.registerFactory(() => AuthCubit(sl()));
   sl.registerFactory(() => SplashCubit(sl(), sl(), sl()));
-  
+
   sl.registerLazySingleton<ProfileWizardRemoteDataSource>(
     () => ProfileWizardRemoteDataSourceImpl(sl(), sl(), sl()),
   );

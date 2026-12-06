@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import 'package:t2mna/core/constants/app_duration.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
@@ -9,6 +10,7 @@ import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+
 import 'package:t2mna/features/profile_wizard/data/model/profile_wizard_data.dart';
 import 'package:t2mna/features/profile_wizard/presentation/cubit/profile_wizard_cubit.dart';
 import 'package:t2mna/features/profile_wizard/presentation/cubit/profile_wizard_state.dart';
@@ -32,7 +34,9 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
 
   final _pageController = PageController();
   final _data = ProfileWizardData();
+
   late final ProfileWizardCubit _cubit;
+
   int _step = 0;
 
   bool get _isLast => _step == _totalSteps - 1;
@@ -40,6 +44,7 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
   @override
   void initState() {
     super.initState();
+
     _cubit = sl<ProfileWizardCubit>();
     _cubit.loadDraftInto(_data);
   }
@@ -49,13 +54,21 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
     _cubit.saveDraft(_data);
   }
 
-  void _goTo(int page) => _pageController.animateToPage(
-    page,
-    duration: AppDurations.normal,
-    curve: Curves.easeInOut,
-  );
+  void _goTo(int page) {
+    _pageController.animateToPage(
+      page,
+      duration: AppDurations.normal,
+      curve: Curves.easeInOut,
+    );
+  }
 
-  void _onBack() => _step == 0 ? Navigator.maybePop(context) : _goTo(_step - 1);
+  void _onBack() {
+    if (_step == 0) {
+      Navigator.maybePop(context);
+    } else {
+      _goTo(_step - 1);
+    }
+  }
 
   void _onContinue() {
     if (_isLast) {
@@ -94,7 +107,7 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
                 ),
               ),
             );
-          }else if (state is ProfileWizardSkipped) {
+          } else if (state is ProfileWizardSkipped) {
             Navigator.pushReplacementNamed(context, RouteNames.home);
           }
         },
@@ -120,7 +133,9 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
                     child: PageView(
                       controller: _pageController,
                       physics: const NeverScrollableScrollPhysics(),
-                      onPageChanged: (i) => setState(() => _step = i),
+                      onPageChanged: (i) {
+                        setState(() => _step = i);
+                      },
                       children: [
                         InitiativeStep(data: _data, onChanged: _refresh),
                         TrackRoundStep(data: _data, onChanged: _refresh),
@@ -145,10 +160,12 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
                         if (_isLast && !isLoading) ...[
                           SizedBox(height: AppSizes.md.h),
                           GestureDetector(
-                            onTap: () => _cubit.submitProfile(
-                              data: _data,
-                              withVerification: false,
-                            ),
+                            onTap: () {
+                              _cubit.submitProfile(
+                                data: _data,
+                                withVerification: false,
+                              );
+                            },
                             child: Text(
                               'I will do this later',
                               style: TextStyles.caption2.copyWith(
