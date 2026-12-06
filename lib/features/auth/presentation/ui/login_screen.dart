@@ -101,7 +101,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       alignment: Alignment.centerRight,
                       child: GestureDetector(
                         onTap: () {
-                          /* TODO: forgot password */
+                         
                         },
                         child: Text(
                           'Forgot password?',
@@ -120,7 +120,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     AppButton(
                       text: 'Continue with Google',
                       onPressed: () {
-                        /* TODO: google sign in */
+                       
                       },
                       backgroundColor: AppColors.whiteColor,
                       foregroundColor: AppColors.primaryColor,

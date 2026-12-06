@@ -47,12 +47,16 @@ class _EditProfileViewState extends State<EditProfileView> {
   @override
   void initState() {
     super.initState();
+
     _nameController = TextEditingController(text: widget.profile.fullName);
+
     _roleController = TextEditingController(
       text: widget.profile.roleAndCity.split('·').first.trim(),
     );
+
     _bioController = TextEditingController(text: widget.profile.bio)
       ..addListener(_updateBioCounter);
+
     _githubController = TextEditingController(text: widget.profile.githubUrl);
   }
 
@@ -116,6 +120,15 @@ class _EditProfileViewState extends State<EditProfileView> {
           : updatedName
                 .substring(0, updatedName.length >= 2 ? 2 : 1)
                 .toUpperCase();
+
+      // Keep the old photo URL unless a new image is selected.
+      String? updatedPhotoUrl = widget.profile.photoUrl;
+
+      // Upload the selected image to Cloudinary.
+      if (_selectedImage != null) {
+        updatedPhotoUrl = await _dataSource.uploadProfileImage(_selectedImage!);
+      }
+
       final updatedProfile = UserProfileModel(
         initials: updatedInitials,
         fullName: updatedName,
@@ -132,23 +145,19 @@ class _EditProfileViewState extends State<EditProfileView> {
         skills: widget.profile.skills,
         primarySkill: widget.profile.primarySkill,
         recentActivities: widget.profile.recentActivities,
-        photoUrl: widget.profile.photoUrl,
+        photoUrl: updatedPhotoUrl,
         githubUrl: _githubController.text.trim(),
       );
+
+      // Save profile data and image URL in Firestore.
       await _dataSource.saveProfile(updatedProfile);
+
       if (!mounted) return;
+
       Navigator.pop(context, updatedProfile);
-      if (_selectedImage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Profile saved. The new photo is only a preview for now.',
-            ),
-          ),
-        );
-      }
     } catch (e) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Could not save profile: $e')));
     } finally {
@@ -193,7 +202,7 @@ class _EditProfileViewState extends State<EditProfileView> {
                         if (_selectedImage != null) ...[
                           SizedBox(height: AppSizes.sm.h),
                           Text(
-                            'New profile photo selected (preview only)',
+                            'New profile photo selected',
                             style: TextStyles.caption.copyWith(
                               fontFamily: AppFonts.Poppins,
                               color: AppColors.greenColor,
