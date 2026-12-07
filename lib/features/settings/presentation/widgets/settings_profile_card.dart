@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:t2mna/features/profile/data/datasources/profile_firebase_datasource.dart';
 
@@ -16,6 +17,7 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
       ProfileFirebaseDataSource();
 
   String _name = 'Loading...';
+  String _email = '';
   String? _photoUrl;
   bool _isLoading = true;
 
@@ -28,19 +30,32 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
   Future<void> _loadProfile() async {
     try {
       final data = await _dataSource.getProfileData();
+      final currentUser = FirebaseAuth.instance.currentUser;
 
       if (!mounted) return;
 
       setState(() {
-        _name = (data?['name'] ?? data?['fullName'] ?? 'User').toString();
-        _photoUrl = data?['photoUrl']?.toString();
+        _name = (data?['fullName'] ??
+                data?['name'] ??
+                currentUser?.displayName ??
+                'User')
+            .toString();
+
+        _email = (data?['email'] ?? currentUser?.email ?? '').toString();
+
+        _photoUrl =
+            (data?['photoUrl'] ?? data?['profileImage'])?.toString();
+
         _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
 
+      final currentUser = FirebaseAuth.instance.currentUser;
+
       setState(() {
-        _name = 'User';
+        _name = currentUser?.displayName ?? 'User';
+        _email = currentUser?.email ?? '';
         _isLoading = false;
       });
 
@@ -145,11 +160,11 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
                     color: Color(0xFF2D1B55),
                   ),
                 ),
-                const Text(
-                  'mariam.ali@email.com',
+                Text(
+                  _email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     color: Color(0xFF6E6584),

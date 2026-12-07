@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -42,7 +43,9 @@ class ProfileFirebaseDataSource {
 
     final request = http.MultipartRequest('POST', uri)
       ..fields['upload_preset'] = _uploadPreset
-      ..files.add(await http.MultipartFile.fromPath('file', image.path));
+      ..files.add(
+        await http.MultipartFile.fromPath('file', image.path),
+      );
 
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
@@ -71,7 +74,6 @@ class ProfileFirebaseDataSource {
       'roleAndCity': profile.roleAndCity,
       'bio': profile.bio,
       'githubUrl': profile.githubUrl,
-      'photoUrl': profile.photoUrl,
       'updatedAt': FieldValue.serverTimestamp(),
     };
 
@@ -79,6 +81,19 @@ class ProfileFirebaseDataSource {
       data['city'] = roleParts.sublist(1).join('·').trim();
     }
 
-    await _userDocument.set(data, SetOptions(merge: true));
+    // Update the image only when a valid URL exists.
+    // This prevents deleting the previously saved image.
+    final photoUrl = profile.photoUrl?.trim();
+
+    if (photoUrl != null && photoUrl.isNotEmpty) {
+      data['photoUrl'] = photoUrl;
+      data['profileImage'] = photoUrl;
+    }
+
+    // Merge keeps all existing Profile Wizard fields.
+    await _userDocument.set(
+      data,
+      SetOptions(merge: true),
+    );
   }
 }

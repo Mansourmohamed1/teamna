@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -30,7 +31,8 @@ class EditProfileView extends StatefulWidget {
 class _EditProfileViewState extends State<EditProfileView> {
   final _formKey = GlobalKey<FormState>();
 
-  final ProfileFirebaseDataSource _dataSource = ProfileFirebaseDataSource();
+  final ProfileFirebaseDataSource _dataSource =
+      ProfileFirebaseDataSource();
 
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -48,16 +50,19 @@ class _EditProfileViewState extends State<EditProfileView> {
   void initState() {
     super.initState();
 
-    _nameController = TextEditingController(text: widget.profile.fullName);
+    _nameController =
+        TextEditingController(text: widget.profile.fullName);
 
     _roleController = TextEditingController(
       text: widget.profile.roleAndCity.split('·').first.trim(),
     );
 
-    _bioController = TextEditingController(text: widget.profile.bio)
-      ..addListener(_updateBioCounter);
+    _bioController =
+        TextEditingController(text: widget.profile.bio)
+          ..addListener(_updateBioCounter);
 
-    _githubController = TextEditingController(text: widget.profile.githubUrl);
+    _githubController =
+        TextEditingController(text: widget.profile.githubUrl);
   }
 
   void _updateBioCounter() {
@@ -91,8 +96,9 @@ class _EditProfileViewState extends State<EditProfileView> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not select image: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not select image: $e')),
+      );
     }
   }
 
@@ -118,23 +124,33 @@ class _EditProfileViewState extends State<EditProfileView> {
       final updatedInitials = nameParts.length >= 2
           ? '${nameParts[0][0]}${nameParts[1][0]}'.toUpperCase()
           : updatedName
-                .substring(0, updatedName.length >= 2 ? 2 : 1)
-                .toUpperCase();
+              .substring(
+                0,
+                updatedName.length >= 2 ? 2 : 1,
+              )
+              .toUpperCase();
 
       // Keep the old photo URL unless a new image is selected.
       String? updatedPhotoUrl = widget.profile.photoUrl;
 
       // Upload the selected image to Cloudinary.
       if (_selectedImage != null) {
-        updatedPhotoUrl = await _dataSource.uploadProfileImage(_selectedImage!);
+        updatedPhotoUrl =
+            await _dataSource.uploadProfileImage(_selectedImage!);
       }
 
       final updatedProfile = UserProfileModel(
         initials: updatedInitials,
         fullName: updatedName,
         roleAndCity: '${_roleController.text.trim()} · $city',
+
+        // Preserve Profile Wizard data.
         batchTag: widget.profile.batchTag,
         trackTag: widget.profile.trackTag,
+        initiative: widget.profile.initiative,
+        status: widget.profile.status,
+        level: widget.profile.level,
+
         bio: _bioController.text.trim(),
         isVerified: widget.profile.isVerified,
         verificationTitle: widget.profile.verificationTitle,
@@ -158,8 +174,9 @@ class _EditProfileViewState extends State<EditProfileView> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not save profile: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save profile: $e')),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -199,6 +216,7 @@ class _EditProfileViewState extends State<EditProfileView> {
                           selectedImage: _selectedImage,
                           onChangeTap: _pickProfileImage,
                         ),
+
                         if (_selectedImage != null) ...[
                           SizedBox(height: AppSizes.sm.h),
                           Text(
@@ -209,7 +227,9 @@ class _EditProfileViewState extends State<EditProfileView> {
                             ),
                           ),
                         ],
+
                         SizedBox(height: AppSizes.xl.h),
+
                         CustomLabeledTextField(
                           label: 'Full name',
                           hintText: 'Nour Adel',
@@ -220,7 +240,9 @@ class _EditProfileViewState extends State<EditProfileView> {
                             message: 'Full name is required',
                           ),
                         ),
+
                         SizedBox(height: AppSizes.lg.h),
+
                         CustomLabeledTextField(
                           label: 'Role',
                           hintText: 'Flutter Developer',
@@ -231,7 +253,9 @@ class _EditProfileViewState extends State<EditProfileView> {
                             message: 'Role is required',
                           ),
                         ),
+
                         SizedBox(height: AppSizes.lg.h),
+
                         CustomLabeledTextField(
                           label: 'Short bio',
                           hintText: 'Tell teams about what you build...',
@@ -239,7 +263,9 @@ class _EditProfileViewState extends State<EditProfileView> {
                           maxLines: 3,
                           maxLength: _maxBioLength,
                         ),
+
                         SizedBox(height: 4.h),
+
                         Align(
                           alignment: Alignment.centerRight,
                           child: Text(
@@ -251,29 +277,33 @@ class _EditProfileViewState extends State<EditProfileView> {
                             ),
                           ),
                         ),
+
                         SizedBox(height: AppSizes.md.h),
+
                         CustomLabeledTextField(
                           label: 'GitHub',
                           hintText: 'github.com/username',
                           controller: _githubController,
                           prefixIcon: Icons.alt_route_rounded,
                         ),
+
                         SizedBox(height: AppSizes.lg.h),
+
                         TipInfoCard(
                           title: 'Initiative and track are locked',
                           description:
-                              '${widget.profile.batchTag} · Flutter is verified. Changing it starts a new verification.',
+                              '${widget.profile.initiative.isNotEmpty ? widget.profile.initiative : 'Initiative not added'} · ${widget.profile.trackTag} · ${widget.profile.batchTag}',
                           icon: Icons.lock_outline_rounded,
                           iconColor: AppColors.primaryColor,
-                          backgroundColor: AppColors.purple500.withValues(
-                            alpha: 0.14,
-                          ),
+                          backgroundColor:
+                              AppColors.purple500.withValues(alpha: 0.14),
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
+
               Padding(
                 padding: EdgeInsets.only(
                   top: AppSizes.sm.h,
@@ -287,7 +317,9 @@ class _EditProfileViewState extends State<EditProfileView> {
                       width: double.infinity,
                       onPressed: _onSaveChanges,
                     ),
+
                     SizedBox(height: AppSizes.sm.h),
+
                     TextButton(
                       onPressed: _isSaving
                           ? null
