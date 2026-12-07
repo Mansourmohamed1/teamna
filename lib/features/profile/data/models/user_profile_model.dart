@@ -23,6 +23,9 @@ class UserProfileModel {
   final String roleAndCity;
   final String batchTag;
   final String trackTag;
+  final String initiative;
+  final String status;
+  final String level;
   final String bio;
   final bool isVerified;
   final String verificationTitle;
@@ -33,7 +36,6 @@ class UserProfileModel {
   final List<String> skills;
   final String primarySkill;
   final List<ProfileActivityItem> recentActivities;
-
   final String? photoUrl;
   final String githubUrl;
 
@@ -43,6 +45,9 @@ class UserProfileModel {
     required this.roleAndCity,
     required this.batchTag,
     required this.trackTag,
+    this.initiative = '',
+    this.status = '',
+    this.level = '',
     required this.bio,
     required this.isVerified,
     required this.verificationTitle,
@@ -61,7 +66,21 @@ class UserProfileModel {
     String? initials,
     String? fullName,
     String? roleAndCity,
+    String? batchTag,
+    String? trackTag,
+    String? initiative,
+    String? status,
+    String? level,
     String? bio,
+    bool? isVerified,
+    String? verificationTitle,
+    String? verificationDate,
+    int? projectsCount,
+    int? applicationsCount,
+    int? avgMatchPercentage,
+    List<String>? skills,
+    String? primarySkill,
+    List<ProfileActivityItem>? recentActivities,
     String? photoUrl,
     String? githubUrl,
   }) {
@@ -69,18 +88,21 @@ class UserProfileModel {
       initials: initials ?? this.initials,
       fullName: fullName ?? this.fullName,
       roleAndCity: roleAndCity ?? this.roleAndCity,
-      batchTag: batchTag,
-      trackTag: trackTag,
+      batchTag: batchTag ?? this.batchTag,
+      trackTag: trackTag ?? this.trackTag,
+      initiative: initiative ?? this.initiative,
+      status: status ?? this.status,
+      level: level ?? this.level,
       bio: bio ?? this.bio,
-      isVerified: isVerified,
-      verificationTitle: verificationTitle,
-      verificationDate: verificationDate,
-      projectsCount: projectsCount,
-      applicationsCount: applicationsCount,
-      avgMatchPercentage: avgMatchPercentage,
-      skills: skills,
-      primarySkill: primarySkill,
-      recentActivities: recentActivities,
+      isVerified: isVerified ?? this.isVerified,
+      verificationTitle: verificationTitle ?? this.verificationTitle,
+      verificationDate: verificationDate ?? this.verificationDate,
+      projectsCount: projectsCount ?? this.projectsCount,
+      applicationsCount: applicationsCount ?? this.applicationsCount,
+      avgMatchPercentage: avgMatchPercentage ?? this.avgMatchPercentage,
+      skills: skills ?? this.skills,
+      primarySkill: primarySkill ?? this.primarySkill,
+      recentActivities: recentActivities ?? this.recentActivities,
       photoUrl: photoUrl ?? this.photoUrl,
       githubUrl: githubUrl ?? this.githubUrl,
     );
