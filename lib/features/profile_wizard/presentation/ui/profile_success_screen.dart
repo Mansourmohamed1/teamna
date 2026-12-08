@@ -64,7 +64,7 @@ class ProfileSuccessScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.pushNamedAndRemoveUntil(
                     context,
-                    RouteNames.home,
+                    RouteNames.mainApp,
                     (route) => false,
                   );
                 },

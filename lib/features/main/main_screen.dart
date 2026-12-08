@@ -12,10 +12,10 @@ import 'package:t2mna/features/Explore/presentation/pages/project_screen.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_problem_view.dart';
 import 'package:t2mna/features/home/presentation/views/home_screen.dart';
-import 'package:t2mna/features/leader_applicants/presentation/views/leader_applicants_view.dart';
-import 'package:t2mna/features/leader_applicants/presentation/views/leave_project_handoff_view.dart';
-import 'package:t2mna/features/leader_applicants/presentation/views/scope_update_bottom_sheet.dart';
-import 'package:t2mna/features/leader_applicants/presentation/views/transfer_leadership_view.dart';
+import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/leader_applicants_view.dart';
+import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/leave_project_handoff_view.dart';
+import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/scope_update_bottom_sheet.dart';
+import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/transfer_leadership_view.dart';
 import 'package:t2mna/features/profile/presentation/views/profile_view.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
 
@@ -115,23 +115,23 @@ class _MainScreenState extends State<MainScreen> {
                     );
                   },
                 ),
-                SizedBox(height: AppSizes.sm.h),
-                _buildCreateOption(
-                  icon: Icons.groups_outlined,
-                  iconColor: AppColors.greenColor,
-                  iconBgColor: AppColors.lightGreenColor,
-                  title: 'Review applicants',
-                  subtitle: 'Accept or reject team requests',
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const LeaderApplicantsView(),
-                      ),
-                    );
-                  },
-                ),
+                // SizedBox(height: AppSizes.sm.h),
+                // _buildCreateOption(
+                //   icon: Icons.groups_outlined,
+                //   iconColor: AppColors.greenColor,
+                //   iconBgColor: AppColors.lightGreenColor,
+                //   title: 'Review applicants',
+                //   subtitle: 'Accept or reject team requests',
+                //   onTap: () {
+                //     Navigator.pop(sheetContext);
+                //     Navigator.push(
+                //       context,
+                //       MaterialPageRoute(
+                //         builder: (_) => const LeaderApplicantsView(),
+                //       ),
+                //     );
+                //   },
+                // ),
                 SizedBox(height: AppSizes.sm.h),
                 _buildCreateOption(
                   icon: Icons.workspace_premium_outlined,

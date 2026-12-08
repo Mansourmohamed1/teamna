@@ -12,7 +12,7 @@ import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/core/validators/validation.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/custom_labeled_text_field.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
-import 'package:t2mna/features/leader_applicants/presentation/widgets/leader_app_bar.dart';
+import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/leader_app_bar.dart';
 
 import '../../data/datasources/profile_firebase_datasource.dart';
 import '../../data/models/user_profile_model.dart';

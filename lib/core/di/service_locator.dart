@@ -8,17 +8,22 @@ import 'package:t2mna/features/auth/data/data_sources/auth_remote_dataSource.dar
 import 'package:t2mna/features/auth/data/repo/auth_repository_impl.dart';
 import 'package:t2mna/features/auth/domain/repositories/auth_repository.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:t2mna/features/leader_workspace/data/datasource/leader_workspace_remote_datasources.dart';
+import 'package:t2mna/features/leader_workspace/data/repo/leader_workspace_repo_impl.dart';
+import 'package:t2mna/features/leader_workspace/domain/repo/leader_workspace_repo.dart';
+import 'package:t2mna/features/leader_workspace/domain/usecases/leader_workspace_usecases.dart';
+import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/cubit/leader_workspace_application_cubit.dart';
 import 'package:t2mna/features/profile_wizard/data/data_sources/remoteDataSource.dart';
 import 'package:t2mna/features/profile_wizard/domain/repo/profile_wizard_repo.dart';
 import 'package:t2mna/features/profile_wizard/domain/repo/profile_wizard_repository_impl.dart';
 import 'package:t2mna/features/profile_wizard/presentation/cubit/profile_wizard_cubit.dart';
 import 'package:t2mna/features/splash/presentation/cubit/splash_cubit.dart';
+
 import '../cache/cache_helper.dart';
 
 final sl = GetIt.instance;
 
 Future<void> initServiceLocator() async {
-
   final sharedPreferences = await SharedPreferences.getInstance();
   sl.registerLazySingleton(() => sharedPreferences);
   sl.registerLazySingleton(() => FirebaseAuth.instance);
@@ -44,4 +49,20 @@ Future<void> initServiceLocator() async {
     () => ProfileWizardRepositoryImpl(sl(), sl()),
   );
   sl.registerFactory(() => ProfileWizardCubit(sl()));
+
+  sl.registerLazySingleton<LeaderWorkspaceRemoteDataSource>(
+    () => LeaderWorkspaceRemoteDataSourceImpl(firestore: sl()),
+  );
+
+  sl.registerLazySingleton<LeaderWorkspaceRepo>(
+    () => LeaderWorkspaceRepoImpl(remoteDataSource: sl()),
+  );
+
+  sl.registerLazySingleton<LeaderWorkspaceUsecases>(
+    () => LeaderWorkspaceUsecases(sl()),
+  );
+
+  sl.registerFactory<LeaderWorkspaceApplicationCubit>(
+    () => LeaderWorkspaceApplicationCubit(usecases: sl()),
+  );
 }
