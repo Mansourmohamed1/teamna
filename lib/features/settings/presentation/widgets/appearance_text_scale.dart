@@ -36,7 +36,6 @@ class AppearanceTextScale extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
-              height: 1.4,
               fontWeight: FontWeight.w500,
               color: secondary,
             ),
@@ -45,7 +44,7 @@ class AppearanceTextScale extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 17, 16, 15),
           decoration: BoxDecoration(
             color: AppearanceColors.surface(isDark),
             borderRadius: BorderRadius.circular(16),
@@ -83,10 +82,10 @@ class AppearanceTextScale extends StatelessWidget {
                   color: secondary,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
               SliderTheme(
                 data: SliderThemeData(
-                  trackHeight: 6,
+                  trackHeight: 5,
                   activeTrackColor: AppearanceColors.orange,
                   inactiveTrackColor:
                       AppearanceColors.border(isDark),
@@ -98,6 +97,15 @@ class AppearanceTextScale extends StatelessWidget {
                     elevation: 2,
                   ),
                   trackShape: const RoundedRectSliderTrackShape(),
+                  tickMarkShape:
+                      const RoundSliderTickMarkShape(
+                    tickMarkRadius: 1.5,
+                  ),
+                  activeTickMarkColor:
+                      Colors.white.withValues(alpha: 0.5),
+                  inactiveTickMarkColor:
+                      AppearanceColors.secondary(isDark)
+                          .withValues(alpha: 0.3),
                 ),
                 child: Slider(
                   min: 0.8,
@@ -109,7 +117,6 @@ class AppearanceTextScale extends StatelessWidget {
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
                     'A',

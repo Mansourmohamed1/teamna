@@ -35,13 +35,13 @@ class AppearanceAccessibility extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
-              height: 1.4,
               fontWeight: FontWeight.w500,
               color: AppearanceColors.secondary(isDark),
             ),
           ),
         ),
         const SizedBox(height: 8),
+
         Container(
           decoration: BoxDecoration(
             color: AppearanceColors.surface(isDark),
@@ -81,28 +81,44 @@ class AppearanceAccessibility extends StatelessWidget {
             ],
           ),
         ),
+
         const SizedBox(height: 16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.verified_outlined,
-              size: 17,
-              color: AppearanceColors.secondary(isDark),
-            ),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Text(
-                'Built to WCAG 2.1 AA. Text scales up to 200% without losing content.',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 11,
-                  height: 1.6,
-                  color: AppearanceColors.secondary(isDark),
+
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: isDark
+                ? const Color(0xFF24483F)
+                : const Color(0xFFDDF3EA),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.verified_user_outlined,
+                size: 19,
+                color: isDark
+                    ? const Color(0xFF8DD5B9)
+                    : const Color(0xFF27866F),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  'Built to WCAG 2.1 AA. Text scales up to 200% without losing content.',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 11,
+                    height: 1.5,
+                    color: isDark
+                        ? const Color(0xFFB6E4D2)
+                        : const Color(0xFF397C69),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -143,7 +159,7 @@ class _AccessibilityTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: 14,
-        vertical: 10,
+        vertical: 11,
       ),
       child: Row(
         children: [
@@ -152,16 +168,16 @@ class _AccessibilityTile extends StatelessWidget {
             height: 36,
             decoration: BoxDecoration(
               color: isDark
-                  ? AppearanceColors.darkIconBackground
-                  : AppearanceColors.lightIconBackground,
+                  ? const Color(0xFF51452B)
+                  : const Color(0xFFFFF0C7),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               icon,
               size: 20,
               color: isDark
-                  ? AppearanceColors.orange
-                  : AppearanceColors.lightPrimary,
+                  ? const Color(0xFFFFD77A)
+                  : const Color(0xFF76551F),
             ),
           ),
           const SizedBox(width: 12),
@@ -179,6 +195,7 @@ class _AccessibilityTile extends StatelessWidget {
                     color: primary,
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
                   subtitle,
                   style: TextStyle(
@@ -191,15 +208,67 @@ class _AccessibilityTile extends StatelessWidget {
               ],
             ),
           ),
-          Switch.adaptive(
+          const SizedBox(width: 8),
+          _CustomAppearanceSwitch(
             value: value,
             onChanged: onChanged,
-            activeTrackColor: AppearanceColors.selected(isDark),
-            activeThumbColor: Colors.white,
-            inactiveTrackColor: AppearanceColors.border(isDark),
-            inactiveThumbColor: Colors.white,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CustomAppearanceSwitch extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _CustomAppearanceSwitch({
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => onChanged(!value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: 52,
+        height: 30,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: value
+              ? const Color(0xFFF58220)
+              : const Color(0xFFE9DDD1),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: value
+                ? const Color(0xFFF58220)
+                : const Color(0xFF9A8D85),
+            width: 1.5,
+          ),
+        ),
+        child: AnimatedAlign(
+          duration: const Duration(milliseconds: 180),
+          alignment:
+              value ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 3,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

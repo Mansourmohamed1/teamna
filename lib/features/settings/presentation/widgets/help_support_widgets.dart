@@ -1,5 +1,5 @@
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'help_support_colors.dart';
 import 'help_support_data.dart';
@@ -24,7 +24,7 @@ class HelpSupportHeader extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: HelpColors.white,
                   border: Border.all(color: HelpColors.border),
-                  borderRadius: BorderRadius.circular(20),
+                  shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.arrow_back,
@@ -76,8 +76,9 @@ class HelpSearchField extends StatelessWidget {
           const Icon(
             Icons.search,
             color: HelpColors.secondary,
+            size: 23,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: TextField(
               onChanged: onChanged,
@@ -129,20 +130,40 @@ class HelpTopicsSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        ...topics.map(
-          (topic) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _TopicTile(
-              topic: topic,
-              onTap: () => onTopicTap(topic),
+
+        if (topics.isNotEmpty)
+          Container(
+            decoration: BoxDecoration(
+              color: HelpColors.white,
+              border: Border.all(color: HelpColors.border),
+              borderRadius: BorderRadius.circular(12),
             ),
-          ),
-        ),
-        if (topics.isEmpty)
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Column(
+                children: [
+                  for (int i = 0; i < topics.length; i++) ...[
+                    _TopicTile(
+                      topic: topics[i],
+                      onTap: () => onTopicTap(topics[i]),
+                    ),
+                    if (i != topics.length - 1)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: HelpColors.border,
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          )
+        else
           const Text(
             'No topics found',
             style: TextStyle(
               fontFamily: 'Poppins',
+              fontSize: 13,
               color: HelpColors.secondary,
             ),
           ),
@@ -160,20 +181,79 @@ class _TopicTile extends StatelessWidget {
     required this.onTap,
   });
 
+  IconData get topicIcon {
+    final title = topic.title.toLowerCase();
+
+    if (title.contains('verification')) {
+      return Icons.verified_user_outlined;
+    } else if (title.contains('joining') || title.contains('leaving')) {
+      return Icons.person_outline;
+    } else if (title.contains('blocker') || title.contains('flagging')) {
+      return Icons.warning_amber_rounded;
+    } else if (title.contains('account') || title.contains('password')) {
+      return Icons.lock_outline;
+    }
+
+    return Icons.help_outline;
+  }
+
+  Color get topicIconColor {
+    final title = topic.title.toLowerCase();
+
+    if (title.contains('verification')) {
+      return const Color(0xFF27866F);
+    } else if (title.contains('joining') || title.contains('leaving')) {
+      return const Color(0xFF6945A5);
+    } else if (title.contains('blocker') || title.contains('flagging')) {
+      return const Color(0xFFD9534F);
+    } else if (title.contains('account') || title.contains('password')) {
+      return const Color(0xFFE58A32);
+    }
+
+    return HelpColors.primary;
+  }
+
+  Color get topicIconBackground {
+    final title = topic.title.toLowerCase();
+
+    if (title.contains('verification')) {
+      return const Color(0xFFDDF3EA);
+    } else if (title.contains('joining') || title.contains('leaving')) {
+      return const Color(0xFFEDE6FB);
+    } else if (title.contains('blocker') || title.contains('flagging')) {
+      return const Color(0xFFFBE2DF);
+    } else if (title.contains('account') || title.contains('password')) {
+      return const Color(0xFFFFE9D2);
+    }
+
+    return const Color(0xFFEEE7FB);
+  }
+
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: HelpColors.white,
-          border: Border.all(color: HelpColors.border),
-          borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 9,
         ),
         child: Row(
           children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: topicIconBackground,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(
+                topicIcon,
+                color: topicIconColor,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,7 +267,7 @@ class _TopicTile extends StatelessWidget {
                       color: HelpColors.primary,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     topic.subtitle,
                     style: const TextStyle(
@@ -202,6 +282,7 @@ class _TopicTile extends StatelessWidget {
             const Icon(
               Icons.chevron_right,
               color: HelpColors.secondary,
+              size: 22,
             ),
           ],
         ),
@@ -235,18 +316,41 @@ class HelpContactSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        _ContactTile(
-          icon: Icons.mail_outline,
-          title: 'Email support',
-          subtitle: 'support@teamna.app',
-          onTap: onEmailTap,
-        ),
-        const SizedBox(height: 10),
-        _ContactTile(
-          icon: Icons.flag_outlined,
-          title: 'Report a problem',
-          subtitle: 'Attach a screenshot',
-          onTap: onReportTap,
+
+        Container(
+          decoration: BoxDecoration(
+            color: HelpColors.white,
+            border: Border.all(color: HelpColors.border),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Column(
+              children: [
+                _ContactTile(
+                  icon: Icons.mail_outline,
+                  iconColor: const Color(0xFF4778C8),
+                  iconBackground: const Color(0xFFE1ECFF),
+                  title: 'Email support',
+                  subtitle: 'support@teamna.app',
+                  onTap: onEmailTap,
+                ),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: HelpColors.border,
+                ),
+                _ContactTile(
+                  icon: Icons.flag_outlined,
+                  iconColor: const Color(0xFFC84B7A),
+                  iconBackground: const Color(0xFFF9E2ED),
+                  title: 'Report a problem',
+                  subtitle: 'Attach a screenshot',
+                  onTap: onReportTap,
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -255,12 +359,16 @@ class HelpContactSection extends StatelessWidget {
 
 class _ContactTile extends StatelessWidget {
   final IconData icon;
+  final Color iconColor;
+  final Color iconBackground;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
   const _ContactTile({
     required this.icon,
+    required this.iconColor,
+    required this.iconBackground,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -270,17 +378,26 @@ class _ContactTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: HelpColors.white,
-          border: Border.all(color: HelpColors.border),
-          borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
         ),
         child: Row(
           children: [
-            Icon(icon, color: HelpColors.primary),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconBackground,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(
+                icon,
+                color: iconColor,
+                size: 20,
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -295,6 +412,7 @@ class _ContactTile extends StatelessWidget {
                       color: HelpColors.primary,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
                     style: const TextStyle(
@@ -309,6 +427,7 @@ class _ContactTile extends StatelessWidget {
             const Icon(
               Icons.chevron_right,
               color: HelpColors.secondary,
+              size: 22,
             ),
           ],
         ),

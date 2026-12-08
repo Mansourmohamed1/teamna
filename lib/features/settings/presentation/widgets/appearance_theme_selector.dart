@@ -35,7 +35,6 @@ class AppearanceThemeSelector extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
-              height: 1.4,
               fontWeight: FontWeight.w500,
               color: textColor,
             ),
@@ -43,10 +42,11 @@ class AppearanceThemeSelector extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Container(
+          height: 60,
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
             color: AppearanceColors.surface(isDark),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(13),
             border: Border.all(
               color: AppearanceColors.border(isDark),
             ),
@@ -69,7 +69,6 @@ class AppearanceThemeSelector extends StatelessWidget {
               ),
               _themeItem(
                 label: 'Auto',
-                icon: null,
                 value: AppearanceTheme.auto,
                 selectedColor: selectedColor,
                 textColor: textColor,
@@ -83,7 +82,7 @@ class AppearanceThemeSelector extends StatelessWidget {
 
   Widget _themeItem({
     required String label,
-    required IconData? icon,
+    IconData? icon,
     required AppearanceTheme value,
     required Color selectedColor,
     required Color textColor,
@@ -95,10 +94,10 @@ class AppearanceThemeSelector extends StatelessWidget {
         onTap: () => onChanged(value),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          height: 38,
+          height: double.infinity,
           decoration: BoxDecoration(
             color: selected ? selectedColor : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(9),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -106,10 +105,10 @@ class AppearanceThemeSelector extends StatelessWidget {
               if (icon != null) ...[
                 Icon(
                   icon,
-                  size: 16,
+                  size: 17,
                   color: selected ? Colors.white : textColor,
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: 6),
               ],
               Text(
                 label,
