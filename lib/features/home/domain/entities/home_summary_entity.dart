@@ -3,6 +3,7 @@ import 'home_project_entity.dart';
 class HomeSummaryEntity {
   final String userName;
   final String userInitials;
+  final String? userPhotoUrl;
   final int activeProjectsCount;
   final int pendingInvitesCount;
   final int openTasksCount;
@@ -15,6 +16,7 @@ class HomeSummaryEntity {
   const HomeSummaryEntity({
     required this.userName,
     required this.userInitials,
+    this.userPhotoUrl,
     required this.activeProjectsCount,
     required this.pendingInvitesCount,
     required this.openTasksCount,

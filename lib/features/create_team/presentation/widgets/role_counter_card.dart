@@ -18,8 +18,7 @@ class RoleCounterCard extends StatelessWidget {
     required this.onDecrement,
   });
 
-  // ====== حطي الدوال التلاتة هنا جوا RoleCounterCard ======
-  IconData _getIcon(String category) {
+  IconData getIcon(String category) {
     switch (category) {
       case 'backend':
         return Icons.dns_outlined;
@@ -84,7 +83,7 @@ class RoleCounterCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppSizes.radiusLg),
             ),
             child: Icon(
-              _getIcon(role.category), // هنا الاستدعاء
+              getIcon(role.category), // هنا الاستدعاء
               color: _getIconColor(role.category), // هنا الاستدعاء
               size: AppSizes.iconMedium.sp,
             ),

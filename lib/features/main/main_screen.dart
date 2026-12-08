@@ -20,14 +20,16 @@ import 'package:t2mna/features/profile/presentation/views/profile_view.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
 
 class MainScreen extends StatefulWidget {
-  const MainScreen({super.key});
+  final int initialIndex;
+
+  const MainScreen({super.key, this.initialIndex = 0});
 
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _selectedIndex = 0;
+  late int _selectedIndex;
 
   final List<Widget> _screens = const [
     HomeScreen(),
@@ -35,6 +37,12 @@ class _MainScreenState extends State<MainScreen> {
     ProjectWorkspaceScreen(),
     ProfileView(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialIndex;
+  }
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -108,30 +116,13 @@ class _MainScreenState extends State<MainScreen> {
                       MaterialPageRoute(
                         builder: (_) => BlocProvider(
                           create: (_) =>
-                              getIt<CreateTeamCubit>()..loadInitialOptions(),
+                          getIt<CreateTeamCubit>()..loadInitialOptions(),
                           child: const BuildTeamProblemView(),
                         ),
                       ),
                     );
                   },
                 ),
-                // SizedBox(height: AppSizes.sm.h),
-                // _buildCreateOption(
-                //   icon: Icons.groups_outlined,
-                //   iconColor: AppColors.greenColor,
-                //   iconBgColor: AppColors.lightGreenColor,
-                //   title: 'Review applicants',
-                //   subtitle: 'Accept or reject team requests',
-                //   onTap: () {
-                //     Navigator.pop(sheetContext);
-                //     Navigator.push(
-                //       context,
-                //       MaterialPageRoute(
-                //         builder: (_) => const LeaderApplicantsView(),
-                //       ),
-                //     );
-                //   },
-                // ),
                 SizedBox(height: AppSizes.sm.h),
                 _buildCreateOption(
                   icon: Icons.workspace_premium_outlined,

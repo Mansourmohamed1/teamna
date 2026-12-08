@@ -9,11 +9,13 @@ import 'package:t2mna/features/Explore/presentation/pages/project_screen.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_state.dart';
+import 'package:t2mna/features/home/presentation/views/draft_projects_screen.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_banner.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_header.dart';
 import 'package:t2mna/features/home/presentation/widgets/homecontainer.dart';
 import 'package:t2mna/features/home/presentation/widgets/recommended_proj_card.dart';
-import 'package:t2mna/features/home/presentation/views/draft_projects_screen.dart';
+
+import '../../../main/main_screen.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
@@ -71,6 +73,7 @@ class HomeView extends StatelessWidget {
                       HomeHeader(
                         userName: summary.userName,
                         initials: summary.userInitials,
+                        photoUrl: summary.userPhotoUrl,
                       ),
                       const SizedBox(height: 18),
                       HomeBanner(
@@ -87,11 +90,19 @@ class HomeView extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Homecontainer(
-                              color: AppColors.primaryColor,
-                              path: AppAssets.peopleSvg,
-                              number: summary.activeProjectsCount,
-                              title: 'Active projects',
+                            child: GestureDetector(
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const MainScreen(initialIndex: 2),
+                                ),
+                              ),
+                              child: Homecontainer(
+                                color: AppColors.primaryColor,
+                                path: AppAssets.peopleSvg,
+                                number: summary.activeProjectsCount,
+                                title: 'Active projects',
+                              ),
                             ),
                           ),
                           const SizedBox(width: 9),
@@ -185,7 +196,7 @@ class HomeView extends StatelessWidget {
                         )
                       else
                         ...summary.recommendedProjects.map(
-                          (project) => Padding(
+                              (project) => Padding(
                             padding: const EdgeInsets.only(bottom: 14),
                             child: RecommendedProjectCard(project: project),
                           ),

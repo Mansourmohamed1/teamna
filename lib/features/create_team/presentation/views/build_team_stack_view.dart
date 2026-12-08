@@ -14,8 +14,55 @@ import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_b
 import 'package:t2mna/features/create_team/presentation/widgets/selectable_chip_group.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
 
-class BuildTeamStackView extends StatelessWidget {
+class BuildTeamStackView extends StatefulWidget {
   const BuildTeamStackView({super.key});
+
+  @override
+  State<BuildTeamStackView> createState() => _BuildTeamStackViewState();
+}
+
+class _BuildTeamStackViewState extends State<BuildTeamStackView> {
+  // بنسجل كل قيمة مخصصة انضافت من أنهي كاتيجوري عشان تفضل في مكانها الصح
+  final Map<String, Set<String>> _categoryCustomItems = {};
+
+  void _onCategoryItemToggle(
+      CreateTeamCubit cubit,
+      String categoryName,
+      String item,
+      List<String> presetItemsInCategory,
+      ) {
+    final cleanItem = item.trim();
+    if (cleanItem.isEmpty) return;
+
+    final isPresetInThisCategory = presetItemsInCategory.any(
+          (p) => p.trim().toLowerCase() == cleanItem.toLowerCase(),
+    );
+
+    final alreadySelectedInCubit = cubit.formData.selectedStacks.any(
+          (s) => s.trim().toLowerCase() == cleanItem.toLowerCase(),
+    );
+
+    if (!isPresetInThisCategory) {
+      final catSet = _categoryCustomItems.putIfAbsent(
+        categoryName,
+            () => <String>{},
+      );
+
+      // لو كان متحدد وبيتعمله toggle لإلغائه
+      if (alreadySelectedInCubit) {
+        catSet.removeWhere(
+              (e) => e.trim().toLowerCase() == cleanItem.toLowerCase(),
+        );
+      } else {
+        catSet.removeWhere(
+              (e) => e.trim().toLowerCase() == cleanItem.toLowerCase(),
+        );
+        catSet.add(cleanItem);
+      }
+    }
+
+    cubit.toggleStack(cleanItem);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,13 +85,35 @@ class BuildTeamStackView extends StatelessWidget {
 
         final categories = form.techCategories.isEmpty
             ? {
-                'Mobile': ['Flutter', 'React Native'],
-                'Back-End': ['Firebase', 'Node.js'],
-              }
+          'Mobile': ['Flutter', 'React Native'],
+          'Back-End': ['Firebase', 'Node.js'],
+        }
             : form.techCategories;
 
         final normalizedSelected = form.selectedStacks
             .map((s) => s.trim().toLowerCase())
+            .where((s) => s.isNotEmpty)
+            .toSet();
+
+        final allPredefinedLower = categories.values
+            .expand((list) => list)
+            .map((e) => e.trim().toLowerCase())
+            .toSet();
+
+        // العناصر المخصصة اللي تم تتبعها جوه كاتيجوري معينة
+        final trackedCustomLower = _categoryCustomItems.values
+            .expand((set) => set)
+            .map((e) => e.trim().toLowerCase())
+            .toSet();
+
+        // أي عنصر مخصص جاي من Draft ومش متسجل في خريطة الكاتيجوريز
+        final untrackedDraftCustomStacks = form.selectedStacks
+            .where((s) {
+          final lower = s.trim().toLowerCase();
+          return lower.isNotEmpty &&
+              !allPredefinedLower.contains(lower) &&
+              !trackedCustomLower.contains(lower);
+        })
             .toSet();
 
         return Scaffold(
@@ -92,27 +161,63 @@ class BuildTeamStackView extends StatelessWidget {
                             ),
                             SizedBox(height: AppSizes.xxl.h),
                             ...categories.entries.map((entry) {
-                              final matchedItems = entry.value
+                              final categoryName = entry.key;
+                              final presetItems = entry.value;
+                              final isFirstCategory =
+                                  categoryName == categories.keys.first;
+
+                              final customForThisCategory =
+                              (_categoryCustomItems[categoryName] ??
+                                  const <String>{})
                                   .where(
                                     (item) => normalizedSelected.contains(
-                                      item.trim().toLowerCase(),
-                                    ),
-                                  )
+                                  item.trim().toLowerCase(),
+                                ),
+                              )
                                   .toSet();
+
+                              final displayItems = <String>[
+                                ...presetItems,
+                                ...customForThisCategory,
+                                if (isFirstCategory)
+                                  ...untrackedDraftCustomStacks,
+                              ];
+
+                              final matchedItems = <String>{
+                                ...presetItems.where(
+                                      (item) => normalizedSelected.contains(
+                                    item.trim().toLowerCase(),
+                                  ),
+                                ),
+                                ...customForThisCategory,
+                                if (isFirstCategory)
+                                  ...untrackedDraftCustomStacks,
+                              };
 
                               return Padding(
                                 padding: EdgeInsets.only(bottom: AppSizes.xl.h),
                                 child: SelectableChipGroup(
-                                  title: entry.key,
-                                  items: entry.value,
+                                  title: categoryName,
+                                  items: displayItems,
                                   selectedItems: matchedItems,
-                                  onItemToggle: cubit.toggleStack,
+                                  allowOther: true,
+                                  singleSelect: false,
+                                  otherHintText:
+                                  'Add custom $categoryName stack...',
+                                  onItemToggle: (item) =>
+                                      _onCategoryItemToggle(
+                                        cubit,
+                                        categoryName,
+                                        item,
+                                        presetItems,
+                                      ),
                                 ),
                               );
                             }),
                             SizedBox(height: AppSizes.sm.h),
                             const TipInfoCard(
-                              description: 'Your stack decides which roles we suggest in the next step.',
+                              description:
+                              'Your stack decides which roles we suggest in the next step.',
                             ),
                           ],
                         ),
@@ -130,26 +235,26 @@ class BuildTeamStackView extends StatelessWidget {
                       onPressed: isLoading
                           ? () {}
                           : () {
-                              if (form.selectedStacks.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Please select at least one technology',
-                                    ),
-                                  ),
-                                );
-                                return;
-                              }
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => BlocProvider.value(
-                                    value: cubit,
-                                    child: const BuildTeamRolesView(),
-                                  ),
-                                ),
-                              );
-                            },
+                        if (form.selectedStacks.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Please select at least one technology',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => BlocProvider.value(
+                              value: cubit,
+                              child: const BuildTeamRolesView(),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ],

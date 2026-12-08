@@ -5,7 +5,9 @@ import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_view.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final VoidCallback? onActiveProjectsTap;
+
+  const HomeScreen({super.key, this.onActiveProjectsTap});
 
   @override
   Widget build(BuildContext context) {

@@ -60,13 +60,17 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   @override
   Stream<HomeSummaryEntity> watchHomeData() {
     return firestore.collection('projects').snapshots().asyncMap((
-      projectsSnapshot,
-    ) async {
+        projectsSnapshot,
+        ) async {
       final user = auth.currentUser;
       final uid = user?.uid ?? '';
       String userName = user?.displayName?.trim().isNotEmpty == true
           ? user!.displayName!.trim()
           : (user?.email?.split('@').first ?? 'Developer');
+      String? userPhotoUrl =
+      (user?.photoURL != null && user!.photoURL!.trim().isNotEmpty)
+          ? user.photoURL!.trim()
+          : null;
       List<String> userStack = const [];
       List<String> createdProjectsIds = const [];
 
@@ -76,14 +80,20 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
           if (userDoc.exists && userDoc.data() != null) {
             final uData = userDoc.data()!;
             final fullName =
-                (uData['name'] ??
-                        uData['fullName'] ??
-                        uData['displayName'] ??
-                        '')
-                    .toString()
-                    .trim();
+            (uData['name'] ??
+                uData['fullName'] ??
+                uData['displayName'] ??
+                '')
+                .toString()
+                .trim();
             if (fullName.isNotEmpty) {
               userName = fullName;
+            }
+            final rawPhoto = (uData['photoUrl'] ?? uData['profileImage'] ?? '')
+                .toString()
+                .trim();
+            if (rawPhoto.isNotEmpty) {
+              userPhotoUrl = rawPhoto;
             }
             userStack = parseStringList(uData['techStack'] ?? uData['skills']);
             createdProjectsIds = parseStringList(uData['createdProjects']);
@@ -107,7 +117,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
             .toString();
         final isMine =
             (uid.isNotEmpty && ownerId == uid) ||
-            createdProjectsIds.contains(doc.id);
+                createdProjectsIds.contains(doc.id);
         return status == 'draft' && isMine;
       }).toList();
 
@@ -132,16 +142,16 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       final matchingProjects = normalizedStack.isEmpty
           ? allPublished
           : allPublished.where((p) {
-              return p.techStack.any(
-                (tech) => normalizedStack.contains(tech.toLowerCase()),
-              );
-            }).toList();
+        return p.techStack.any(
+              (tech) => normalizedStack.contains(tech.toLowerCase()),
+        );
+      }).toList();
 
       final recommendedProjects =
-          (matchingProjects.isNotEmpty ? matchingProjects : allPublished)
-              .cast<HomeProjectEntity>()
-              .take(5)
-              .toList();
+      (matchingProjects.isNotEmpty ? matchingProjects : allPublished)
+          .cast<HomeProjectEntity>()
+          .take(5)
+          .toList();
 
       int pendingInvitesCount = 0;
       if (uid.isNotEmpty) {
@@ -172,8 +182,8 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
                 status == 'open' || status == 'todo' || status == 'pending';
             final assigned =
                 data['assigneeId'] == uid ||
-                data['assignedTo'] == uid ||
-                data['createdBy'] == uid;
+                    data['assignedTo'] == uid ||
+                    data['createdBy'] == uid;
             return isOpen &&
                 (assigned || createdProjectsIds.contains(data['projectId']));
           }).length;
@@ -185,6 +195,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       return HomeSummaryEntity(
         userName: userName,
         userInitials: buildInitials(userName),
+        userPhotoUrl: userPhotoUrl,
         activeProjectsCount: activeProjectsCount,
         pendingInvitesCount: pendingInvitesCount,
         openTasksCount: openTasksCount,
