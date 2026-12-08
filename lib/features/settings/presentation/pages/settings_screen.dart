@@ -1,5 +1,9 @@
-
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:t2mna/core/di/service_locator.dart';
+import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:t2mna/features/auth/presentation/cubit/auth_state.dart';
+import 'package:t2mna/features/splash/presentation/splash_screen.dart';
 
 import '../widgets/settings_profile_card.dart';
 import '../widgets/settings_group.dart';
@@ -21,10 +25,46 @@ class SettingsScreen extends StatelessWidget {
   static const Color background = Color(0xFFFBF0E6);
 
   void _navigateTo(BuildContext context, Widget screen) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => screen),
-    );
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  }
+
+  Future<bool> _logout(BuildContext context) async {
+    final authCubit = sl<AuthCubit>();
+
+    try {
+      await authCubit.logout();
+
+      if (authCubit.state is AuthLoggedOut) {
+        if (!context.mounted) return false;
+
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => SplashScreen()),
+          (route) => false,
+        );
+
+        return true;
+      }
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Logout failed. Please try again.')),
+        );
+      }
+
+      return false;
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Something went wrong. Please try again.'),
+          ),
+        );
+      }
+
+      return false;
+    } finally {
+      await authCubit.close();
+    }
   }
 
   @override
@@ -34,18 +74,47 @@ class SettingsScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            const SizedBox(
+            // Header with back button
+            SizedBox(
               height: 56,
-              child: Center(
-                child: Text(
-                  'Settings',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF2D1B55),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const Center(
+                    child: Text(
+                      'Settings',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF2D1B55),
+                      ),
+                    ),
                   ),
-                ),
+
+                  Positioned(
+                    left: 20,
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Color(0xFF2D1B55),
+                          size: 22,
+                        ),
+                        padding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
 
@@ -67,10 +136,8 @@ class SettingsScreen extends StatelessWidget {
                           title: 'Account',
                           iconBackground: const Color(0xFFEEE7FB),
                           iconColor: const Color(0xFF4A2F94),
-                          onTap: () => _navigateTo(
-                            context,
-                            const AccountScreen(),
-                          ),
+                          onTap: () =>
+                              _navigateTo(context, const AccountScreen()),
                         ),
                         SettingsItem(
                           icon: Icons.lock_outline,
@@ -87,10 +154,8 @@ class SettingsScreen extends StatelessWidget {
                           title: 'Notifications',
                           iconBackground: const Color(0xFFFDE3CC),
                           iconColor: const Color(0xFFF58220),
-                          onTap: () => _navigateTo(
-                            context,
-                            const NotificationsScreen(),
-                          ),
+                          onTap: () =>
+                              _navigateTo(context, const NotificationsScreen()),
                         ),
                       ],
                     ),
@@ -107,20 +172,16 @@ class SettingsScreen extends StatelessWidget {
                           trailingText: 'English',
                           iconBackground: const Color(0xFFE3DCFB),
                           iconColor: const Color(0xFF6B45B5),
-                          onTap: () => _navigateTo(
-                            context,
-                            const LanguageScreen(),
-                          ),
+                          onTap: () =>
+                              _navigateTo(context, const LanguageScreen()),
                         ),
                         SettingsItem(
                           icon: Icons.accessibility_new,
                           title: 'Appearance and accessibility',
                           iconBackground: const Color(0xFFFFE5B8),
                           iconColor: const Color(0xFFF58220),
-                          onTap: () => _navigateTo(
-                            context,
-                            const AppearanceScreen(),
-                          ),
+                          onTap: () =>
+                              _navigateTo(context, const AppearanceScreen()),
                         ),
                       ],
                     ),
@@ -136,20 +197,16 @@ class SettingsScreen extends StatelessWidget {
                           title: 'Help and support',
                           iconBackground: const Color(0xFFF9E6EE),
                           iconColor: const Color(0xFFC84B7A),
-                          onTap: () => _navigateTo(
-                            context,
-                            const HelpSupportScreen(),
-                          ),
+                          onTap: () =>
+                              _navigateTo(context, const HelpSupportScreen()),
                         ),
                         SettingsItem(
                           icon: Icons.description_outlined,
                           title: 'Terms and conditions',
                           iconBackground: const Color(0xFFEEE7FB),
                           iconColor: const Color(0xFF4A2F94),
-                          onTap: () => _navigateTo(
-                            context,
-                            const TermsScreen(),
-                          ),
+                          onTap: () =>
+                              _navigateTo(context, const TermsScreen()),
                         ),
                         SettingsItem(
                           icon: Icons.info_outline,
@@ -157,10 +214,8 @@ class SettingsScreen extends StatelessWidget {
                           trailingText: 'v1.0.0',
                           iconBackground: const Color(0xFFFDE3CC),
                           iconColor: const Color(0xFFF58220),
-                          onTap: () => _navigateTo(
-                            context,
-                            const AboutTeamnaScreen(),
-                          ),
+                          onTap: () =>
+                              _navigateTo(context, const AboutTeamnaScreen()),
                         ),
                       ],
                     ),
@@ -173,7 +228,8 @@ class SettingsScreen extends StatelessWidget {
               onTap: () {
                 LogoutConfirmationSheet.show(
                   context,
-                  userEmail: 'mariam.ali@email.com',
+                  userEmail: FirebaseAuth.instance.currentUser?.email ?? '',
+                  onConfirm: () => _logout(context),
                 );
               },
             ),
