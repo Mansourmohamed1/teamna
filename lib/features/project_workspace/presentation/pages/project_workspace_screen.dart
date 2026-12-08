@@ -1,4 +1,3 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,8 +18,7 @@ class ProjectWorkspaceScreen extends StatefulWidget {
   const ProjectWorkspaceScreen({super.key});
 
   @override
-  State<ProjectWorkspaceScreen> createState() =>
-      ProjectWorkspaceScreenState();
+  State<ProjectWorkspaceScreen> createState() => ProjectWorkspaceScreenState();
 }
 
 class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
@@ -46,12 +44,12 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
 
   // Call this method whenever the user opens the Workspace tab.
   void refresh() {
-  final userId = _userId;
+    final userId = _userId;
 
-  if (userId == null) return;
+    if (userId == null) return;
 
-  _cubit.watchMyProjects(userId);
-}
+    _cubit.watchMyProjects(userId);
+  }
 
   @override
   void dispose() {
@@ -77,11 +75,11 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
         body: Padding(
           padding: EdgeInsets.all(AppDesign.padding),
           child: _userId == null
-              ? const Center(
-                  child: Text('Please login to view your projects'),
-                )
-              : BlocBuilder<ProjectWorkspaceCubitCubit,
-                  ProjectWorkspaceCubitState>(
+              ? const Center(child: Text('Please login to view your projects'))
+              : BlocBuilder<
+                  ProjectWorkspaceCubitCubit,
+                  ProjectWorkspaceCubitState
+                >(
                   builder: (context, state) {
                     if (state is ProjectWorkspaceCubitLoading) {
                       return _buildSkeleton();
@@ -99,6 +97,7 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
                       }
 
                       return ListView.separated(
+                        padding: const EdgeInsets.only(bottom: 70),
                         itemCount: projects.length,
                         itemBuilder: (context, index) {
                           final project = projects[index];
@@ -108,8 +107,7 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
                             project: project,
                             onTap: () async {
                               final isLeader =
-                                  project.members[_userId!]?.role ==
-                                      'leader';
+                                  project.members[_userId!]?.role == 'leader';
 
                               await Navigator.pushNamed(
                                 context,
@@ -122,8 +120,7 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
                             onMorePressed: () {},
                           );
                         },
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: 15),
+                        separatorBuilder: (_, __) => const SizedBox(height: 15),
                       );
                     }
 
@@ -157,15 +154,9 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
             color: AppColors.primaryColor,
           ),
           const SizedBox(height: 12),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-          ),
+          Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 12),
-          ElevatedButton(
-            onPressed: refresh,
-            child: const Text('Retry'),
-          ),
+          ElevatedButton(onPressed: refresh, child: const Text('Retry')),
         ],
       ),
     );
@@ -174,10 +165,7 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 25,
-        vertical: 35,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 35),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
@@ -203,10 +191,7 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
           Text(
             'You haven’t joined any projects yet.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Color(0xFF81758F),
-              fontSize: 13,
-            ),
+            style: TextStyle(color: Color(0xFF81758F), fontSize: 13),
           ),
         ],
       ),
@@ -230,10 +215,7 @@ class _WorkspaceCardSkeleton extends StatelessWidget {
         children: [
           Row(
             children: [
-              const CircleAvatar(
-                radius: 23,
-                child: Icon(Icons.work),
-              ),
+              const CircleAvatar(radius: 23, child: Icon(Icons.work)),
               const SizedBox(width: 12),
               const Expanded(
                 child: Column(

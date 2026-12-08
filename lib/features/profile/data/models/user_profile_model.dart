@@ -17,6 +17,7 @@ class ProfileActivityItem {
   });
 }
 
+
 class UserProfileModel {
   final String initials;
   final String fullName;
@@ -62,49 +63,150 @@ class UserProfileModel {
     this.githubUrl = '',
   });
 
-  UserProfileModel copyWith({
-    String? initials,
-    String? fullName,
-    String? roleAndCity,
-    String? batchTag,
-    String? trackTag,
-    String? initiative,
-    String? status,
-    String? level,
-    String? bio,
-    bool? isVerified,
-    String? verificationTitle,
-    String? verificationDate,
-    int? projectsCount,
-    int? applicationsCount,
-    int? avgMatchPercentage,
-    List<String>? skills,
-    String? primarySkill,
-    List<ProfileActivityItem>? recentActivities,
-    String? photoUrl,
-    String? githubUrl,
-  }) {
+  // -------------------------
+  // FROM JSON
+  // -------------------------
+
+  factory UserProfileModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final fullName = _string(json['fullName']).isNotEmpty
+        ? _string(json['fullName'])
+        : _string(json['name']);
+
+    final skills = _stringList(json['skills']);
+
+    final role = _string(json['role']);
+    final city = _string(json['city']);
+
+    final roleAndCity = _string(json['roleAndCity']).isNotEmpty
+        ? _string(json['roleAndCity'])
+        : [
+            role,
+            city,
+          ].where((e) => e.isNotEmpty).join(' · ');
+
+    final verificationStatus =
+        _string(json['verificationStatus']);
+
     return UserProfileModel(
-      initials: initials ?? this.initials,
-      fullName: fullName ?? this.fullName,
-      roleAndCity: roleAndCity ?? this.roleAndCity,
-      batchTag: batchTag ?? this.batchTag,
-      trackTag: trackTag ?? this.trackTag,
-      initiative: initiative ?? this.initiative,
-      status: status ?? this.status,
-      level: level ?? this.level,
-      bio: bio ?? this.bio,
-      isVerified: isVerified ?? this.isVerified,
-      verificationTitle: verificationTitle ?? this.verificationTitle,
-      verificationDate: verificationDate ?? this.verificationDate,
-      projectsCount: projectsCount ?? this.projectsCount,
-      applicationsCount: applicationsCount ?? this.applicationsCount,
-      avgMatchPercentage: avgMatchPercentage ?? this.avgMatchPercentage,
-      skills: skills ?? this.skills,
-      primarySkill: primarySkill ?? this.primarySkill,
-      recentActivities: recentActivities ?? this.recentActivities,
-      photoUrl: photoUrl ?? this.photoUrl,
-      githubUrl: githubUrl ?? this.githubUrl,
+      initials: _generateInitials(fullName),
+
+      fullName: fullName,
+
+      roleAndCity: roleAndCity,
+
+      batchTag: _string(json['round']),
+
+      trackTag: _string(json['track']),
+
+      initiative: _string(json['initiative']),
+
+      status: _string(json['status']),
+
+      level: _string(json['level']),
+
+      bio: _string(json['bio']),
+
+      isVerified: verificationStatus.toLowerCase() == 'verified',
+
+      verificationTitle: verificationStatus == 'verified'
+          ? 'Verified'
+          : 'Not Verified',
+
+      // No verification date exists in the current Firebase schema.
+      verificationDate: '',
+
+      // These values are obtained from other data sources.
+      projectsCount: 0,
+
+      applicationsCount: 0,
+
+      avgMatchPercentage: 0,
+
+      skills: skills,
+
+      primarySkill: skills.isNotEmpty ? skills.first : '',
+
+      // Activities are loaded separately.
+      recentActivities: const [],
+
+      photoUrl: _normalizePhotoUrl(
+        json['photoUrl'] ?? json['profileImage'],
+      ),
+
+      githubUrl: _string(json['githubUrl']),
     );
+  }
+
+  // -------------------------
+  // TO JSON
+  // -------------------------
+
+  Map<String, dynamic> toJson() {
+    return {
+      'fullName': fullName,
+      'roleAndCity': roleAndCity,
+      'round': batchTag,
+      'track': trackTag,
+      'initiative': initiative,
+      'status': status,
+      'level': level,
+      'bio': bio,
+      'verificationStatus':
+          isVerified ? 'verified' : 'unverified',
+      'skills': skills,
+      'photoUrl': photoUrl,
+      'githubUrl': githubUrl,
+    };
+  }
+
+  // -------------------------
+  // HELPERS
+  // -------------------------
+
+  static String _string(dynamic value) {
+    if (value == null) return '';
+    return value.toString();
+  }
+
+  static List<String> _stringList(dynamic value) {
+    if (value is! List) return [];
+
+    return value
+        .where((item) => item != null)
+        .map((item) => item.toString())
+        .toList();
+  }
+
+  static String _generateInitials(String name) {
+    if (name.trim().isEmpty) return '';
+
+    final parts = name.trim().split(RegExp(r'\s+'));
+
+    if (parts.length == 1) {
+      return parts.first[0].toUpperCase();
+    }
+
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  static String? _normalizePhotoUrl(dynamic value) {
+    if (value == null) return null;
+
+    String url = value.toString().trim();
+
+    if (url.isEmpty) return null;
+
+    // Handle accidentally stored Markdown links.
+    final markdownMatch = RegExp(
+      r'\]\((https?://[^)]+)\)',
+    ).firstMatch(url);
+
+    if (markdownMatch != null) {
+      url = markdownMatch.group(1)!;
+    }
+
+    return url;
   }
 }

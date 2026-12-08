@@ -5,14 +5,14 @@ import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:t2mna/features/auth/presentation/ui/login_screen.dart';
 import 'package:t2mna/features/auth/presentation/ui/register_screen.dart';
+import 'package:t2mna/features/developer_workspace/presentation/screens/developer_workspace_screen.dart';
+import 'package:t2mna/features/leader_workspace/presentation/screens/leader_workspace_screen.dart';
 import 'package:t2mna/features/main/main_screen.dart';
 import 'package:t2mna/features/onboarding/presentation/ui/onboarding_screen.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/profile_success_screen.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/profile_wizard_screen.dart';
 import 'package:t2mna/features/splash/presentation/splash_screen.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
-import 'package:t2mna/features/developer_workspace/developer_workspace_screen.dart';
-import 'package:t2mna/features/leader_workspace/presentation/leader_workspace_screen.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
 
 abstract final class AppRoutes {

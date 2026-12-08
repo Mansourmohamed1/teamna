@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
 import 'package:t2mna/features/Explore/data/models/application_model.dart';
 import 'package:t2mna/features/Explore/data/models/explore_project_model.dart';
@@ -13,7 +14,6 @@ abstract class ExploreRemoteDataSource {
 @LazySingleton(as: ExploreRemoteDataSource)
 class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
-  static const String defaultApplicantId = 'guest_user';
 
   @override
   Stream<List<ExploreProjectModel>> watchPublishedProjects() {
@@ -106,13 +106,17 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
   }
 
   @override
-  Future<void> submitApplication(ApplicationModel application) async {
-    final uid = application.applicantId.trim().isNotEmpty
-        ? application.applicantId.trim()
-        : defaultApplicantId;
+Future<void> submitApplication(ApplicationModel application) async {
+  final currentUser = FirebaseAuth.instance.currentUser;
 
-    await firestore
-        .collection('applications')
-        .add(application.toFirestore(uid));
+  if (currentUser == null) {
+    throw Exception('You must be logged in to submit an application.');
   }
+
+  final uid = currentUser.uid;
+
+  await firestore
+      .collection('applications')
+      .add(application.toFirestore(uid));
+}
 }

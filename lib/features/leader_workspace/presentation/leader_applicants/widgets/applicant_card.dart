@@ -6,17 +6,19 @@ import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
+import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 
 class ApplicantCard extends StatelessWidget {
   final ProjectApplicationModel applicant;
+  final UserProfileModel? userProfile;
   final VoidCallback onReject;
   final VoidCallback onAccept;
   final VoidCallback? onTap;
 
-
   const ApplicantCard({
     super.key,
     required this.applicant,
+    required this.userProfile,
     required this.onReject,
     required this.onAccept,
     this.onTap,
@@ -24,7 +26,6 @@ class ApplicantCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final userId = applicant.applicantId;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -49,15 +50,16 @@ class ApplicantCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 23.r,
-                  backgroundColor: AppColors.yellowColor,
-                  child: Text(
-                    applicant.projectName[0].toUpperCase(),
-                    style: TextStyles.caption.copyWith(
-                      fontFamily: AppFonts.Poppins,
-                      color: AppColors.whiteColor,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  backgroundImage:
+                      userProfile?.photoUrl != null &&
+                          userProfile!.photoUrl!.isNotEmpty
+                      ? NetworkImage(userProfile!.photoUrl!)
+                      : null,
+                  child:
+                      userProfile?.photoUrl == null ||
+                          userProfile!.photoUrl!.isEmpty
+                      ? Text(userProfile?.initials ?? '?')
+                      : null,
                 ),
                 SizedBox(width: AppSizes.md.w),
                 Expanded(
@@ -65,7 +67,7 @@ class ApplicantCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        applicant.projectName,
+                        userProfile?.fullName ?? '',
                         style: TextStyles.caption.copyWith(
                           fontFamily: AppFonts.Poppins,
                           color: AppColors.blackColor,
@@ -91,7 +93,9 @@ class ApplicantCard extends StatelessWidget {
                               vertical: 2.h,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.purple500.withValues(alpha: 0.12),
+                              color: AppColors.purple500.withValues(
+                                alpha: 0.12,
+                              ),
                               borderRadius: BorderRadius.circular(
                                 AppSizes.radiusRound,
                               ),

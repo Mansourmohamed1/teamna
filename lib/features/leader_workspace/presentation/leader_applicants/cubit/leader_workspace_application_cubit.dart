@@ -64,9 +64,20 @@ class LeaderWorkspaceApplicationCubit
     }
   }
 
+  
+
   @override
   Future<void> close() async {
     await _applicationsSubscription?.cancel();
     await super.close();
   }
+  Future<void> decideApplication({
+  required String applicationId,
+  required bool accepted,
+}) async {
+  await _usecases.decideApplication(
+    applicationId: applicationId,
+    accepted: accepted,
+  );
+}
 }

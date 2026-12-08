@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/leader_applicants_view.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
-import 'package:t2mna/features/leader_workspace/presentation/widgets/mark_blocked_sheet.dart';
-import 'package:t2mna/features/leader_workspace/presentation/widgets/workspace_board.dart';
-import 'package:t2mna/features/leader_workspace/presentation/widgets/workspace_handoffs.dart';
-import 'package:t2mna/features/leader_workspace/presentation/widgets/overview/workspace_overview.dart';
-import 'package:t2mna/features/leader_workspace/presentation/widgets/workspace_tabs.dart';
-import 'package:t2mna/features/leader_workspace/presentation/widgets/workspace_team.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/mark_blocked_sheet.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_board.dart';
+import 'package:t2mna/features/project_workspace/presentation/screens/workspace_handoffs.dart';
+import 'package:t2mna/features/project_workspace/presentation/screens/workspace_overview.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_tabs.dart';
+import 'package:t2mna/features/project_workspace/presentation/screens/workspace_team.dart';
 
-class DeveloperWorkspaceScreen extends StatefulWidget {
-  const DeveloperWorkspaceScreen({super.key, required this.project});
+class LeaderWorkspaceScreen extends StatefulWidget {
+  const LeaderWorkspaceScreen({super.key, required this.project});
   final ProjectWorkspaceModel project;
 
   @override
-  State<DeveloperWorkspaceScreen> createState() => _DeveloperWorkspaceScreenState();
+  State<LeaderWorkspaceScreen> createState() => _LeaderWorkspaceScreenState();
 }
 
-class _DeveloperWorkspaceScreenState extends State<DeveloperWorkspaceScreen> {
+class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
   int selectedTab = 0;
   int selectedBoardFilter = 2;
 
@@ -101,11 +102,12 @@ class _DeveloperWorkspaceScreenState extends State<DeveloperWorkspaceScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
       appBar: MainAppBar(
-        title: 'Developer Workspace',
+        title: 'Leader Workspace',
         action: Icon(Icons.settings),
       ),
 
       body: Column(
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
           WorkspaceTabs(
             selectedIndex: selectedTab,
@@ -118,6 +120,7 @@ class _DeveloperWorkspaceScreenState extends State<DeveloperWorkspaceScreen> {
                 WorkspaceOverview(
                   project: widget.project,
                 ),
+                LeaderApplicantsView(project: widget.project),
                 WorkspaceTeam(onMessage: _showMessage),
                 WorkspaceBoard(
                   tasks: tasks,

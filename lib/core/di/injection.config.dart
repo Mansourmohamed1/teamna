@@ -118,6 +118,7 @@ extension GetItInjectableX on _i174.GetIt {
         submitApplicationUseCase: gh<_i352.SubmitApplicationUseCase>(),
       ),
     );
+    
     return this;
   }
 }

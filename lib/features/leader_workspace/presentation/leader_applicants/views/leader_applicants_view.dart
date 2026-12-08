@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -12,39 +11,31 @@ import 'package:t2mna/core/theme/app_text_style.dart';
 
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/cubit/leader_workspace_application_cubit.dart';
+import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/cubit/user_profile_cubit.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/applicant_card.dart';
-
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 
-import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/scope_update_bottom_sheet.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/role_filter_tabs.dart';
 
-import 'leave_project_handoff_view.dart';
-import 'transfer_leadership_view.dart';
-
 class LeaderApplicantsView extends StatelessWidget {
-  const LeaderApplicantsView({
-    super.key,
-    required this.project,
-  });
+  const LeaderApplicantsView({super.key, required this.project});
 
   final ProjectWorkspaceModel project;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => getIt<LeaderWorkspaceApplicationCubit>()
-        ..getApplications(projectId: project.id),
+      create: (_) =>
+          getIt<LeaderWorkspaceApplicationCubit>()
+            ..getApplications(projectId: project.id),
+
       child: LeaderApplicantsContent(project: project),
     );
   }
 }
 
 class LeaderApplicantsContent extends StatefulWidget {
-  const LeaderApplicantsContent({
-    super.key,
-    required this.project,
-  });
+  const LeaderApplicantsContent({super.key, required this.project});
 
   final ProjectWorkspaceModel project;
 
@@ -53,15 +44,13 @@ class LeaderApplicantsContent extends StatefulWidget {
       _LeaderApplicantsContentState();
 }
 
-class _LeaderApplicantsContentState
-    extends State<LeaderApplicantsContent> {
+class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
   int _selectedTabIndex = 0;
 
-  late final List<String> _categories =
-      widget.project.requiredRoles.values
-          .map((role) => role.title)
-          .toSet()
-          .toList();
+  late final List<String> _categories = widget.project.requiredRoles.values
+      .map((role) => role.title)
+      .toSet()
+      .toList();
 
   // Get role title from category.
   String _getRoleTitle(String category) {
@@ -71,9 +60,7 @@ class _LeaderApplicantsContentState
   }
 
   // Get applications count for each role.
-  List<String> _getTabLabels(
-    List<ProjectApplicationModel> applications,
-  ) {
+  List<String> _getTabLabels(List<ProjectApplicationModel> applications) {
     return _categories.map((category) {
       final roleTitle = _getRoleTitle(category);
 
@@ -101,133 +88,54 @@ class _LeaderApplicantsContentState
     }).toList();
   }
 
-  void _handleDecision(
+  final Set<String> _processingApplicationIds = {};
+  Future<void> _handleDecision(
     ProjectApplicationModel application, {
     required bool accepted,
-  }) {
-    // TODO: Connect accept/reject use cases.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          accepted
-              ? 'Application accepted!'
-              : 'Application rejected.',
+  }) async {
+    if (_processingApplicationIds.contains(application.id)) {
+      return;
+    }
+
+    setState(() {
+      _processingApplicationIds.add(application.id);
+    });
+
+    try {
+      await context.read<LeaderWorkspaceApplicationCubit>().decideApplication(
+        applicationId: application.id,
+        accepted: accepted,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            accepted
+                ? 'Application accepted successfully!'
+                : 'Application rejected successfully.',
+          ),
         ),
-      ),
-    );
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed to ${accepted ? 'accept' : 'reject'} application: $error',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _processingApplicationIds.remove(application.id);
+        });
+      }
+    }
   }
-
-  // void showProjectActionsMenu() {
-  //   showModalBottomSheet(
-  //     context: context,
-  //     backgroundColor: AppColors.backgroundColor,
-  //     shape: RoundedRectangleBorder(
-  //       borderRadius: BorderRadius.vertical(
-  //         top: Radius.circular(AppSizes.radiusXxl),
-  //       ),
-  //     ),
-  //     builder: (sheetContext) => SafeArea(
-  //       child: Padding(
-  //         padding: EdgeInsets.all(AppSizes.xl.w),
-  //         child: Column(
-  //           mainAxisSize: MainAxisSize.min,
-  //           children: [
-  //             Container(
-  //               width: 40.w,
-  //               height: 4.h,
-  //               decoration: BoxDecoration(
-  //                 color: AppColors.blurcl.withValues(alpha: 0.5),
-  //                 borderRadius: BorderRadius.circular(
-  //                   AppSizes.radiusRound,
-  //                 ),
-  //               ),
-  //             ),
-
-  //             SizedBox(height: AppSizes.lg.h),
-
-  //             Text(
-  //               'Team & Project Actions',
-  //               style: TextStyles.title2.copyWith(
-  //                 fontFamily: AppFonts.Poppins,
-  //                 color: AppColors.blackColor,
-  //               ),
-  //             ),
-
-  //             SizedBox(height: AppSizes.lg.h),
-
-  //             actionTile(
-  //               icon: Icons.workspace_premium_outlined,
-  //               iconColor: AppColors.orangeColor,
-  //               iconBgColor: AppColors.yellowColor,
-  //               title: 'Transfer leadership',
-  //               subtitle: 'Nominate another member to lead',
-  //               onTap: () {
-  //                 Navigator.pop(sheetContext);
-
-  //                 Navigator.push(
-  //                   context,
-  //                   MaterialPageRoute(
-  //                     builder: (_) =>
-  //                         const TransferLeadershipView(),
-  //                   ),
-  //                 );
-  //               },
-  //             ),
-
-  //             SizedBox(height: AppSizes.md.h),
-
-  //             actionTile(
-  //               icon: Icons.sync_rounded,
-  //               iconColor: AppColors.primaryColor,
-  //               iconBgColor:
-  //                   AppColors.purple500.withValues(alpha: 0.14),
-  //               title: 'Scope update alert',
-  //               subtitle: 'Review & confirm updated project plan',
-  //               onTap: () {
-  //                 Navigator.pop(sheetContext);
-
-  //                 ScopeUpdateBottomSheet.show(
-  //                   context,
-  //                   onAgree: () {
-  //                     ScaffoldMessenger.of(context).showSnackBar(
-  //                       const SnackBar(
-  //                         content: Text(
-  //                           'You agreed to the updated scope!',
-  //                         ),
-  //                       ),
-  //                     );
-  //                   },
-  //                   onTalkToTeam: () {},
-  //                 );
-  //               },
-  //             ),
-
-  //             SizedBox(height: AppSizes.md.h),
-
-  //             actionTile(
-  //               icon: Icons.exit_to_app_rounded,
-  //               iconColor: AppColors.redColor,
-  //               iconBgColor: AppColors.lighRedColor,
-  //               title: 'Leave project',
-  //               subtitle: 'Complete mandatory handoff form',
-  //               onTap: () {
-  //                 Navigator.pop(sheetContext);
-
-  //                 Navigator.push(
-  //                   context,
-  //                   MaterialPageRoute(
-  //                     builder: (_) =>
-  //                         const LeaveProjectHandoffView(),
-  //                   ),
-  //                 );
-  //               },
-  //             ),
-  //           ],
-  //         ),
-  //       ),
-  //     ),
-  //   );
-  // }
 
   Widget actionTile({
     required IconData icon,
@@ -250,11 +158,7 @@ class _LeaderApplicantsContentState
           color: iconBgColor,
           borderRadius: BorderRadius.circular(AppSizes.radiusLg),
         ),
-        child: Icon(
-          icon,
-          color: iconColor,
-          size: AppSizes.iconMedium.sp,
-        ),
+        child: Icon(icon, color: iconColor, size: AppSizes.iconMedium.sp),
       ),
       title: Text(
         title,
@@ -280,9 +184,7 @@ class _LeaderApplicantsContentState
   }
 
   Widget _buildLoading() {
-    return const Center(
-      child: CircularProgressIndicator(),
-    );
+    return const Center(child: CircularProgressIndicator());
   }
 
   Widget _buildError(String message) {
@@ -310,11 +212,9 @@ class _LeaderApplicantsContentState
             AppButton(
               text: 'Try again',
               onPressed: () {
-                context
-                    .read<LeaderWorkspaceApplicationCubit>()
-                    .getApplications(
-                      projectId: widget.project.id,
-                    );
+                context.read<LeaderWorkspaceApplicationCubit>().getApplications(
+                  projectId: widget.project.id,
+                );
               },
             ),
           ],
@@ -346,11 +246,8 @@ class _LeaderApplicantsContentState
     );
   }
 
-  Widget _buildApplications(
-    List<ProjectApplicationModel> applications,
-  ) {
-    final filteredApplications =
-        _getFilteredApplications(applications);
+  Widget _buildApplications(List<ProjectApplicationModel> applications) {
+    final filteredApplications = _getFilteredApplications(applications);
 
     if (filteredApplications.isEmpty) {
       return _buildEmpty();
@@ -363,15 +260,42 @@ class _LeaderApplicantsContentState
       itemBuilder: (context, index) {
         final application = filteredApplications[index];
 
-        return ApplicantCard(
-          applicant: application,
-          onAccept: () => _handleDecision(
-            application,
-            accepted: true,
-          ),
-          onReject: () => _handleDecision(
-            application,
-            accepted: false,
+        // لو مفيش applicantId، اعرض الكارت من غير بيانات البروفايل.
+        if (application.applicantId.trim().isEmpty) {
+          return ApplicantCard(
+            key: ValueKey(application.id),
+            applicant: application,
+            userProfile: null,
+            onAccept: () {
+              _handleDecision(application, accepted: true);
+            },
+            onReject: () {
+              _handleDecision(application, accepted: false);
+            },
+          );
+        }
+
+        return BlocProvider(
+          key: ValueKey(application.id),
+          create: (_) =>
+              getIt<UserProfileCubit>()
+                ..getUserProfile(userId: application.applicantId),
+          child: BlocBuilder<UserProfileCubit, UserProfileState>(
+            builder: (context, state) {
+              return ApplicantCard(
+                applicant: application,
+
+                // هنا بنباصي UserProfileModel نفسه للكارت.
+                userProfile: state is UserProfileSuccess ? state.profile : null,
+
+                onAccept: () {
+                  _handleDecision(application, accepted: true);
+                },
+                onReject: () {
+                  _handleDecision(application, accepted: false);
+                },
+              );
+            },
           ),
         );
       },
@@ -380,8 +304,9 @@ class _LeaderApplicantsContentState
 
   Widget _buildBody() {
     return BlocBuilder<
-        LeaderWorkspaceApplicationCubit,
-        LeaderWorkspaceApplicationState>(
+      LeaderWorkspaceApplicationCubit,
+      LeaderWorkspaceApplicationState
+    >(
       builder: (context, state) {
         if (state is LeaderWorkspaceApplicationInitial ||
             state is LeaderWorkspaceApplicationLoading) {
@@ -415,13 +340,13 @@ class _LeaderApplicantsContentState
               SizedBox(height: AppSizes.lg.h),
 
               BlocBuilder<
-                  LeaderWorkspaceApplicationCubit,
-                  LeaderWorkspaceApplicationState>(
+                LeaderWorkspaceApplicationCubit,
+                LeaderWorkspaceApplicationState
+              >(
                 builder: (context, state) {
                   if (state is LeaderWorkspaceApplicationSuccess &&
                       _categories.isNotEmpty) {
-                    final labels =
-                        _getTabLabels(state.applications);
+                    final labels = _getTabLabels(state.applications);
 
                     return RoleFilterTabs(
                       tabs: labels,
@@ -454,21 +379,7 @@ class _LeaderApplicantsContentState
 
               SizedBox(height: AppSizes.lg.h),
 
-              Expanded(
-                child: _buildBody(),
-              ),
-
-              // Padding(
-              //   padding: EdgeInsets.only(
-              //     top: AppSizes.sm.h,
-              //     bottom: AppSizes.lg.h,
-              //   ),
-              //   child: AppButton(
-              //     text: 'Team & Project Actions',
-              //     width: double.infinity,
-              //     onPressed: showProjectActionsMenu,
-              //   ),
-              // ),
+              Expanded(child: _buildBody()),
             ],
           ),
         ),
