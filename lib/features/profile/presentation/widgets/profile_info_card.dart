@@ -1,11 +1,14 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+
 import '../../data/models/user_profile_model.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 class ProfileInfoCard extends StatelessWidget {
   final UserProfileModel profile;
@@ -32,28 +35,28 @@ class ProfileInfoCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-            
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-            CircleAvatar(
-              radius: 34.r,
-              backgroundColor: const Color(0xFFDCE7F9),
-              backgroundImage: profile.photoUrl != null &&
-                      profile.photoUrl!.isNotEmpty
-                  ? CachedNetworkImageProvider(profile.photoUrl!)
-                  : null,
-              child: profile.photoUrl == null || profile.photoUrl!.isEmpty
-                  ? Text(
-                      profile.initials,
-                      style: TextStyles.title2.copyWith(
-                        fontFamily: AppFonts.Poppins,
-                        color: const Color(0xFF4A72B8),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    )
-                  : null,
-            ),
+                  CircleAvatar(
+                    radius: 34.r,
+                    backgroundColor: const Color(0xFFDCE7F9),
+                    backgroundImage: profile.photoUrl != null &&
+                            profile.photoUrl!.isNotEmpty
+                        ? CachedNetworkImageProvider(profile.photoUrl!)
+                        : null,
+                    child: profile.photoUrl == null ||
+                            profile.photoUrl!.isEmpty
+                        ? Text(
+                            profile.initials,
+                            style: TextStyles.title2.copyWith(
+                              fontFamily: AppFonts.Poppins,
+                              color: const Color(0xFF4A72B8),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          )
+                        : null,
+                  ),
                   if (profile.isVerified)
                     Positioned(
                       bottom: -2.h,
@@ -106,7 +109,8 @@ class ProfileInfoCard extends StatelessWidget {
                         Expanded(
                           child: _TagPill(
                             text: profile.batchTag,
-                            bgColor: AppColors.purple500.withValues(alpha: 0.14),
+                            bgColor:
+                                AppColors.purple500.withValues(alpha: 0.14),
                             textColor: AppColors.primaryColor,
                           ),
                         ),
@@ -114,7 +118,8 @@ class ProfileInfoCard extends StatelessWidget {
                         Expanded(
                           child: _TagPill(
                             text: profile.trackTag,
-                            bgColor: AppColors.orangeColor.withValues(alpha: 0.2),
+                            bgColor:
+                                AppColors.orangeColor.withValues(alpha: 0.2),
                             textColor: AppColors.orangeColor,
                           ),
                         ),
@@ -125,7 +130,6 @@ class ProfileInfoCard extends StatelessWidget {
               ),
               SizedBox(width: 8.w),
 
-              
               InkWell(
                 onTap: onEditTap,
                 borderRadius: BorderRadius.circular(AppSizes.radiusRound),
@@ -146,27 +150,115 @@ class ProfileInfoCard extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: AppSizes.md.h),
 
-       
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-            decoration: BoxDecoration(
-              color: AppColors.backgroundColor.withValues(alpha: 0.75),
-              borderRadius: BorderRadius.circular(AppSizes.radiusLg),
+          // Initiative
+          if (profile.initiative.isNotEmpty &&
+              profile.initiative != 'Not added yet') ...[
+            SizedBox(height: AppSizes.md.h),
+            _InfoRow(
+              icon: Icons.school_outlined,
+              label: 'Initiative',
+              value: profile.initiative,
             ),
-            child: Text(
-              profile.bio,
-              style: TextStyles.caption2.copyWith(
-                fontFamily: AppFonts.Poppins,
-                color: AppColors.lightPrimaryColor,
-                height: 1.45,
+          ],
+
+          // Status and level
+          if ((profile.status.isNotEmpty &&
+                  profile.status != 'Not added yet') ||
+              (profile.level.isNotEmpty &&
+                  profile.level != 'Not added yet')) ...[
+            SizedBox(height: AppSizes.sm.h),
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 8.h,
+              children: [
+                if (profile.status.isNotEmpty &&
+                    profile.status != 'Not added yet')
+                  _TagPill(
+                    text: profile.status,
+                    bgColor: AppColors.greenColor.withValues(alpha: 0.12),
+                    textColor: AppColors.greenColor,
+                  ),
+                if (profile.level.isNotEmpty &&
+                    profile.level != 'Not added yet')
+                  _TagPill(
+                    text: profile.level,
+                    bgColor: AppColors.backgroundColor,
+                    textColor: AppColors.lightPrimaryColor,
+                  ),
+              ],
+            ),
+          ],
+
+          if (profile.bio.trim().isNotEmpty) ...[
+            SizedBox(height: AppSizes.md.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(
+                horizontal: 14.w,
+                vertical: 12.h,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.backgroundColor.withValues(alpha: 0.75),
+                borderRadius: BorderRadius.circular(AppSizes.radiusLg),
+              ),
+              child: Text(
+                profile.bio,
+                style: TextStyles.caption2.copyWith(
+                  fontFamily: AppFonts.Poppins,
+                  color: AppColors.lightPrimaryColor,
+                  height: 1.45,
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          size: 17.sp,
+          color: AppColors.primaryColor,
+        ),
+        SizedBox(width: 7.w),
+        Text(
+          '$label: ',
+          style: TextStyles.caption2.copyWith(
+            fontFamily: AppFonts.Poppins,
+            color: AppColors.blurcl,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: TextStyles.caption2.copyWith(
+              fontFamily: AppFonts.Poppins,
+              color: AppColors.blackColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -185,7 +277,10 @@ class _TagPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+      padding: EdgeInsets.symmetric(
+        horizontal: 10.w,
+        vertical: 4.h,
+      ),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(AppSizes.radiusRound),

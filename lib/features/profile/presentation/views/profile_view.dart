@@ -39,87 +39,227 @@ class _ProfileViewState extends State<ProfileView> {
   }
 
   UserProfileModel _defaultProfile() {
-    return UserProfileModel(
-      initials: 'NA',
-      fullName: 'Nour Adel',
-      roleAndCity: 'Flutter Developer · Cairo',
-      batchTag: 'DEPI Round 7',
-      trackTag: 'Flutter track',
-      bio: 'Building mobile apps with BLoC and Firebase. Looking for a team to ship a real product.',
-      isVerified: true,
-      verificationTitle: 'Verified · DEPI Round 7',
-      verificationDate: 'Confirmed by t2mna on 12 Oct 2026',
-      projectsCount: 3,
-      applicationsCount: 8,
-      avgMatchPercentage: 91,
-      primarySkill: 'Flutter',
-      skills: const ['Flutter', 'BLoC', 'Dart', 'Firebase', 'Figma'],
-      recentActivities: [
-        const ProfileActivityItem(
-          title: 'Accepted to Campus Carpool',
-          subtitle: 'Flutter Developer · 2 days ago',
-          icon: Icons.check_rounded,
-          iconColor: AppColors.greenColor,
-          iconBgColor: AppColors.lightGreenColor,
-        ),
-        ProfileActivityItem(
-          title: 'Handoff filed · Study Buddy',
-          subtitle: 'Seat reopened · 1 week ago',
-          icon: Icons.description_outlined,
-          iconColor: AppColors.primaryColor,
-          iconBgColor: AppColors.purple500.withValues(alpha: 0.14),
-        ),
-      ],
+    return const UserProfileModel(
+      initials: 'U',
+      fullName: 'User',
+      roleAndCity: 'Add your role · Add your city',
+      batchTag: 'Not added yet',
+      trackTag: 'Not added yet',
+      initiative: '',
+      status: '',
+      level: '',
+      bio: '',
+      isVerified: false,
+      verificationTitle: 'Not verified',
+      verificationDate: 'Complete verification to display your badge',
+      projectsCount: 0,
+      applicationsCount: 0,
+      avgMatchPercentage: 0,
+      skills: [],
+      primarySkill: '',
+      recentActivities: [],
     );
+  }
+
+  String _getInitials(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+
+    if (parts.isEmpty) return 'U';
+
+    if (parts.length == 1) {
+      return parts.first[0].toUpperCase();
+    }
+
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  int _getIntValue(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  String _getStringValue(dynamic value, {String fallback = ''}) {
+    if (value == null) return fallback;
+
+    final result = value.toString().trim();
+    return result.isEmpty ? fallback : result;
+  }
+
+  List<String> _getStringList(dynamic value) {
+    if (value is! List) return [];
+
+    return value
+        .map((item) => item.toString().trim())
+        .where((item) => item.isNotEmpty)
+        .toList();
   }
 
   Future<void> _loadProfile() async {
     try {
       final data = await _dataSource.getProfileData();
 
-      if (!mounted || data == null) return;
+      if (!mounted) return;
 
-      final savedName = data['name'] as String?;
-      final savedRoleAndCity = data['roleAndCity'] as String?;
+      if (data == null) {
+        setState(() {
+          _profile = _defaultProfile();
+        });
+        return;
+      }
 
-      final role = data['role'] as String?;
-      final city = data['city'] as String?;
+      // Basic user information
+      final loadedName = _getStringValue(
+        data['fullName'] ?? data['name'],
+        fallback: 'User',
+      );
 
-      final loadedName = savedName ?? _profile.fullName;
+      final savedRoleAndCity = _getStringValue(data['roleAndCity']);
 
-      final loadedRoleAndCity = savedRoleAndCity ??
-          [
-            role ?? _profile.roleAndCity.split('·').first.trim(),
-            city ?? 'Cairo',
-          ].join(' · ');
+      final role = _getStringValue(
+        data['role'] ?? data['discipline'],
+        fallback: 'Add your role',
+      );
 
-      final parts = loadedName.trim().split(RegExp(r'\s+'));
-      final initials = parts.length >= 2
-          ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
-          : loadedName.substring(
-              0,
-              loadedName.length >= 2 ? 2 : 1,
-            ).toUpperCase();
+      final city = _getStringValue(
+        data['city'] ?? data['location'],
+        fallback: 'Add your city',
+      );
+
+      final loadedRoleAndCity = savedRoleAndCity.isNotEmpty
+          ? savedRoleAndCity
+          : '$role · $city';
+
+      // Profile Wizard information
+      final initiative = _getStringValue(
+        data['initiative'],
+        fallback: 'Not added yet',
+      );
+
+      final round = _getStringValue(
+        data['round'],
+        fallback: 'Not added yet',
+      );
+
+      final track = _getStringValue(
+        data['track'],
+        fallback: 'Not added yet',
+      );
+
+      final status = _getStringValue(
+        data['status'],
+        fallback: 'Not added yet',
+      );
+
+      final level = _getStringValue(
+        data['level'],
+        fallback: 'Not added yet',
+      );
+
+      // Skills
+      final loadedSkills = _getStringList(data['skills']);
+
+      final primarySkill = _getStringValue(
+        data['primarySkill'],
+        fallback: loadedSkills.isNotEmpty ? loadedSkills.first : '',
+      );
+
+      // Profile image
+      final loadedPhotoUrl = _getStringValue(
+        data['photoUrl'] ?? data['profileImage'],
+      );
+
+      // Verification status
+      final verificationStatus = _getStringValue(
+        data['verificationStatus'],
+        fallback: '',
+      ).toLowerCase();
+
+      final isVerified =
+          data['isVerified'] == true ||
+          verificationStatus == 'verified';
+
+      String defaultVerificationTitle;
+
+      if (isVerified) {
+        defaultVerificationTitle = 'Verified';
+      } else if (verificationStatus == 'pending') {
+        defaultVerificationTitle = 'Verification pending';
+      } else {
+        defaultVerificationTitle = 'Not verified';
+      }
+
+      String defaultVerificationDate;
+
+      if (isVerified) {
+        defaultVerificationDate = 'Your profile is verified';
+      } else if (verificationStatus == 'pending') {
+        defaultVerificationDate = 'Your verification document is under review';
+      } else {
+        defaultVerificationDate =
+            'Complete verification to display your badge';
+      }
+
+      final verificationTitle = _getStringValue(
+        data['verificationTitle'],
+        fallback: defaultVerificationTitle,
+      );
+
+      final verificationDate = _getStringValue(
+        data['verificationDate'],
+        fallback: defaultVerificationDate,
+      );
+
+      if (!mounted) return;
 
       setState(() {
-        _profile = _profile.copyWith(
+        _profile = UserProfileModel(
+          initials: _getInitials(loadedName),
           fullName: loadedName,
-          initials: initials,
           roleAndCity: loadedRoleAndCity,
-          bio: data['bio'] as String? ?? _profile.bio,
-          githubUrl: data['githubUrl'] as String? ?? _profile.githubUrl,
-          photoUrl: data['photoUrl'] as String?,
+
+          // Profile Wizard fields
+          initiative: initiative,
+          batchTag: round,
+          trackTag: track,
+          status: status,
+          level: level,
+
+          // Other profile fields
+          bio: _getStringValue(data['bio']),
+          isVerified: isVerified,
+          verificationTitle: verificationTitle,
+          verificationDate: verificationDate,
+          projectsCount: _getIntValue(data['projectsCount']),
+          applicationsCount: _getIntValue(data['applicationsCount']),
+          avgMatchPercentage: _getIntValue(data['avgMatchPercentage']),
+          skills: loadedSkills,
+          primarySkill: primarySkill,
+          recentActivities: [],
+          photoUrl:
+              loadedPhotoUrl.isEmpty ? null : loadedPhotoUrl,
+          githubUrl: _getStringValue(data['githubUrl']),
         );
       });
     } catch (e) {
+      debugPrint('Profile loading error: $e');
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not load profile: $e')),
+          const SnackBar(
+            content: Text('Could not load profile data'),
+          ),
         );
       }
     } finally {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+        });
       }
     }
   }
@@ -186,28 +326,33 @@ class _ProfileViewState extends State<ProfileView> {
                 onSettingsTap: _openSettings,
               ),
               SizedBox(height: AppSizes.lg.h),
+
               ProfileInfoCard(
                 profile: _profile,
                 onEditTap: _openEditProfile,
               ),
               SizedBox(height: AppSizes.md.h),
+
               ProfileVerifiedBanner(
                 title: _profile.verificationTitle,
                 subtitle: _profile.verificationDate,
                 onTap: _openVerification,
               ),
               SizedBox(height: AppSizes.md.h),
+
               ProfileStatsCard(
                 projectsCount: _profile.projectsCount,
                 applicationsCount: _profile.applicationsCount,
                 avgMatchPercentage: _profile.avgMatchPercentage,
               ),
               SizedBox(height: AppSizes.md.h),
+
               ProfileSkillsCard(
                 skills: _profile.skills,
                 primarySkill: _profile.primarySkill,
               ),
               SizedBox(height: AppSizes.md.h),
+
               ProfileRecentActivityCard(
                 activities: _profile.recentActivities,
                 onSeeAllTap: () {},
