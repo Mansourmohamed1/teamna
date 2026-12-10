@@ -1,8 +1,16 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+import 'package:t2mna/core/di/service_locator.dart';
+import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
+import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_overview_cubit.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/mark_blocked_sheet.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_board.dart';
 import 'package:t2mna/features/project_workspace/presentation/screens/workspace_handoffs.dart';
 import 'package:t2mna/features/project_workspace/presentation/screens/workspace_overview.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_tabs.dart';
@@ -17,8 +25,16 @@ import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_ma
 import 'package:t2mna/features/project_workspace/presentation/screens/project_settings_screen.dart';
 
 class DeveloperWorkspaceScreen extends StatefulWidget {
-  const DeveloperWorkspaceScreen({super.key, required this.project});
+  const DeveloperWorkspaceScreen({
+    super.key,
+    required this.project,
+    this.overviewCubit,
+    this.currentUserId,
+  });
+
   final ProjectWorkspaceModel project;
+  final WorkspaceOverviewCubit? overviewCubit;
+  final String? currentUserId;
 
   @override
   State<DeveloperWorkspaceScreen> createState() =>
@@ -34,6 +50,34 @@ class _DeveloperWorkspaceScreenState extends State<DeveloperWorkspaceScreen> {
       WorkspaceManagementCubit(
         WorkspaceManagementUseCases(WorkspaceManagementRepositoryImpl()),
       )..watchWorkspace(widget.project.id);
+  int selectedBoardFilter = 2;
+  late final WorkspaceOverviewCubit _overviewCubit;
+  late final bool _ownsOverviewCubit;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsOverviewCubit = widget.overviewCubit == null;
+    _overviewCubit = widget.overviewCubit ?? sl<WorkspaceOverviewCubit>();
+    final userId =
+        widget.currentUserId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
+
+    if (widget.overviewCubit == null) {
+      _overviewCubit.start(
+        initialProject: widget.project,
+        currentUserId: userId,
+        isLeader: false,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsOverviewCubit) {
+      _overviewCubit.close();
+    }
+    super.dispose();
+  }
 
   @override
   void dispose() {
@@ -97,6 +141,51 @@ class _DeveloperWorkspaceScreenState extends State<DeveloperWorkspaceScreen> {
                     taskCubit: _taskCubit,
                     isLeader: false,
                   ),
+                ],
+              ),
+            ),
+    return BlocProvider.value(
+      value: _overviewCubit,
+      child: Scaffold(
+        backgroundColor: AppColors.backgroundColor,
+        appBar: MainAppBar(
+          title: 'Developer Workspace',
+          action: const Icon(Icons.settings),
+        ),
+        body: Column(
+          children: [
+            WorkspaceTabs(
+              selectedIndex: selectedTab,
+              labels: const ['Overview', 'Team', 'Board', 'Handoffs'],
+              onChanged: (index) => setState(() => selectedTab = index),
+            ),
+            Expanded(
+              child: IndexedStack(
+                index: selectedTab,
+                children: [
+                  WorkspaceOverview(
+                    project: widget.project,
+                    onOpenTeam: () => setState(() => selectedTab = 1),
+                    onOpenBoard: (filterIndex) => setState(() {
+                      selectedTab = 2;
+                      if (filterIndex != null) {
+                        selectedBoardFilter = filterIndex;
+                      }
+                    }),
+                  ),
+                  WorkspaceTeam(
+                    onMessage: _showMessage,
+                    showManagementActions: false,
+                  ),
+                  WorkspaceBoard(
+                    tasks: tasks,
+                    selectedFilter: selectedBoardFilter,
+                    onFilterChanged: (index) =>
+                        setState(() => selectedBoardFilter = index),
+                    onTaskChanged: () => setState(() {}),
+                    onBlockTask: _showBlockSheet,
+                  ),
+                  const WorkspaceHandoffs(),
                 ],
               ),
             ),
