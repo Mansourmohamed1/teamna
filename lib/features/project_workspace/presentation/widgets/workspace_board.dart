@@ -35,7 +35,12 @@ class WorkspaceBoard extends StatelessWidget {
     const headings = ['To Do', 'In Progress', 'Blocked', 'Done'];
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(AppDesign.padding, 13, AppDesign.padding, 22),
+      padding: EdgeInsets.fromLTRB(
+        AppDesign.padding,
+        13,
+        AppDesign.padding,
+        22,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -50,14 +55,19 @@ class WorkspaceBoard extends StatelessWidget {
                     label: Text(labels[index]),
                     selected: active,
                     onSelected: (_) => onFilterChanged(index),
-                    selectedColor: index == 2 ? AppColors.redColor : AppColors.primaryColor,
+                    selectedColor: index == 2
+                        ? AppColors.redColor
+                        : AppColors.primaryColor,
                     backgroundColor: Colors.white,
                     labelStyle: TextStyles.caption2.copyWith(
                       color: active ? Colors.white : AppColors.primaryColor,
                       fontWeight: FontWeight.w600,
                     ),
-                    side: BorderSide(color: active ? Colors.transparent :
-                      AppColors.primaryColor.withValues(alpha: .13)),
+                    side: BorderSide(
+                      color: active
+                          ? Colors.transparent
+                          : AppColors.primaryColor.withValues(alpha: .13),
+                    ),
                     showCheckmark: false,
                     shape: const StadiumBorder(),
                     visualDensity: VisualDensity.compact,
@@ -67,9 +77,13 @@ class WorkspaceBoard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Text(headings[selectedFilter], style: TextStyles.body.copyWith(
-            color: AppColors.primaryColor, fontWeight: FontWeight.w700,
-          )),
+          Text(
+            headings[selectedFilter],
+            style: TextStyles.body.copyWith(
+              color: AppColors.primaryColor,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 9),
           if (filtered.isEmpty)
             const WorkspaceEmptyState(
@@ -77,11 +91,13 @@ class WorkspaceBoard extends StatelessWidget {
               'Tasks will appear here when their status changes.',
             )
           else
-            ...filtered.map((task) => ProjectCard(
-              task: task,
-              onBlock: () => onBlockTask(task),
-              onChanged: onTaskChanged,
-            )),
+            ...filtered.map(
+              (task) => ProjectCard(
+                task: task,
+                onBlock: () => onBlockTask(task),
+                onChanged: onTaskChanged,
+              ),
+            ),
         ],
       ),
     );

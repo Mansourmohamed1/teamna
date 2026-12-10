@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function project(projectId) { return get(/databases/$(database)/documents/projects/$(projectId)); }
+    function member(projectId, uid) { return get(/databases/$(database)/documents/projects/$(projectId)/members/$(uid)); }
+    function isMember(projectId) { return signedIn() && exists(/databases/$(database)/documents/projects/$(projectId)/members/$(request.auth.uid)); }
+    function isPrimaryLeader(projectId) { return isMember(projectId) && project(projectId).data.createdByUserId == request.auth.uid; }
+    function isCoLeader(projectId) { return isMember(projectId) && member(projectId, request.auth.uid).data.leadershipRole == 'coLeader'; }
+    function hasPermission(projectId, permission) { return isPrimaryLeader(projectId) || (isCoLeader(projectId) && member(projectId, request.auth.uid).data.permissions[permission] == true); }
+    function taskManager(projectId) { return hasPermission(projectId, 'manageTasks'); }
+    function taskCreator(projectId) { return taskManager(projectId) || hasPermission(projectId, 'createTasks'); }
+
+    match /users/{uid} { allow read: if signedIn(); allow create, update: if signedIn() && request.auth.uid == uid; allow delete: if false; }
+    match /projects/{projectId} {
+      allow read: if signedIn() && (resource.data.status == 'published' || isMember(projectId));
+      allow create: if signedIn() && request.resource.data.createdByUserId == request.auth.uid;
+      // Leadership transfer is deliberately denied: it needs a trusted backend transaction.
+      allow update: if isPrimaryLeader(projectId) && request.resource.data.createdByUserId == resource.data.createdByUserId;
+      allow delete: if false;
+      match /members/{uid} {
+        allow read: if isMember(projectId);
+        // The creator's initial leader record can be written in the same batch
+        // as the project. All other membership changes need the primary leader.
+        allow create: if isPrimaryLeader(projectId) ||
+          (hasPermission(projectId, 'manageApplications') &&
+           request.resource.data.leadershipRole == 'member' &&
+           request.resource.data.role != 'leader') ||
+          (uid == request.auth.uid &&
+           request.resource.data.role == 'leader' &&
+           request.resource.data.leadershipRole == 'leader' &&
+           getAfter(/databases/$(database)/documents/projects/$(projectId)).data.createdByUserId == request.auth.uid);
+        allow update, delete: if isPrimaryLeader(projectId) && uid != project(projectId).data.createdByUserId;
+      }
+      match /requiredRoles/{roleId} { allow read: if signedIn() && (project(projectId).data.status == 'published' || isMember(projectId)); allow write: if hasPermission(projectId, 'editProject'); }
+      match /tasks/{taskId} {
+        allow read: if isMember(projectId);
+        allow create: if taskCreator(projectId) &&
+          request.resource.data.projectId == projectId &&
+          request.resource.data.reporterId == request.auth.uid &&
+          (request.resource.data.assigneeId == null ||
+           request.resource.data.assigneeId == request.auth.uid ||
+           hasPermission(projectId, 'assignTasks'));
+        allow update: if taskManager(projectId) ||
+          (isMember(projectId) && resource.data.assigneeId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Adding a comment also refreshes the task timestamp in the same batch.
+          (isMember(projectId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt']));
+        allow delete: if false;
+        match /comments/{commentId} { allow read: if isMember(projectId); allow create: if isMember(projectId) && request.resource.data.authorId == request.auth.uid; allow update: if isMember(projectId) && resource.data.authorId == request.auth.uid; allow delete: if false; }
+        match /activity/{activityId} { allow read: if isMember(projectId); allow create: if isMember(projectId) && request.resource.data.actorId == request.auth.uid; allow update, delete: if false; }
+      }
+      match /handoffs/{handoffId} {
+        allow read: if isMember(projectId);
+        allow create: if isMember(projectId) &&
+          request.resource.data.initiatorId == request.auth.uid &&
+          request.resource.data.status == 'pending' &&
+          (request.resource.data.type != 'leaveProject' || request.resource.data.receiverId == project(projectId).data.createdByUserId);
+        allow update: if isMember(projectId) &&
+          ((resource.data.initiatorId == request.auth.uid && request.resource.data.status == 'cancelled') ||
+           (resource.data.receiverId == request.auth.uid && request.resource.data.status in ['accepted', 'rejected']) ||
+           (isPrimaryLeader(projectId) && request.resource.data.status == 'completed'));
+        allow delete: if false;
+      }
+    }
+    match /applications/{applicationId} {
+      allow create: if signedIn() && request.resource.data.applicantId == request.auth.uid && request.resource.data.status == 'pending';
+      allow read: if signedIn() && (resource.data.applicantId == request.auth.uid || hasPermission(resource.data.projectId, 'manageApplications'));
+      allow update: if hasPermission(resource.data.projectId, 'manageApplications') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt']);
+      allow delete: if false;
+    }
+  }
+}

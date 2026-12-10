@@ -113,6 +113,8 @@ class LeaderWorkspaceRemoteDataSourceImpl
         transaction.set(memberRef, {
           'userId': applicantId,
           'role': roleTitle,
+          'leadershipRole': 'member',
+          'permissions': <String, bool>{},
           'joinedAt': FieldValue.serverTimestamp(),
         });
       }

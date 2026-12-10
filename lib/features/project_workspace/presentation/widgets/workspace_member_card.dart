@@ -27,46 +27,74 @@ class ProjectMemberCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 9),
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-    child: Row(children: [
-      CircleAvatar(
-        radius: 22,
-        backgroundColor: avatarColor,
-        child: Text(initials, style: TextStyles.caption.copyWith(
-          color: AppColors.primaryColor, fontWeight: FontWeight.w700,
-        )),
-      ),
-      const SizedBox(width: 10),
-      Expanded(child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(name, style: TextStyles.caption.copyWith(
-            color: AppColors.primaryColor, fontWeight: FontWeight.w700,
-          )),
-          const SizedBox(height: 3),
-          Text(role, style: TextStyles.caption2.copyWith(
-            color: AppColors.blurcl,
-          )),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Row(
+      children: [
+        CircleAvatar(
+          radius: 22,
+          backgroundColor: avatarColor,
+          child: Text(
+            initials,
+            style: TextStyles.caption.copyWith(
+              color: AppColors.primaryColor,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: TextStyles.caption.copyWith(
+                  color: AppColors.primaryColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                role,
+                style: TextStyles.caption2.copyWith(color: AppColors.blurcl),
+              ),
+            ],
+          ),
+        ),
+        if (badge.isNotEmpty) ...[
+          const WorkspacePill(
+            'Leader',
+            Color(0xFFFFEFC9),
+            AppColors.orangeColor,
+          ),
+          const SizedBox(width: 5),
         ],
-      )),
-      if (badge.isNotEmpty) ...[
-        const WorkspacePill('Leader', Color(0xFFFFEFC9), AppColors.orangeColor),
-        const SizedBox(width: 5),
+        WorkspacePill(
+          status,
+          verified ? AppColors.lightGreenColor : const Color(0xFFFFEFC9),
+          verified ? AppColors.greenColor : AppColors.orangeColor,
+        ),
+        if (showActions)
+          PopupMenuButton<String>(
+            icon: const Icon(
+              Icons.more_horiz,
+              color: AppColors.blurcl,
+              size: 19,
+            ),
+            onSelected: onAction,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'View profile', child: Text('View profile')),
+              PopupMenuItem(value: 'Send message', child: Text('Send message')),
+              PopupMenuItem(
+                value: 'Remove member',
+                child: Text('Remove member'),
+              ),
+            ],
+          ),
       ],
-      WorkspacePill(
-        status,
-        verified ? AppColors.lightGreenColor : const Color(0xFFFFEFC9),
-        verified ? AppColors.greenColor : AppColors.orangeColor,
-      ),
-      if (showActions) PopupMenuButton<String>(
-        icon: const Icon(Icons.more_horiz, color: AppColors.blurcl, size: 19),
-        onSelected: onAction,
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'View profile', child: Text('View profile')),
-          PopupMenuItem(value: 'Send message', child: Text('Send message')),
-          PopupMenuItem(value: 'Remove member', child: Text('Remove member')),
-        ],
-      ),
-    ]),
+    ),
   );
 }

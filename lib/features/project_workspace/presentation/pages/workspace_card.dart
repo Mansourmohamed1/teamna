@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
@@ -25,7 +24,10 @@ class WorkspaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final currentMember = project.members[currentUserId];
 
-    final isLeader = currentMember?.role == 'leader';
+    final isLeader =
+        currentMember?.role == 'leader' ||
+        currentMember?.leadershipRole == 'leader';
+    final isCoLeader = currentMember?.leadershipRole == 'coLeader';
 
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 390;
@@ -39,10 +41,10 @@ class WorkspaceCard extends StatelessWidget {
 
     final progress = totalSeats > 0
         ? (project.requiredRoles.values.fold<int>(
-              0,
-              (sum, role) => sum + role.filledSeats,
-            ) /
-            totalSeats)
+                0,
+                (sum, role) => sum + role.filledSeats,
+              ) /
+              totalSeats)
         : 0.0;
 
     return Container(
@@ -50,9 +52,7 @@ class WorkspaceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: const Color(0xFFF1ECF6),
-        ),
+        border: Border.all(color: const Color(0xFFF1ECF6)),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF38205F).withValues(alpha: 0.04),
@@ -98,7 +98,11 @@ class WorkspaceCard extends StatelessWidget {
               ),
               const SizedBox(width: 5),
               _RoleBadge(
-                role: isLeader ? 'Leader' : 'Member',
+                role: isLeader
+                    ? 'Leader'
+                    : isCoLeader
+                    ? 'Co-leader'
+                    : 'Member',
               ),
             ],
           ),
@@ -160,9 +164,7 @@ class WorkspaceCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _StatusBadge(
-                status: project.status,
-              ),
+              _StatusBadge(status: project.status),
               ElevatedButton(
                 onPressed: onTap,
                 style: ElevatedButton.styleFrom(
@@ -186,10 +188,7 @@ class WorkspaceCard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(width: 7),
-                    Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 16,
-                    ),
+                    Icon(Icons.arrow_forward_rounded, size: 16),
                   ],
                 ),
               ),
@@ -210,21 +209,16 @@ class _RoleBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLeader = role == 'Leader';
+    final isLeader = role == 'Leader' || role == 'Co-leader';
 
-    final color = isLeader
-        ? const Color(0xFF168653)
-        : const Color(0xFF2457B9);
+    final color = isLeader ? const Color(0xFF168653) : const Color(0xFF2457B9);
 
     final background = isLeader
         ? const Color(0xFFE1F5E9)
         : const Color(0xFFE5EEFF);
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 8,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(30),
@@ -233,9 +227,7 @@ class _RoleBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isLeader
-                ? Icons.workspace_premium
-                : Icons.code_rounded,
+            isLeader ? Icons.workspace_premium : Icons.code_rounded,
             color: color,
             size: 15,
           ),
@@ -300,10 +292,7 @@ class _StatusBadge extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 9,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(30),
@@ -314,10 +303,7 @@ class _StatusBadge extends StatelessWidget {
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 7),
           Text(
@@ -340,10 +326,7 @@ class _ProjectInfo extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const _ProjectInfo({
-    required this.icon,
-    required this.text,
-  });
+  const _ProjectInfo({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -351,11 +334,7 @@ class _ProjectInfo extends StatelessWidget {
       spacing: 5,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          icon,
-          size: 13,
-          color: const Color(0xFF7052AD),
-        ),
+        Icon(icon, size: 13, color: const Color(0xFF7052AD)),
         Text(
           text,
           style: TextStyles.caption2.copyWith(

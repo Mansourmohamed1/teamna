@@ -12,10 +12,6 @@ import 'package:t2mna/features/Explore/presentation/pages/project_screen.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_problem_view.dart';
 import 'package:t2mna/features/home/presentation/views/home_screen.dart';
-import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/leader_applicants_view.dart';
-import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/leave_project_handoff_view.dart';
-import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/scope_update_bottom_sheet.dart';
-import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/transfer_leadership_view.dart';
 import 'package:t2mna/features/profile/presentation/views/profile_view.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
 
@@ -116,7 +112,7 @@ class _MainScreenState extends State<MainScreen> {
                       MaterialPageRoute(
                         builder: (_) => BlocProvider(
                           create: (_) =>
-                          getIt<CreateTeamCubit>()..loadInitialOptions(),
+                              getIt<CreateTeamCubit>()..loadInitialOptions(),
                           child: const BuildTeamProblemView(),
                         ),
                       ),
@@ -125,58 +121,14 @@ class _MainScreenState extends State<MainScreen> {
                 ),
                 SizedBox(height: AppSizes.sm.h),
                 _buildCreateOption(
-                  icon: Icons.workspace_premium_outlined,
-                  iconColor: AppColors.orangeColor,
-                  iconBgColor: AppColors.yellowColor,
-                  title: 'Transfer leadership',
-                  subtitle: 'Nominate another member to lead',
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const TransferLeadershipView(),
-                      ),
-                    );
-                  },
-                ),
-                SizedBox(height: AppSizes.sm.h),
-                _buildCreateOption(
-                  icon: Icons.sync_rounded,
+                  icon: Icons.layers_outlined,
                   iconColor: AppColors.primaryColor,
                   iconBgColor: AppColors.purple500.withValues(alpha: 0.14),
-                  title: 'Scope update',
-                  subtitle: 'Review & confirm updated project plan',
+                  title: 'Open a workspace',
+                  subtitle: 'Manage project handoffs and settings',
                   onTap: () {
                     Navigator.pop(sheetContext);
-                    ScopeUpdateBottomSheet.show(
-                      context,
-                      onAgree: () {
-                        _showMessage('You agreed to the updated scope!');
-                      },
-                      onTalkToTeam: () {
-                        setState(() {
-                          _selectedIndex = 2;
-                        });
-                      },
-                    );
-                  },
-                ),
-                SizedBox(height: AppSizes.sm.h),
-                _buildCreateOption(
-                  icon: Icons.exit_to_app_rounded,
-                  iconColor: AppColors.redColor,
-                  iconBgColor: AppColors.lighRedColor,
-                  title: 'Leave project (Handoff)',
-                  subtitle: 'Submit your branch & leave team',
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const LeaveProjectHandoffView(),
-                      ),
-                    );
+                    setState(() => _selectedIndex = 2);
                   },
                 ),
                 SizedBox(height: AppSizes.md.h),

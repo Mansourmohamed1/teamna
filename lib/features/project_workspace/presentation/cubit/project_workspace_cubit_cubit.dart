@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:bloc/bloc.dart';
@@ -8,10 +7,9 @@ import 'package:t2mna/features/project_workspace/domain/usecase/project_workspac
 
 part 'project_workspace_cubit_state.dart';
 
-class ProjectWorkspaceCubitCubit
-    extends Cubit<ProjectWorkspaceCubitState> {
+class ProjectWorkspaceCubitCubit extends Cubit<ProjectWorkspaceCubitState> {
   ProjectWorkspaceCubitCubit(this._projectWorkspaceUsecase)
-      : super(ProjectWorkspaceCubitInitial());
+    : super(ProjectWorkspaceCubitInitial());
 
   final ProjectWorkspaceUsecase _projectWorkspaceUsecase;
 
@@ -22,17 +20,19 @@ class ProjectWorkspaceCubitCubit
 
     _projectsSubscription?.cancel();
 
-    _projectsSubscription = _projectWorkspaceUsecase.call(userId).listen(
-      (projects) {
-        if (isClosed) return;
-        emit(ProjectWorkspaceCubitSuccess(projects));
-      },
-      onError: (error, stackTrace) {
-        if (isClosed) return;
+    _projectsSubscription = _projectWorkspaceUsecase
+        .call(userId)
+        .listen(
+          (projects) {
+            if (isClosed) return;
+            emit(ProjectWorkspaceCubitSuccess(projects));
+          },
+          onError: (error, stackTrace) {
+            if (isClosed) return;
 
-        emit(ProjectWorkspaceCubitError(error.toString()));
-      },
-    );
+            emit(ProjectWorkspaceCubitError(error.toString()));
+          },
+        );
   }
 
   @override

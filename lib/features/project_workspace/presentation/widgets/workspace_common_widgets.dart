@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:t2mna/core/constants/app_assets.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
@@ -17,9 +16,13 @@ class WorkspacePill extends StatelessWidget {
       color: background,
       borderRadius: BorderRadius.circular(20),
     ),
-    child: Text(text, style: TextStyles.caption2.copyWith(
-      color: foreground, fontWeight: FontWeight.w600,
-    )),
+    child: Text(
+      text,
+      style: TextStyles.caption2.copyWith(
+        color: foreground,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
   );
 }
 
@@ -27,13 +30,65 @@ class WorkspaceTinyAvatar extends StatelessWidget {
   final String initials;
   final Color color;
   final double size;
+  final String? photoUrl;
 
-  const WorkspaceTinyAvatar(this.initials, this.color, {super.key, this.size = 23});
+  const WorkspaceTinyAvatar(
+    this.initials,
+    this.color, {
+    super.key,
+    this.size = 23,
+    this.photoUrl,
+  });
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(size),
-    child: Image.asset(AppAssets.girlImage, width: size, height: size, fit: BoxFit.cover),
+  Widget build(BuildContext context) => CircleAvatar(
+    radius: size / 2,
+    backgroundColor: color.withValues(alpha: .14),
+    backgroundImage: photoUrl?.isNotEmpty == true
+        ? NetworkImage(photoUrl!)
+        : null,
+    child: photoUrl?.isNotEmpty == true
+        ? null
+        : Text(
+            initials.isEmpty ? '?' : initials.substring(0, 1).toUpperCase(),
+            style: TextStyles.caption2.copyWith(
+              color: color,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+  );
+}
+
+class WorkspaceSurface extends StatelessWidget {
+  const WorkspaceSurface({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 18,
+    this.color,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: padding,
+    decoration: BoxDecoration(
+      color: color ?? Colors.white,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: AppColors.primaryColor.withValues(alpha: .08)),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.primaryColor.withValues(alpha: .035),
+          blurRadius: 16,
+          offset: const Offset(0, 5),
+        ),
+      ],
+    ),
+    child: child,
   );
 }
 
@@ -43,22 +98,34 @@ class WorkspaceSectionHeading extends StatelessWidget {
   final VoidCallback? onAction;
 
   const WorkspaceSectionHeading(
-    this.title, {super.key, this.action, this.onAction}
-  );
+    this.title, {
+    super.key,
+    this.action,
+    this.onAction,
+  });
 
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Text(title, style: TextStyles.body.copyWith(
-        color: AppColors.blackColor, fontSize: 18, fontWeight: FontWeight.w700,
-      )),
+      Text(
+        title,
+        style: TextStyles.body.copyWith(
+          color: AppColors.blackColor,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
       const Spacer(),
       if (action != null)
         TextButton(
           onPressed: onAction,
-          child: Text(action!, style: TextStyles.caption.copyWith(
-            color: AppColors.orangeColor, fontWeight: FontWeight.w600,
-          )),
+          child: Text(
+            action!,
+            style: TextStyles.caption.copyWith(
+              color: AppColors.orangeColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
     ],
   );
@@ -67,24 +134,41 @@ class WorkspaceSectionHeading extends StatelessWidget {
 class WorkspaceEmptyState extends StatelessWidget {
   final String title;
   final String subtitle;
+  final IconData icon;
 
-  const WorkspaceEmptyState(this.title, this.subtitle, {super.key});
+  const WorkspaceEmptyState(
+    this.title,
+    this.subtitle, {
+    super.key,
+    this.icon = Icons.inbox_outlined,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.primaryColor.withValues(alpha: .08)),
+    ),
     child: Column(
       children: [
-        const Icon(Icons.inbox_outlined, color: AppColors.blurcl, size: 30),
+        Icon(icon, color: AppColors.primaryColor, size: 32),
         const SizedBox(height: 8),
-        Text(title, style: TextStyles.caption.copyWith(
-          color: AppColors.primaryColor, fontWeight: FontWeight.w700,
-        )),
+        Text(
+          title,
+          style: TextStyles.caption.copyWith(
+            color: AppColors.primaryColor,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         const SizedBox(height: 4),
-        Text(subtitle, textAlign: TextAlign.center,
-          style: TextStyles.caption2.copyWith(color: AppColors.greyColor)),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: TextStyles.caption2.copyWith(color: AppColors.greyColor),
+        ),
       ],
     ),
   );

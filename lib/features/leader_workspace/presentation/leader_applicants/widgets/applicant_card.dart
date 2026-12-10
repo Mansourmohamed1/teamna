@@ -67,7 +67,7 @@ class ApplicantCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        userProfile?.fullName ?? '',
+                        userProfile?.fullName ?? 'Applicant',
                         style: TextStyles.caption.copyWith(
                           fontFamily: AppFonts.Poppins,
                           color: AppColors.blackColor,
@@ -113,25 +113,6 @@ class ApplicantCard extends StatelessWidget {
                         ],
                       ),
                     ],
-                  ),
-                ),
-                SizedBox(width: AppSizes.xs.w),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.w,
-                    vertical: 4.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.lightGreenColor,
-                    borderRadius: BorderRadius.circular(AppSizes.radiusRound),
-                  ),
-                  child: Text(
-                    '90%',
-                    style: TextStyles.caption2.copyWith(
-                      fontFamily: AppFonts.Poppins,
-                      color: AppColors.greenColor,
-                      fontWeight: FontWeight.w700,
-                    ),
                   ),
                 ),
               ],
@@ -191,39 +172,40 @@ class ApplicantCard extends StatelessWidget {
             ),
             SizedBox(height: 14.h),
 
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton(
-                    text: 'Reject',
-                    height: 42.h,
-                    backgroundColor: AppColors.lighRedColor,
-                    foregroundColor: AppColors.redColor,
-                    textStyle: TextStyles.caption.copyWith(
-                      fontFamily: AppFonts.Poppins,
-                      color: AppColors.redColor,
-                      fontWeight: FontWeight.w600,
+            if (applicant.status == 'pending')
+              Row(
+                children: [
+                  Expanded(
+                    child: AppButton(
+                      text: 'Reject',
+                      height: 42.h,
+                      backgroundColor: AppColors.lighRedColor,
+                      foregroundColor: AppColors.redColor,
+                      textStyle: TextStyles.caption.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: AppColors.redColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      onPressed: onReject,
                     ),
-                    onPressed: onReject,
                   ),
-                ),
-                SizedBox(width: AppSizes.md.w),
-                Expanded(
-                  child: AppButton(
-                    text: 'Accept',
-                    height: 42.h,
-                    backgroundColor: AppColors.primaryColor,
-                    foregroundColor: AppColors.whiteColor,
-                    textStyle: TextStyles.caption.copyWith(
-                      fontFamily: AppFonts.Poppins,
-                      color: AppColors.whiteColor,
-                      fontWeight: FontWeight.w600,
+                  SizedBox(width: AppSizes.md.w),
+                  Expanded(
+                    child: AppButton(
+                      text: 'Accept',
+                      height: 42.h,
+                      backgroundColor: AppColors.primaryColor,
+                      foregroundColor: AppColors.whiteColor,
+                      textStyle: TextStyles.caption.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: AppColors.whiteColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      onPressed: onAccept,
                     ),
-                    onPressed: onAccept,
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
           ],
         ),
       ),

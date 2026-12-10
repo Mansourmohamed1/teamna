@@ -13,6 +13,14 @@ import 'package:t2mna/features/project_workspace/presentation/screens/workspace_
 import 'package:t2mna/features/project_workspace/presentation/screens/workspace_overview.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_tabs.dart';
 import 'package:t2mna/features/project_workspace/presentation/screens/workspace_team.dart';
+import 'package:t2mna/features/project_workspace/data/repo/workspace_management_repository_impl.dart';
+import 'package:t2mna/features/project_workspace/domain/usecase/workspace_management_usecases.dart';
+import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_management_cubit.dart';
+import 'package:t2mna/features/project_workspace/presentation/screens/project_settings_screen.dart';
+import 'package:t2mna/features/task_management/data/repositories/task_repository_impl.dart';
+import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dart';
+import 'package:t2mna/features/task_management/presentation/cubit/task_cubit.dart';
+import 'package:t2mna/features/task_management/presentation/screens/task_board_screen.dart';
 
 class LeaderWorkspaceScreen extends StatefulWidget {
   const LeaderWorkspaceScreen({
@@ -32,6 +40,16 @@ class LeaderWorkspaceScreen extends StatefulWidget {
 
 class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
   int selectedTab = 0;
+  late final TaskCubit _taskCubit = TaskCubit(
+    TaskUseCases(TaskRepositoryImpl()),
+  );
+  late final WorkspaceManagementCubit _workspaceCubit =
+      WorkspaceManagementCubit(
+        WorkspaceManagementUseCases(WorkspaceManagementRepositoryImpl()),
+      )..watchWorkspace(
+        widget.project.id,
+        watchApplications: _canManageApplications,
+      );
   int selectedBoardFilter = 2;
   late final WorkspaceOverviewCubit _overviewCubit;
   late final bool _ownsOverviewCubit;
@@ -63,83 +81,44 @@ class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
     super.dispose();
   }
 
-  final List<CarpoolTask> tasks = [
-    CarpoolTask(
-      'Rider live map screen',
-      'Flutter',
-      'Nour',
-      'Wed',
-      TaskStatus.blocked,
-      'Awaiting Auth API',
-      'Cannot load the rider profile until login tokens exist.',
-    ),
-    CarpoolTask(
-      'Driver verification form',
-      'Flutter',
-      'Hana',
-      'Fri',
-      TaskStatus.progress,
-      '60% complete',
-      '',
-    ),
-    CarpoolTask(
-      'Firestore rules for rides',
-      'Back-End',
-      'Sara',
-      'Sat',
-      TaskStatus.progress,
-      '20% complete',
-      '',
-    ),
-    CarpoolTask(
-      'Design rider booking screen',
-      'Design',
-      'Hana',
-      'Thu',
-      TaskStatus.todo,
-      'Not started',
-      '',
-    ),
-    CarpoolTask(
-      'Smoke test checklist',
-      'QA',
-      'Omar',
-      'Sun',
-      TaskStatus.done,
-      'Completed',
-      '',
-    ),
-  ];
-
-  void _showMessage(String value) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(value), behavior: SnackBarBehavior.floating),
-    );
+  String get _userId => FirebaseAuth.instance.currentUser?.uid ?? '';
+  bool get _isPrimaryLeader => widget.project.createdByUserId == _userId;
+  bool get _canManageApplications {
+    final member = widget.project.members[_userId];
+    return _isPrimaryLeader ||
+        (member?.leadershipRole == 'coLeader' &&
+            (member?.permissions['manageApplications'] ?? false));
   }
 
-  void _showBlockSheet(CarpoolTask task) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.backgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => MarkBlockedSheet(
-        task: task,
-        onSave: (reason, note) {
-          setState(() {
-            task.status = TaskStatus.blocked;
-            task.reason = reason;
-            task.note = note;
-          });
-        },
-      ),
-    );
+  bool get _canEditProject {
+    final member = widget.project.members[_userId];
+    return _isPrimaryLeader ||
+        (member?.leadershipRole == 'coLeader' &&
+            (member?.permissions['editProject'] ?? false));
+  }
+
+  @override
+  void dispose() {
+    _taskCubit.close();
+    _workspaceCubit.close();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.backgroundColor,
+      appBar: MainAppBar(
+        title: 'Leader Workspace',
+        action: IconButton(
+          onPressed: _openSettings,
+          icon: const Icon(Icons.settings_outlined),
+        ),
+      ),
+
+      body: BlocProvider.value(
+        value: _workspaceCubit,
+        child: Column(
     return BlocProvider.value(
       value: _overviewCubit,
       child: Scaffold(
@@ -154,6 +133,43 @@ class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
             WorkspaceTabs(
               selectedIndex: selectedTab,
               onChanged: (index) => setState(() => selectedTab = index),
+            ),
+            Expanded(
+              child: IndexedStack(
+                index: selectedTab,
+                children: [
+                  WorkspaceOverview(
+                    project: widget.project,
+                    taskCubit: _taskCubit,
+                    isLeader: true,
+                    canManageApplications: _canManageApplications,
+                    onOpenTab: (tab) => setState(() => selectedTab = tab),
+                    onOpenSettings: _openSettings,
+                  ),
+                  LeaderApplicantsView(
+                    project: widget.project,
+                    canManageApplications: _canManageApplications,
+                  ),
+                  WorkspaceTeam(project: widget.project),
+                  BlocBuilder<
+                    WorkspaceManagementCubit,
+                    WorkspaceManagementState
+                  >(
+                    builder: (context, state) => TaskBoardScreen(
+                      project: widget.project,
+                      cubit: _taskCubit,
+                      embedded: true,
+                      members: state.members,
+                    ),
+                  ),
+                  WorkspaceHandoffs(
+                    project: widget.project,
+                    taskCubit: _taskCubit,
+                    isLeader: true,
+                  ),
+                ],
+              ),
+            ),
             ),
             Expanded(
               child: IndexedStack(
@@ -189,4 +205,17 @@ class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
       ),
     );
   }
+
+  void _openSettings() => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => BlocProvider.value(
+        value: _workspaceCubit,
+        child: ProjectSettingsScreen(
+          project: widget.project,
+          isLeader: _canEditProject,
+          onOpenHandoffs: () => setState(() => selectedTab = 4),
+        ),
+      ),
+    ),
+  );
 }

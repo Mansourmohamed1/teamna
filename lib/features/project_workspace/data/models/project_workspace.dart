@@ -1,7 +1,4 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
-
-
 
 class ProjectWorkspaceModel {
   final String id;
@@ -54,9 +51,7 @@ class ProjectWorkspaceModel {
 
       createdAt: _parseDate(map['createdAt']),
 
-      techStack: List<String>.from(
-        map['techStack'] ?? [],
-      ),
+      techStack: List<String>.from(map['techStack'] ?? []),
 
       totalOpenSeats: map['totalOpenSeats'] ?? 0,
 
@@ -67,18 +62,14 @@ class ProjectWorkspaceModel {
       members: membersMap.map(
         (key, value) => MapEntry(
           key.toString(),
-          ProjectMemberModel.fromMap(
-            Map<String, dynamic>.from(value),
-          ),
+          ProjectMemberModel.fromMap(Map<String, dynamic>.from(value)),
         ),
       ),
 
       requiredRoles: rolesMap.map(
         (key, value) => MapEntry(
           key.toString(),
-          ProjectRequiredRoleModel.fromMap(
-            Map<String, dynamic>.from(value),
-          ),
+          ProjectRequiredRoleModel.fromMap(Map<String, dynamic>.from(value)),
         ),
       ),
     );
@@ -100,22 +91,17 @@ class ProjectWorkspaceModel {
       'domainId': domainId,
       'status': status,
       'createdByUserId': createdByUserId,
-      'createdAt': createdAt == null
-          ? null
-          : Timestamp.fromDate(createdAt!),
+      'createdAt': createdAt == null ? null : Timestamp.fromDate(createdAt!),
       'techStack': techStack,
       'totalOpenSeats': totalOpenSeats,
       'commitment': commitment.toMap(),
-      'members': members.map(
-        (key, value) => MapEntry(key, value.toMap()),
-      ),
+      'members': members.map((key, value) => MapEntry(key, value.toMap())),
       'requiredRoles': requiredRoles.map(
         (key, value) => MapEntry(key, value.toMap()),
       ),
     };
   }
 }
-
 
 class ProjectCommitmentModel {
   final String durationType;
@@ -132,9 +118,7 @@ class ProjectCommitmentModel {
     required this.weeklyHours,
   });
 
-  factory ProjectCommitmentModel.fromMap(
-    Map<String, dynamic> map,
-  ) {
+  factory ProjectCommitmentModel.fromMap(Map<String, dynamic> map) {
     return ProjectCommitmentModel(
       durationType: map['durationType'] ?? '',
       durationWeeks: map['durationWeeks'] ?? 0,
@@ -155,7 +139,6 @@ class ProjectCommitmentModel {
   }
 }
 
-
 class ProjectRequiredRoleModel {
   final String category;
   final int filledSeats;
@@ -171,9 +154,7 @@ class ProjectRequiredRoleModel {
     required this.totalSeats,
   });
 
-  factory ProjectRequiredRoleModel.fromMap(
-    Map<String, dynamic> map,
-  ) {
+  factory ProjectRequiredRoleModel.fromMap(Map<String, dynamic> map) {
     return ProjectRequiredRoleModel(
       category: map['category'] ?? '',
       filledSeats: map['filledSeats'] ?? 0,
@@ -196,31 +177,40 @@ class ProjectRequiredRoleModel {
   }
 }
 
-
 class ProjectMemberModel {
   final String userId;
   final String role;
   final DateTime? joinedAt;
+  final String leadershipRole;
+  final Map<String, bool> permissions;
 
   const ProjectMemberModel({
     required this.userId,
     required this.role,
     this.joinedAt,
+    this.leadershipRole = 'member',
+    this.permissions = const {},
   });
 
-  factory ProjectMemberModel.fromMap(
-    Map<String, dynamic> map,
-  ) {
+  factory ProjectMemberModel.fromMap(Map<String, dynamic> map) {
     final date = map['joinedAt'];
 
     return ProjectMemberModel(
       userId: map['userId'] ?? '',
       role: map['role'] ?? '',
+      leadershipRole:
+          map['leadershipRole'] ??
+          ((map['role'] ?? '').toString().toLowerCase() == 'leader'
+              ? 'leader'
+              : 'member'),
+      permissions: Map<String, dynamic>.from(
+        map['permissions'] ?? const <String, dynamic>{},
+      ).map((key, value) => MapEntry(key, value == true)),
       joinedAt: date is Timestamp
           ? date.toDate()
           : date is DateTime
-              ? date
-              : null,
+          ? date
+          : null,
     );
   }
 
@@ -228,12 +218,13 @@ class ProjectMemberModel {
     return {
       'userId': userId,
       'role': role,
-      'joinedAt': joinedAt == null
-          ? null
-          : Timestamp.fromDate(joinedAt!),
+      'leadershipRole': leadershipRole,
+      'permissions': permissions,
+      'joinedAt': joinedAt == null ? null : Timestamp.fromDate(joinedAt!),
     };
   }
 }
+
 Future<ProjectWorkspaceModel?> getProject(String projectId) async {
   final doc = await FirebaseFirestore.instance
       .collection('projects')
@@ -242,21 +233,8 @@ Future<ProjectWorkspaceModel?> getProject(String projectId) async {
 
   if (!doc.exists || doc.data() == null) return null;
 
-  return ProjectWorkspaceModel.fromMap({
-    ...doc.data()!,
-    'id': doc.id,
-  });
+  return ProjectWorkspaceModel.fromMap({...doc.data()!, 'id': doc.id});
 }
-
-
-
-
-
-
-
-
-
-
 
 enum TaskStatus { todo, progress, blocked, done }
 

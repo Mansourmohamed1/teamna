@@ -100,6 +100,8 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     batch.set(memberRef, {
       'userId': user.uid,
       'role': 'leader',
+      'leadershipRole': 'leader',
+      'permissions': const <String, bool>{},
       'joinedAt': FieldValue.serverTimestamp(),
     });
 
