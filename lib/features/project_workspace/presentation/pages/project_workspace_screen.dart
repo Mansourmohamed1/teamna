@@ -106,8 +106,12 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
                             currentUserId: _userId!,
                             project: project,
                             onTap: () async {
+                              final membership = project.members[_userId!];
                               final isLeader =
-                                  project.members[_userId!]?.role == 'leader';
+                                  project.createdByUserId == _userId ||
+                                  membership?.role == 'leader' ||
+                                  membership?.leadershipRole == 'leader' ||
+                                  membership?.leadershipRole == 'coLeader';
 
                               await Navigator.pushNamed(
                                 context,
@@ -117,7 +121,13 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
                                 arguments: project,
                               );
                             },
-                            onMorePressed: () {},
+                            onMorePressed: () {
+                              Navigator.pushNamed(
+                                context,
+                                RouteNames.taskBoard,
+                                arguments: project,
+                              );
+                            },
                           );
                         },
                         separatorBuilder: (_, __) => const SizedBox(height: 15),

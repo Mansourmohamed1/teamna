@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -36,8 +35,7 @@ class ProjectWorkspaceRemoteDatasources {
             continue;
           }
 
-          final projectData =
-              data['project'] as Map<String, dynamic>?;
+          final projectData = data['project'] as Map<String, dynamic>?;
 
           if (projectData == null) continue;
 
@@ -78,8 +76,7 @@ class ProjectWorkspaceRemoteDatasources {
         for (final projectId in currentProjectIds) {
           if (isCancelled) return;
 
-          final projectRef =
-              _firestore.collection('projects').doc(projectId);
+          final projectRef = _firestore.collection('projects').doc(projectId);
 
           projectCache[projectId] = {
             'projectLoaded': false,
@@ -94,64 +91,55 @@ class ProjectWorkspaceRemoteDatasources {
 
           // Listen to project document changes.
           subscriptions.add(
-            projectRef.snapshots().listen(
-              (doc) {
-                if (isCancelled) return;
+            projectRef.snapshots().listen((doc) {
+              if (isCancelled) return;
 
-                if (!doc.exists || doc.data() == null) {
-                  projectCache.remove(projectId);
-                  emitProjects();
-                  return;
-                }
-
-                projectCache[projectId]!['project'] = doc.data();
-                projectCache[projectId]!['projectLoaded'] = true;
+              if (!doc.exists || doc.data() == null) {
+                projectCache.remove(projectId);
                 emitProjects();
-              },
-              onError: controller.addError,
-            ),
+                return;
+              }
+
+              projectCache[projectId]!['project'] = doc.data();
+              projectCache[projectId]!['projectLoaded'] = true;
+              emitProjects();
+            }, onError: controller.addError),
           );
 
           // Listen to members subcollection changes.
           subscriptions.add(
-            projectRef.collection('members').snapshots().listen(
-              (snapshot) {
-                if (isCancelled) return;
+            projectRef.collection('members').snapshots().listen((snapshot) {
+              if (isCancelled) return;
 
-                final members = {
-                  for (final memberDoc in snapshot.docs)
-                    memberDoc.id: {
-                      ...memberDoc.data(),
-                      'userId':
-                          memberDoc.data()['userId'] ?? memberDoc.id,
-                    },
-                };
+              final members = {
+                for (final memberDoc in snapshot.docs)
+                  memberDoc.id: {
+                    ...memberDoc.data(),
+                    'userId': memberDoc.data()['userId'] ?? memberDoc.id,
+                  },
+              };
 
-                projectCache[projectId]!['members'] = members;
-                projectCache[projectId]!['membersLoaded'] = true;
-                emitProjects();
-              },
-              onError: controller.addError,
-            ),
+              projectCache[projectId]!['members'] = members;
+              projectCache[projectId]!['membersLoaded'] = true;
+              emitProjects();
+            }, onError: controller.addError),
           );
 
           // Listen to requiredRoles subcollection changes.
           subscriptions.add(
-            projectRef.collection('requiredRoles').snapshots().listen(
-              (snapshot) {
-                if (isCancelled) return;
+            projectRef.collection('requiredRoles').snapshots().listen((
+              snapshot,
+            ) {
+              if (isCancelled) return;
 
-                final roles = {
-                  for (final roleDoc in snapshot.docs)
-                    roleDoc.id: roleDoc.data(),
-                };
+              final roles = {
+                for (final roleDoc in snapshot.docs) roleDoc.id: roleDoc.data(),
+              };
 
-                projectCache[projectId]!['requiredRoles'] = roles;
-                projectCache[projectId]!['rolesLoaded'] = true;
-                emitProjects();
-              },
-              onError: controller.addError,
-            ),
+              projectCache[projectId]!['requiredRoles'] = roles;
+              projectCache[projectId]!['rolesLoaded'] = true;
+              emitProjects();
+            }, onError: controller.addError),
           );
 
           projectSubscriptions[projectId] = subscriptions;
@@ -174,9 +162,7 @@ class ProjectWorkspaceRemoteDatasources {
           }
         }
 
-        projectIds.addAll(
-          createdProjectsSnapshot!.docs.map((doc) => doc.id),
-        );
+        projectIds.addAll(createdProjectsSnapshot!.docs.map((doc) => doc.id));
 
         await syncProjectListeners(projectIds);
       }
@@ -187,13 +173,10 @@ class ProjectWorkspaceRemoteDatasources {
             .collectionGroup('members')
             .where('userId', isEqualTo: userId)
             .snapshots()
-            .listen(
-          (snapshot) {
-            membershipsSnapshot = snapshot;
-            updateProjectIds();
-          },
-          onError: controller.addError,
-        ),
+            .listen((snapshot) {
+              membershipsSnapshot = snapshot;
+              updateProjectIds();
+            }, onError: controller.addError),
       );
 
       // Listen to projects created by this user.
@@ -202,13 +185,10 @@ class ProjectWorkspaceRemoteDatasources {
             .collection('projects')
             .where('createdByUserId', isEqualTo: userId)
             .snapshots()
-            .listen(
-          (snapshot) {
-            createdProjectsSnapshot = snapshot;
-            updateProjectIds();
-          },
-          onError: controller.addError,
-        ),
+            .listen((snapshot) {
+              createdProjectsSnapshot = snapshot;
+              updateProjectIds();
+            }, onError: controller.addError),
       );
 
       controller.onCancel = () async {

@@ -125,10 +125,7 @@ class OverviewCard extends StatelessWidget {
                   '${project.members.length.toString()} of ${project.totalOpenSeats.toString()}',
             ),
             const SizedBox(height: 9),
-            _InfoRow(
-              label: 'Open seats',
-              value: "${project.totalOpenSeats}",
-            ),
+            _InfoRow(label: 'Open seats', value: "${project.totalOpenSeats}"),
             const SizedBox(height: 9),
             _InfoRow(label: 'Pending applications', value: ""),
           ],

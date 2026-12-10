@@ -1,4 +1,3 @@
-
 abstract final class RouteNames {
   // Auth
   static const String splash = '/';
@@ -12,8 +11,5 @@ abstract final class RouteNames {
   static const String projectWorkspace = '/project-workspace';
   static const String leaderWorkspace = '/leader-workspace';
   static const String developerWorkspace = '/developer-workspace';
-
-
-
-
+  static const String taskBoard = '/task-board';
 }

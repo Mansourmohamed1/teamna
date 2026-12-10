@@ -14,6 +14,10 @@ import 'package:t2mna/features/profile_wizard/presentation/ui/profile_wizard_scr
 import 'package:t2mna/features/splash/presentation/splash_screen.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
+import 'package:t2mna/features/task_management/data/repositories/task_repository_impl.dart';
+import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dart';
+import 'package:t2mna/features/task_management/presentation/cubit/task_cubit.dart';
+import 'package:t2mna/features/task_management/presentation/screens/task_board_screen.dart';
 
 abstract final class AppRoutes {
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
@@ -83,6 +87,21 @@ abstract final class AppRoutes {
         return MaterialPageRoute(
           builder: (_) => DeveloperWorkspaceScreen(
             project: settings.arguments as ProjectWorkspaceModel,
+          ),
+          settings: settings,
+        );
+
+      case RouteNames.taskBoard:
+        final arguments = settings.arguments;
+        final taskBoardArguments = arguments is TaskBoardArguments
+            ? arguments
+            : TaskBoardArguments(project: arguments as ProjectWorkspaceModel);
+        return MaterialPageRoute(
+          builder: (_) => TaskBoardScreen(
+            project: taskBoardArguments.project,
+            cubit: TaskCubit(TaskUseCases(TaskRepositoryImpl())),
+            onlyAssignedToCurrentUser:
+                taskBoardArguments.onlyAssignedToCurrentUser,
           ),
           settings: settings,
         );

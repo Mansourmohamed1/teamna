@@ -16,14 +16,23 @@ import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/w
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/role_filter_tabs.dart';
+import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/applicant_details_screen.dart';
 
 class LeaderApplicantsView extends StatelessWidget {
-  const LeaderApplicantsView({super.key, required this.project});
+  const LeaderApplicantsView({
+    super.key,
+    required this.project,
+    required this.canManageApplications,
+  });
 
   final ProjectWorkspaceModel project;
+  final bool canManageApplications;
 
   @override
   Widget build(BuildContext context) {
+    if (!canManageApplications) {
+      return const _ApplicationsPermissionNotice();
+    }
     return BlocProvider(
       create: (_) =>
           getIt<LeaderWorkspaceApplicationCubit>()
@@ -32,6 +41,27 @@ class LeaderApplicantsView extends StatelessWidget {
       child: LeaderApplicantsContent(project: project),
     );
   }
+}
+
+class _ApplicationsPermissionNotice extends StatelessWidget {
+  const _ApplicationsPermissionNotice();
+  @override
+  Widget build(BuildContext context) => const Center(
+    child: Padding(
+      padding: EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.admin_panel_settings_outlined, size: 44),
+          SizedBox(height: 12),
+          Text(
+            'Application management is not enabled for your role.',
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class LeaderApplicantsContent extends StatefulWidget {
@@ -46,6 +76,7 @@ class LeaderApplicantsContent extends StatefulWidget {
 
 class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
   int _selectedTabIndex = 0;
+  String _status = 'pending';
 
   late final List<String> _categories = widget.project.requiredRoles.values
       .map((role) => role.title)
@@ -73,18 +104,23 @@ class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
     }).toList();
   }
 
-  // Filter pending applications by selected role.
+  // Filter actual stored applications by selected role and status.
   List<ProjectApplicationModel> _getFilteredApplications(
     List<ProjectApplicationModel> applications,
   ) {
-    if (_categories.isEmpty) return [];
+    if (_categories.isEmpty) {
+      return applications
+          .where((application) => application.status == _status)
+          .toList();
+    }
 
-    final selectedCategory = _categories[_selectedTabIndex];
+    final selectedCategory =
+        _categories[_selectedTabIndex.clamp(0, _categories.length - 1)];
     final selectedRoleTitle = _getRoleTitle(selectedCategory);
 
     return applications.where((application) {
       return application.roleTitle == selectedRoleTitle &&
-          application.status == 'pending';
+          application.status == _status;
     }).toList();
   }
 
@@ -272,6 +308,17 @@ class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
             onReject: () {
               _handleDecision(application, accepted: false);
             },
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ApplicantDetailsScreen(
+                  application: application,
+                  profile: null,
+                  onDecision: (accepted) =>
+                      _handleDecision(application, accepted: accepted),
+                ),
+              ),
+            ),
           );
         }
 
@@ -294,6 +341,19 @@ class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
                 onReject: () {
                   _handleDecision(application, accepted: false);
                 },
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ApplicantDetailsScreen(
+                      application: application,
+                      profile: state is UserProfileSuccess
+                          ? state.profile
+                          : null,
+                      onDecision: (accepted) =>
+                          _handleDecision(application, accepted: accepted),
+                    ),
+                  ),
+                ),
               );
             },
           ),
@@ -328,61 +388,77 @@ class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppSizes.screenHorizontalPadding.w,
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSizes.screenHorizontalPadding.w,
+      ),
+      child: Column(
+        children: [
+          SizedBox(height: AppSizes.lg.h),
+
+          BlocBuilder<
+            LeaderWorkspaceApplicationCubit,
+            LeaderWorkspaceApplicationState
+          >(
+            builder: (context, state) {
+              if (state is LeaderWorkspaceApplicationSuccess &&
+                  _categories.isNotEmpty) {
+                final labels = _getTabLabels(state.applications);
+
+                return RoleFilterTabs(
+                  tabs: labels,
+                  selectedIndex: _selectedTabIndex,
+                  onTabSelected: (index) {
+                    setState(() {
+                      _selectedTabIndex = index;
+                    });
+                  },
+                );
+              }
+
+              if (_categories.isNotEmpty) {
+                return RoleFilterTabs(
+                  tabs: _categories.map((category) => '$category · 0').toList(),
+                  selectedIndex: _selectedTabIndex,
+                  onTabSelected: (index) {
+                    setState(() {
+                      _selectedTabIndex = index;
+                    });
+                  },
+                );
+              }
+
+              return const SizedBox.shrink();
+            },
           ),
-          child: Column(
-            children: [
-              SizedBox(height: AppSizes.lg.h),
 
-              BlocBuilder<
-                LeaderWorkspaceApplicationCubit,
-                LeaderWorkspaceApplicationState
-              >(
-                builder: (context, state) {
-                  if (state is LeaderWorkspaceApplicationSuccess &&
-                      _categories.isNotEmpty) {
-                    final labels = _getTabLabels(state.applications);
+          SizedBox(height: AppSizes.lg.h),
 
-                    return RoleFilterTabs(
-                      tabs: labels,
-                      selectedIndex: _selectedTabIndex,
-                      onTabSelected: (index) {
-                        setState(() {
-                          _selectedTabIndex = index;
-                        });
-                      },
-                    );
-                  }
-
-                  if (_categories.isNotEmpty) {
-                    return RoleFilterTabs(
-                      tabs: _categories
-                          .map((category) => '$category · 0')
-                          .toList(),
-                      selectedIndex: _selectedTabIndex,
-                      onTabSelected: (index) {
-                        setState(() {
-                          _selectedTabIndex = index;
-                        });
-                      },
-                    );
-                  }
-
-                  return const SizedBox.shrink();
-                },
-              ),
-
-              SizedBox(height: AppSizes.lg.h),
-
-              Expanded(child: _buildBody()),
-            ],
+          SizedBox(
+            height: 40.h,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: ['pending', 'accepted', 'rejected']
+                  .map(
+                    (status) => Padding(
+                      padding: EdgeInsetsDirectional.only(end: AppSizes.sm.w),
+                      child: ChoiceChip(
+                        label: Text(
+                          status[0].toUpperCase() + status.substring(1),
+                        ),
+                        selected: _status == status,
+                        onSelected: (_) => setState(() => _status = status),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
           ),
-        ),
+
+          SizedBox(height: AppSizes.md.h),
+
+          Expanded(child: _buildBody()),
+        ],
       ),
     );
   }

@@ -60,15 +60,15 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   @override
   Stream<HomeSummaryEntity> watchHomeData() {
     return firestore.collection('projects').snapshots().asyncMap((
-        projectsSnapshot,
-        ) async {
+      projectsSnapshot,
+    ) async {
       final user = auth.currentUser;
       final uid = user?.uid ?? '';
       String userName = user?.displayName?.trim().isNotEmpty == true
           ? user!.displayName!.trim()
           : (user?.email?.split('@').first ?? 'Developer');
       String? userPhotoUrl =
-      (user?.photoURL != null && user!.photoURL!.trim().isNotEmpty)
+          (user?.photoURL != null && user!.photoURL!.trim().isNotEmpty)
           ? user.photoURL!.trim()
           : null;
       List<String> userStack = const [];
@@ -80,12 +80,12 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
           if (userDoc.exists && userDoc.data() != null) {
             final uData = userDoc.data()!;
             final fullName =
-            (uData['name'] ??
-                uData['fullName'] ??
-                uData['displayName'] ??
-                '')
-                .toString()
-                .trim();
+                (uData['name'] ??
+                        uData['fullName'] ??
+                        uData['displayName'] ??
+                        '')
+                    .toString()
+                    .trim();
             if (fullName.isNotEmpty) {
               userName = fullName;
             }
@@ -117,7 +117,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
             .toString();
         final isMine =
             (uid.isNotEmpty && ownerId == uid) ||
-                createdProjectsIds.contains(doc.id);
+            createdProjectsIds.contains(doc.id);
         return status == 'draft' && isMine;
       }).toList();
 
@@ -142,16 +142,16 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       final matchingProjects = normalizedStack.isEmpty
           ? allPublished
           : allPublished.where((p) {
-        return p.techStack.any(
-              (tech) => normalizedStack.contains(tech.toLowerCase()),
-        );
-      }).toList();
+              return p.techStack.any(
+                (tech) => normalizedStack.contains(tech.toLowerCase()),
+              );
+            }).toList();
 
       final recommendedProjects =
-      (matchingProjects.isNotEmpty ? matchingProjects : allPublished)
-          .cast<HomeProjectEntity>()
-          .take(5)
-          .toList();
+          (matchingProjects.isNotEmpty ? matchingProjects : allPublished)
+              .cast<HomeProjectEntity>()
+              .take(5)
+              .toList();
 
       int pendingInvitesCount = 0;
       if (uid.isNotEmpty) {
@@ -174,18 +174,15 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       int openTasksCount = 0;
       if (uid.isNotEmpty) {
         try {
-          final tasksSnap = await firestore.collection('tasks').get();
+          final tasksSnap = await firestore
+              .collectionGroup('tasks')
+              .where('assigneeId', isEqualTo: uid)
+              .get();
           openTasksCount = tasksSnap.docs.where((d) {
             final data = d.data();
             final status = (data['status'] ?? '').toString().toLowerCase();
-            final isOpen =
-                status == 'open' || status == 'todo' || status == 'pending';
-            final assigned =
-                data['assigneeId'] == uid ||
-                    data['assignedTo'] == uid ||
-                    data['createdBy'] == uid;
-            return isOpen &&
-                (assigned || createdProjectsIds.contains(data['projectId']));
+            final isOpen = status != 'done' && data['archivedAt'] == null;
+            return isOpen;
           }).length;
         } catch (e) {
           debugPrint('Home tasks read skipped: $e');
