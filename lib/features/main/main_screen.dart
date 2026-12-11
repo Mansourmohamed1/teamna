@@ -26,18 +26,21 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   late int _selectedIndex;
-
-  final List<Widget> _screens = const [
-    HomeScreen(),
-    ProjectScreen(),
-    ProjectWorkspaceScreen(),
-    ProfileView(),
-  ];
+  late final List<Widget> _screens;
 
   @override
   void initState() {
     super.initState();
     _selectedIndex = widget.initialIndex;
+    _screens = [
+      HomeScreen(
+        onActiveProjectsTap: () => setState(() => _selectedIndex = 2),
+        onExploreTap: () => setState(() => _selectedIndex = 1),
+      ),
+      const ProjectScreen(),
+      const ProjectWorkspaceScreen(),
+      const ProfileView(),
+    ];
   }
 
   void _showMessage(String message) {
@@ -218,16 +221,16 @@ class _MainScreenState extends State<MainScreen> {
             borderRadius: BorderRadius.circular(AppSizes.radiusRound),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primaryColor.withValues(alpha: 0.14),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+                color: AppColors.primaryColor.withValues(alpha: 0.16),
+                blurRadius: 26,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppSizes.radiusRound),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
               child: Container(
                 height: 68.h,
                 padding: EdgeInsets.symmetric(horizontal: 10.w),
@@ -236,14 +239,14 @@ class _MainScreenState extends State<MainScreen> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      AppColors.whiteColor.withValues(alpha: 0.45),
-                      AppColors.whiteColor.withValues(alpha: 0.22),
+                      AppColors.whiteColor.withValues(alpha: 0.82),
+                      AppColors.whiteColor.withValues(alpha: 0.66),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                   border: Border.all(
-                    color: AppColors.whiteColor.withValues(alpha: 0.85),
-                    width: 1.5,
+                    color: AppColors.whiteColor.withValues(alpha: 0.92),
+                    width: 1.4,
                   ),
                 ),
                 child: Row(

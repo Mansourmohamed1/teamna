@@ -8,6 +8,7 @@ abstract final class RouteNames {
   static const String profileWizard = '/profile-wizard';
   static const String mainApp = '/main-app';
   static const String home = '/home';
+  static const String applicationDetails = '/application-details';
   static const String projectWorkspace = '/project-workspace';
   static const String leaderWorkspace = '/leader-workspace';
   static const String developerWorkspace = '/developer-workspace';

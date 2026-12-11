@@ -42,7 +42,13 @@ class WorkspaceOverviewSkeleton extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    const Text('Published · Leader'),
+                    const Flexible(
+                      child: Text(
+                        'Published · Leader',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
                 SizedBox(height: 16.h),

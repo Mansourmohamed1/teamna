@@ -77,7 +77,3 @@ class DraftHeaderCard extends StatelessWidget {
     );
   }
 }
-
-
-
-

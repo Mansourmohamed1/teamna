@@ -4,6 +4,7 @@ import 'package:t2mna/features/home/domain/entities/home_project_entity.dart';
 class HomeProjectModel extends HomeProjectEntity {
   const HomeProjectModel({
     required super.id,
+    super.ownerId = '',
     required super.projectName,
     required super.problemStatement,
     required super.domainId,
@@ -16,6 +17,11 @@ class HomeProjectModel extends HomeProjectEntity {
     super.terms = 'Learning project',
     super.requireExitHandoff = true,
     required super.status,
+    super.imageUrl,
+    super.leaderName = 'Team Leader',
+    super.verified = false,
+    super.acceptingApplications = true,
+    super.hasExplicitSeatLimit = false,
   });
 
   static List<String> parseStringList(dynamic raw) {
@@ -64,7 +70,7 @@ class HomeProjectModel extends HomeProjectEntity {
                               map['seats'] ??
                               map['openSeats'] ??
                               map['neededCount'] ??
-                              0)
+                              ((map['filled'] == true) ? 0 : 1))
                           as num?)
                       ?.toInt() ??
                   0;
@@ -87,24 +93,51 @@ class HomeProjectModel extends HomeProjectEntity {
     }
     if (rawRoles is Map) {
       return rawRoles.entries
-          .map(
-            (e) => TeamRoleEntity(
+          .map((e) {
+            if (e.value is Map) {
+              final map = Map<String, dynamic>.from(e.value as Map);
+              final title = (map['title'] ?? map['roleName'] ?? e.key)
+                  .toString()
+                  .trim();
+              final total = (map['totalSeats'] as num?)?.toInt() ?? 0;
+              final filled = (map['filledSeats'] as num?)?.toInt() ?? 0;
+              final remaining = total > 0
+                  ? (total - filled).clamp(0, total)
+                  : ((map['count'] ?? map['openSeats'] ?? 1) as num?)
+                            ?.toInt() ??
+                        1;
+              return TeamRoleEntity(
+                title: title,
+                subtitle: (map['subtitle'] ?? '').toString(),
+                category: (map['category'] ?? '').toString(),
+                count: remaining,
+              );
+            }
+            return TeamRoleEntity(
               title: e.key.toString().trim(),
               subtitle: '',
               category: '',
               count: (e.value as num?)?.toInt() ?? 0,
-            ),
-          )
+            );
+          })
           .where((r) => r.title.isNotEmpty)
           .toList();
     }
     return const [];
   }
 
+  static String _formatTerm(String raw) {
+    final normalized = raw.trim().toLowerCase();
+    if (normalized == 'open_source') return 'Open source';
+    if (normalized == 'learning') return 'Learning project';
+    return raw.trim().isEmpty ? 'Learning project' : raw.trim();
+  }
+
   factory HomeProjectModel.fromFirestore(
     String docId,
     Map<String, dynamic> data, {
     List<TeamRoleEntity> extraRoles = const [],
+    String? resolvedLeaderName,
   }) {
     final rawCommitment = data['commitment'];
     final commitment = rawCommitment is Map
@@ -133,6 +166,8 @@ class HomeProjectModel extends HomeProjectEntity {
     );
 
     final rolesSeatsSum = finalRoles.fold<int>(0, (sum, r) => sum + r.count);
+    final hasExplicitSeatLimit =
+        data['totalOpenSeats'] is num || finalRoles.isNotEmpty;
     final openSeats =
         (data['totalOpenSeats'] as num?)?.toInt() ?? rolesSeatsSum;
 
@@ -159,8 +194,29 @@ class HomeProjectModel extends HomeProjectEntity {
       formattedDuration = 'Not specified';
     }
 
+    final rawImage =
+        data['coverImage'] ??
+        data['projectImage'] ??
+        data['imageUrl'] ??
+        data['logoUrl'];
+    final imageStr = rawImage?.toString().trim();
+
+    final rawAccepting =
+        data['acceptingApplications'] ??
+        data['isAcceptingApplications'] ??
+        rules['acceptingApplications'];
+    final acceptingApplications = rawAccepting is bool ? rawAccepting : true;
+
+    final leader =
+        (resolvedLeaderName != null && resolvedLeaderName.trim().isNotEmpty)
+        ? resolvedLeaderName.trim()
+        : (data['leaderName'] ?? 'Team Leader').toString().trim();
+
     return HomeProjectModel(
       id: docId,
+      ownerId: (data['createdByUserId'] ?? data['ownerId'] ?? '')
+          .toString()
+          .trim(),
       projectName: (data['projectName'] ?? 'Untitled Project').toString(),
       problemStatement: (data['problemStatement'] ?? '').toString(),
       domainId: (data['domainId'] ?? '').toString(),
@@ -170,11 +226,25 @@ class HomeProjectModel extends HomeProjectEntity {
       activeMembers: (data['activeMembers'] as num?)?.toInt() ?? 1,
       hoursPerWeek: formattedHours,
       duration: formattedDuration,
-      terms: (rules['terms'] ?? data['terms'] ?? 'Learning project').toString(),
+      terms: _formatTerm(
+        (commitment['term'] ??
+                rules['terms'] ??
+                data['terms'] ??
+                'Learning project')
+            .toString(),
+      ),
       requireExitHandoff:
-          (rules['requireExitHandoff'] ?? data['requireExitHandoff'] ?? true) ==
+          (commitment['requireExitHandoff'] ??
+              rules['requireExitHandoff'] ??
+              data['requireExitHandoff'] ??
+              true) ==
           true,
       status: (data['status'] ?? 'published').toString(),
+      imageUrl: (imageStr != null && imageStr.isNotEmpty) ? imageStr : null,
+      leaderName: leader.isEmpty ? 'Team Leader' : leader,
+      verified: (data['verified'] as bool?) ?? false,
+      acceptingApplications: acceptingApplications,
+      hasExplicitSeatLimit: hasExplicitSeatLimit,
     );
   }
 }

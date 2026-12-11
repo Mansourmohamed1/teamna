@@ -6,6 +6,8 @@ import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:t2mna/features/auth/presentation/ui/login_screen.dart';
 import 'package:t2mna/features/auth/presentation/ui/register_screen.dart';
 import 'package:t2mna/features/developer_workspace/presentation/screens/developer_workspace_screen.dart';
+import 'package:t2mna/features/home/presentation/cubit/application_detail_cubit.dart';
+import 'package:t2mna/features/home/presentation/views/application_details_screen.dart';
 import 'package:t2mna/features/leader_workspace/presentation/screens/leader_workspace_screen.dart';
 import 'package:t2mna/features/main/main_screen.dart';
 import 'package:t2mna/features/onboarding/presentation/ui/onboarding_screen.dart';
@@ -68,6 +70,29 @@ abstract final class AppRoutes {
       case RouteNames.mainApp:
         return MaterialPageRoute(
           builder: (_) => const MainScreen(),
+          settings: settings,
+        );
+      case RouteNames.applicationDetails:
+        final args = settings.arguments;
+        final String applicationId;
+        final initialApp = args is ApplicationDetailsArguments
+            ? args.initialApplication
+            : null;
+        if (args is ApplicationDetailsArguments) {
+          applicationId = args.applicationId;
+        } else if (args is String) {
+          applicationId = args;
+        } else {
+          applicationId = '';
+        }
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider(
+            create: (_) => getIt<ApplicationDetailCubit>(),
+            child: ApplicationDetailsScreen(
+              applicationId: applicationId,
+              initialApplication: initialApp,
+            ),
+          ),
           settings: settings,
         );
       case RouteNames.projectWorkspace:

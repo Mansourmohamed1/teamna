@@ -106,17 +106,38 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
   }
 
   @override
-Future<void> submitApplication(ApplicationModel application) async {
-  final currentUser = FirebaseAuth.instance.currentUser;
+  Future<void> submitApplication(ApplicationModel application) async {
+    final currentUser = FirebaseAuth.instance.currentUser;
 
-  if (currentUser == null) {
-    throw Exception('You must be logged in to submit an application.');
+    if (currentUser == null) {
+      throw Exception('You must be logged in to submit an application.');
+    }
+
+    final uid = currentUser.uid;
+    final memberSnap = await firestore
+        .collection('projects')
+        .doc(application.projectId)
+        .collection('members')
+        .doc(uid)
+        .get();
+    if (memberSnap.exists) {
+      throw Exception('You are already a member of this project.');
+    }
+
+    final existingPending = await firestore
+        .collection('applications')
+        .where('projectId', isEqualTo: application.projectId)
+        .where('applicantId', isEqualTo: uid)
+        .where('status', isEqualTo: 'pending')
+        .get();
+    if (existingPending.docs.isNotEmpty) {
+      throw Exception(
+        'You already have a pending application for this project.',
+      );
+    }
+
+    await firestore
+        .collection('applications')
+        .add(application.toFirestore(uid));
   }
-
-  final uid = currentUser.uid;
-
-  await firestore
-      .collection('applications')
-      .add(application.toFirestore(uid));
-}
 }

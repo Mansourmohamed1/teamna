@@ -96,8 +96,9 @@ class WorkspaceOverviewRemoteDataSourceImpl
   @override
   Stream<List<WorkspaceTaskModel>> watchProjectTasks(String projectId) {
     return _firestore
+        .collection('projects')
+        .doc(projectId)
         .collection('tasks')
-        .where('projectId', isEqualTo: projectId)
         .snapshots()
         .map(
           (snapshot) => snapshot.docs

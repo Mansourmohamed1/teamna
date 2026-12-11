@@ -20,8 +20,11 @@ class WorkspaceManagementRepositoryImpl
   Stream<List<WorkspaceHandoff>> watchHandoffs(String projectId) =>
       _remote.watchHandoffs(projectId);
   @override
-  Future<void> updateProject(String id, Map<String, dynamic> changes) =>
-      _remote.updateProject(id, changes);
+  Future<void> updateProject(
+    String id,
+    Map<String, dynamic> changes, {
+    String? actorId,
+  }) => _remote.updateProject(id, changes, actorId: actorId);
   @override
   Future<void> updateMemberLeadership({
     required String projectId,

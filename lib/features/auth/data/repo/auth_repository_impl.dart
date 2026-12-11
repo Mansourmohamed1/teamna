@@ -1,9 +1,9 @@
 import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:t2mna/core/cache/cache_helper.dart';
-import 'package:t2mna/core/errors/error_keys.dart';
-import 'package:t2mna/core/errors/failures.dart';
-import 'package:t2mna/core/errors/firebase_error_mapper.dart';
+import 'package:t2mna/core/Errors/error_keys.dart';
+import 'package:t2mna/core/Errors/failures.dart';
+import 'package:t2mna/core/Errors/firebase_error_mapper.dart';
 import 'package:t2mna/features/auth/data/data_sources/auth_remote_dataSource.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';

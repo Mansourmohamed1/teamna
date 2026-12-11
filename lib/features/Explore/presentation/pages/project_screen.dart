@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:t2mna/core/constants/app_assets.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/shared/widgets/custom_search_bar.dart';
@@ -48,108 +49,118 @@ class _ProjectScreenBodyState extends State<_ProjectScreenBody> {
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
-          body: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.all(AppDesign.padding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Explore projects',
-                    style: TextStyles.headline2.copyWith(
-                      color: AppColors.primaryColor,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  CustomSearchBar(
-                    hintText: 'Search projects, roles or stacks',
-                    onChanged: cubit.updateSearch,
-                    onFilterTap: () => showFilters(context, cubit, loaded),
-                  ),
-                  const SizedBox(height: 13),
-                  SizedBox(
-                    height: 38,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: filters.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 7),
-                      itemBuilder: (_, i) => ChoiceChip(
-                        label: Text(filters[i]),
-                        selected: selectedTabIndex == i,
-                        onSelected: (_) => cubit.selectTab(i),
-                        selectedColor: AppColors.primaryColor,
-                        backgroundColor: AppColors.whiteColor,
-                        labelStyle: TextStyles.caption2.copyWith(
-                          color: selectedTabIndex == i
-                              ? Colors.white
-                              : AppColors.primaryColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        side: BorderSide(
-                          color: selectedTabIndex == i
-                              ? AppColors.primaryColor
-                              : AppColors.primaryColor.withValues(alpha: .15),
-                        ),
-                        shape: const StadiumBorder(),
-                        showCheckmark: false,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 17),
-                  Row(
+          body: Stack(
+            children: [
+          //     Image.asset(
+          //   AppAssets.background,
+          //   fit: BoxFit.cover,
+          //   width: double.infinity,
+          //   height: double.infinity,
+          // ),
+              SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.all(AppDesign.padding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,                    
                     children: [
                       Text(
-                        '${visibleProjects.length} projects found',
-                        style: TextStyles.caption2.copyWith(
-                          color: AppColors.blurcl,
+                        'Explore projects',
+                        style: TextStyles.headline2.copyWith(
+                          color: AppColors.primaryColor,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const Spacer(),
-                      Text(
-                        'Best match',
-                        style: TextStyles.caption2.copyWith(
-                          color: AppColors.primaryColor,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(height: 16),
+                      CustomSearchBar(
+                        hintText: 'Search projects, roles or stacks',
+                        onChanged: cubit.updateSearch,
+                        onFilterTap: () => showFilters(context, cubit, loaded),
+                      ),
+                      const SizedBox(height: 13),
+                      SizedBox(
+                        height: 38,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: filters.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 7),
+                          itemBuilder: (_, i) => ChoiceChip(
+                            label: Text(filters[i]),
+                            selected: selectedTabIndex == i,
+                            onSelected: (_) => cubit.selectTab(i),
+                            selectedColor: AppColors.primaryColor,
+                            backgroundColor: AppColors.whiteColor,
+                            labelStyle: TextStyles.caption2.copyWith(
+                              color: selectedTabIndex == i
+                                  ? Colors.white
+                                  : AppColors.primaryColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            side: BorderSide(
+                              color: selectedTabIndex == i
+                                  ? AppColors.primaryColor
+                                  : AppColors.primaryColor.withValues(alpha: .15),
+                            ),
+                            shape: const StadiumBorder(),
+                            showCheckmark: false,
+                            visualDensity: VisualDensity.compact,
+                          ),
                         ),
+                      ),
+                      const SizedBox(height: 17),
+                      Row(
+                        children: [
+                          Text(
+                            '${visibleProjects.length} projects found',
+                            style: TextStyles.caption2.copyWith(
+                              color: AppColors.blurcl,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            'Best match',
+                            style: TextStyles.caption2.copyWith(
+                              color: AppColors.primaryColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: isLoading
+                            ? const Center(child: CircularProgressIndicator())
+                            : state is ExploreError
+                            ? Center(child: Text(state.message))
+                            : visibleProjects.isEmpty
+                            ? const Center(child: Text('No projects found'))
+                            : ListView.separated(
+                                itemCount: visibleProjects.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 13),
+                                itemBuilder: (context, index) {
+                                  final project = visibleProjects[index];
+                                  return ProjectCard(
+                                    project: project,
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => BlocProvider.value(
+                                          value: cubit,
+                                          child: ProjectDetailsScreen(
+                                            project: project,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: isLoading
-                        ? const Center(child: CircularProgressIndicator())
-                        : state is ExploreError
-                        ? Center(child: Text(state.message))
-                        : visibleProjects.isEmpty
-                        ? const Center(child: Text('No projects found'))
-                        : ListView.separated(
-                            itemCount: visibleProjects.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 13),
-                            itemBuilder: (context, index) {
-                              final project = visibleProjects[index];
-                              return ProjectCard(
-                                project: project,
-                                onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => BlocProvider.value(
-                                      value: cubit,
-                                      child: ProjectDetailsScreen(
-                                        project: project,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         );
       },

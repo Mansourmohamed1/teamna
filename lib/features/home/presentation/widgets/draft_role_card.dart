@@ -43,7 +43,9 @@ class DraftRolesCard extends StatelessWidget {
                           DraftPillChip(
                             label:
                                 '${role.count} ${role.count == 1 ? 'person' : 'people'}',
-                            bgColor: AppColors.purple500.withValues(alpha: 0.12),
+                            bgColor: AppColors.purple500.withValues(
+                              alpha: 0.12,
+                            ),
                             textColor: AppColors.primaryColor,
                           ),
                         ],

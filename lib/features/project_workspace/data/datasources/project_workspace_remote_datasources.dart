@@ -1,10 +1,105 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:t2mna/core/constants/firebase_constants.dart';
+import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 
+class WorkspaceProjectTaskStats {
+  const WorkspaceProjectTaskStats({
+    required this.totalActiveTasks,
+    required this.completedTasks,
+  });
+
+  final int totalActiveTasks;
+  final int completedTasks;
+
+  double get progress =>
+      totalActiveTasks > 0 ? completedTasks / totalActiveTasks : 0.0;
+}
+
 class ProjectWorkspaceRemoteDatasources {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  ProjectWorkspaceRemoteDatasources({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _firestore;
+
+  Future<Map<String, UserProfileModel>> getMemberProfiles(
+    List<String> userIds,
+  ) async {
+    final cleanIds = userIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+    if (cleanIds.isEmpty) return const {};
+
+    final result = <String, UserProfileModel>{};
+    const chunkSize = 10;
+    for (var i = 0; i < cleanIds.length; i += chunkSize) {
+      final end = (i + chunkSize < cleanIds.length)
+          ? i + chunkSize
+          : cleanIds.length;
+      final chunk = cleanIds.sublist(i, end);
+
+      final snapshot = await _firestore
+          .collection(FirebaseConstants.usersCollection)
+          .where(FieldPath.documentId, whereIn: chunk)
+          .get();
+
+      for (final doc in snapshot.docs) {
+        result[doc.id] = UserProfileModel.fromJson(doc.data());
+      }
+    }
+    return result;
+  }
+
+  Future<Map<String, WorkspaceProjectTaskStats>> getProjectsTaskStats(
+    List<String> projectIds,
+  ) async {
+    final cleanIds = projectIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+    if (cleanIds.isEmpty) return const {};
+
+    final entries = await Future.wait(
+      cleanIds.map((projectId) async {
+        try {
+          final snapshot = await _firestore
+              .collection('projects')
+              .doc(projectId)
+              .collection('tasks')
+              .get();
+          var total = 0;
+          var done = 0;
+          for (final doc in snapshot.docs) {
+            final data = doc.data();
+            if (data['archivedAt'] != null) continue;
+            total++;
+            if (data['status'] == 'done') {
+              done++;
+            }
+          }
+          return MapEntry(
+            projectId,
+            WorkspaceProjectTaskStats(
+              totalActiveTasks: total,
+              completedTasks: done,
+            ),
+          );
+        } catch (_) {
+          return null;
+        }
+      }),
+    );
+
+    return {
+      for (final entry in entries)
+        if (entry != null) entry.key: entry.value,
+    };
+  }
 
   Stream<List<ProjectWorkspaceModel>> watchMyProjects(String userId) {
     return Stream<List<ProjectWorkspaceModel>>.multi((controller) {
@@ -89,7 +184,6 @@ class ProjectWorkspaceRemoteDatasources {
 
           final subscriptions = <StreamSubscription<dynamic>>[];
 
-          // Listen to project document changes.
           subscriptions.add(
             projectRef.snapshots().listen((doc) {
               if (isCancelled) return;
@@ -106,7 +200,6 @@ class ProjectWorkspaceRemoteDatasources {
             }, onError: controller.addError),
           );
 
-          // Listen to members subcollection changes.
           subscriptions.add(
             projectRef.collection('members').snapshots().listen((snapshot) {
               if (isCancelled) return;
@@ -125,7 +218,6 @@ class ProjectWorkspaceRemoteDatasources {
             }, onError: controller.addError),
           );
 
-          // Listen to requiredRoles subcollection changes.
           subscriptions.add(
             projectRef.collection('requiredRoles').snapshots().listen((
               snapshot,
@@ -167,7 +259,6 @@ class ProjectWorkspaceRemoteDatasources {
         await syncProjectListeners(projectIds);
       }
 
-      // Listen to all memberships belonging to this user.
       querySubscriptions.add(
         _firestore
             .collectionGroup('members')
@@ -179,7 +270,6 @@ class ProjectWorkspaceRemoteDatasources {
             }, onError: controller.addError),
       );
 
-      // Listen to projects created by this user.
       querySubscriptions.add(
         _firestore
             .collection('projects')

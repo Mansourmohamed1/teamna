@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 
@@ -10,6 +11,7 @@ abstract class LeaderWorkspaceRemoteDataSource {
   Future<void> decideApplication({
     required String applicationId,
     required bool accepted,
+    String? actorId,
   });
 }
 
@@ -57,14 +59,60 @@ class LeaderWorkspaceRemoteDataSourceImpl
     });
   }
 
+  Future<DocumentReference<Map<String, dynamic>>?> _findMatchingRoleRef(
+    DocumentReference<Map<String, dynamic>> projectRef,
+    String roleTitle,
+  ) async {
+    final normalized = roleTitle.trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+    final rolesCol = projectRef.collection('requiredRoles');
+    final slug = normalized.replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+    if (slug.isNotEmpty) {
+      final direct = await rolesCol.doc(slug).get();
+      if (direct.exists) return direct.reference;
+    }
+    final allRoles = await rolesCol.get();
+    for (final doc in allRoles.docs) {
+      final data = doc.data();
+      final candidate =
+          (data['title'] ??
+                  data['roleName'] ??
+                  data['role'] ??
+                  data['name'] ??
+                  '')
+              .toString()
+              .trim()
+              .toLowerCase();
+      if (candidate == normalized) return doc.reference;
+    }
+    return null;
+  }
+
   @override
   Future<void> decideApplication({
     required String applicationId,
     required bool accepted,
+    String? actorId,
   }) async {
+    final resolvedActorId =
+        (actorId ?? FirebaseAuth.instance.currentUser?.uid ?? '').trim();
+    if (resolvedActorId.isEmpty) {
+      throw Exception('Sign in to review applications.');
+    }
+
     final applicationRef = firestore
         .collection('applications')
         .doc(applicationId);
+
+    final preAppSnap = await applicationRef.get();
+    final preProjectId = (preAppSnap.data()?['projectId'] ?? '').toString();
+    final preRoleTitle = (preAppSnap.data()?['roleTitle'] ?? '').toString();
+    final preProjectRef = preProjectId.isNotEmpty
+        ? firestore.collection('projects').doc(preProjectId)
+        : null;
+    final preRoleRef = accepted && preProjectRef != null
+        ? await _findMatchingRoleRef(preProjectRef, preRoleTitle)
+        : null;
 
     await firestore.runTransaction((transaction) async {
       final applicationSnapshot = await transaction.get(applicationRef);
@@ -74,7 +122,6 @@ class LeaderWorkspaceRemoteDataSourceImpl
       }
 
       final data = applicationSnapshot.data();
-
       if (data == null) {
         throw Exception('Application data is empty.');
       }
@@ -82,7 +129,6 @@ class LeaderWorkspaceRemoteDataSourceImpl
       final currentStatus = (data['status'] ?? 'pending')
           .toString()
           .toLowerCase();
-
       if (currentStatus != 'pending') {
         throw Exception('This application has already been reviewed.');
       }
@@ -90,26 +136,77 @@ class LeaderWorkspaceRemoteDataSourceImpl
       final projectId = (data['projectId'] ?? '').toString();
       final applicantId = (data['applicantId'] ?? '').toString();
       final roleTitle = (data['roleTitle'] ?? '').toString();
-
       if (projectId.isEmpty || applicantId.isEmpty) {
         throw Exception('Project ID or applicant ID is missing.');
       }
 
-      final memberRef = firestore
-          .collection('projects')
-          .doc(projectId)
-          .collection('members')
-          .doc(applicantId);
+      final projectRef = firestore.collection('projects').doc(projectId);
+      final projectSnapshot = await transaction.get(projectRef);
+      if (!projectSnapshot.exists || projectSnapshot.data() == null) {
+        throw Exception('Project not found.');
+      }
+      final projectData = projectSnapshot.data()!;
 
-      // لازم نقرأ العضوية قبل تنفيذ أي كتابة في الـ transaction.
+      final isPrimaryLeader =
+          (projectData['createdByUserId'] ?? '').toString() == resolvedActorId;
+      if (!isPrimaryLeader) {
+        final actorMemberSnap = await transaction.get(
+          projectRef.collection('members').doc(resolvedActorId),
+        );
+        final actorData = actorMemberSnap.data();
+        final leadershipRole = (actorData?['leadershipRole'] ?? '').toString();
+        final permissions = Map<String, dynamic>.from(
+          actorData?['permissions'] ?? const <String, dynamic>{},
+        );
+        final canReview =
+            actorMemberSnap.exists &&
+            leadershipRole == 'coLeader' &&
+            permissions['manageApplications'] == true;
+        if (!canReview) {
+          throw Exception(
+            'You do not have permission to review applications.',
+          );
+        }
+      }
+
+      final memberRef = projectRef.collection('members').doc(applicantId);
       final memberSnapshot = await transaction.get(memberRef);
+      final roleSnapshot =
+          accepted && preRoleRef != null && projectId == preProjectId
+          ? await transaction.get(preRoleRef)
+          : null;
 
-      transaction.update(applicationRef, {
-        'status': accepted ? 'accepted' : 'rejected',
-        'reviewedAt': FieldValue.serverTimestamp(),
-      });
+      if (accepted) {
+        if (memberSnapshot.exists) {
+          throw Exception('This applicant is already a project member.');
+        }
 
-      if (accepted && !memberSnapshot.exists) {
+        if (roleSnapshot != null && roleSnapshot.exists) {
+          final roleData = roleSnapshot.data()!;
+          final totalSeats = (roleData['totalSeats'] as num?)?.toInt() ?? 0;
+          final filledSeats = (roleData['filledSeats'] as num?)?.toInt() ?? 0;
+          if (totalSeats > 0 && filledSeats >= totalSeats) {
+            throw Exception(
+              'No open seats remain for the $roleTitle role.',
+            );
+          }
+          final nextFilled = filledSeats + 1;
+          transaction.update(roleSnapshot.reference, {
+            'filledSeats': nextFilled,
+            'filled': totalSeats > 0 ? nextFilled >= totalSeats : false,
+          });
+        } else if (projectData['totalOpenSeats'] is num &&
+            (projectData['totalOpenSeats'] as num).toInt() <= 0) {
+          throw Exception('This project has no remaining open seats.');
+        }
+
+        final currentActive =
+            (projectData['activeMembers'] as num?)?.toInt() ?? 1;
+        final hasOpenSeats = projectData['totalOpenSeats'] is num;
+        final currentOpenSeats = hasOpenSeats
+            ? (projectData['totalOpenSeats'] as num).toInt()
+            : 0;
+
         transaction.set(memberRef, {
           'userId': applicantId,
           'role': roleTitle,
@@ -117,7 +214,19 @@ class LeaderWorkspaceRemoteDataSourceImpl
           'permissions': <String, bool>{},
           'joinedAt': FieldValue.serverTimestamp(),
         });
+
+        transaction.update(projectRef, {
+          'activeMembers': currentActive + 1,
+          if (hasOpenSeats)
+            'totalOpenSeats': currentOpenSeats > 0 ? currentOpenSeats - 1 : 0,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
       }
+
+      transaction.update(applicationRef, {
+        'status': accepted ? 'accepted' : 'rejected',
+        'reviewedAt': FieldValue.serverTimestamp(),
+      });
     });
   }
 }

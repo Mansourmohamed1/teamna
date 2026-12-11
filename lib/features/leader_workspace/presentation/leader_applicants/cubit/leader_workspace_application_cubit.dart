@@ -72,12 +72,14 @@ class LeaderWorkspaceApplicationCubit
     await super.close();
   }
   Future<void> decideApplication({
-  required String applicationId,
-  required bool accepted,
-}) async {
-  await _usecases.decideApplication(
-    applicationId: applicationId,
-    accepted: accepted,
-  );
-}
+    required String applicationId,
+    required bool accepted,
+    String? actorId,
+  }) async {
+    await _usecases.decideApplication(
+      applicationId: applicationId,
+      accepted: accepted,
+      actorId: actorId,
+    );
+  }
 }

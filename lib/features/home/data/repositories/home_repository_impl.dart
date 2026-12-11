@@ -15,6 +15,18 @@ class HomeRepositoryImpl implements HomeRepositoryInterface {
   }
 
   @override
+  Stream<HomeApplicationItem?> watchApplication(String applicationId) {
+    return remoteDataSource.watchApplication(applicationId);
+  }
+
+  @override
+  Future<ApplicationWorkspaceResolution> resolveApplicationWorkspace(
+    String projectId,
+  ) {
+    return remoteDataSource.resolveApplicationWorkspace(projectId);
+  }
+
+  @override
   Future<void> publishDraft(String projectId) {
     return remoteDataSource.publishDraft(projectId);
   }

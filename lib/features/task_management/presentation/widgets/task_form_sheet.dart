@@ -1,0 +1,539 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
+import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
+import 'package:t2mna/features/task_management/presentation/widgets/task_visual_helpers.dart';
+
+class TaskFormSheet extends StatefulWidget {
+  const TaskFormSheet({
+    super.key,
+    required this.project,
+    required this.userId,
+    required this.members,
+    required this.onSubmit,
+    this.existingTask,
+    this.canAssignOthers = true,
+  });
+
+  final ProjectWorkspaceModel project;
+  final String userId;
+  final List<ProjectMemberProfile> members;
+  final Future<bool> Function(ProjectTaskModel task) onSubmit;
+  final ProjectTaskModel? existingTask;
+  final bool canAssignOthers;
+
+  static Future<void> showCreate(
+    BuildContext context, {
+    required ProjectWorkspaceModel project,
+    required String userId,
+    required List<ProjectMemberProfile> members,
+    required Future<bool> Function(ProjectTaskModel task) onSubmit,
+    bool canAssignOthers = true,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => TaskFormSheet(
+        project: project,
+        userId: userId,
+        members: members,
+        onSubmit: onSubmit,
+        canAssignOthers: canAssignOthers,
+      ),
+    );
+  }
+
+  static Future<void> showEdit(
+    BuildContext context, {
+    required ProjectWorkspaceModel project,
+    required String userId,
+    required ProjectTaskModel task,
+    required List<ProjectMemberProfile> members,
+    required Future<bool> Function(ProjectTaskModel task) onSubmit,
+    bool canAssignOthers = true,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => TaskFormSheet(
+        project: project,
+        userId: userId,
+        members: members,
+        existingTask: task,
+        onSubmit: onSubmit,
+        canAssignOthers: canAssignOthers,
+      ),
+    );
+  }
+
+  @override
+  State<TaskFormSheet> createState() => _TaskFormSheetState();
+}
+
+class _TaskFormSheetState extends State<TaskFormSheet> {
+  late final TextEditingController _title = TextEditingController(
+    text: widget.existingTask?.title ?? '',
+  );
+  late final TextEditingController _description = TextEditingController(
+    text: widget.existingTask?.description ?? '',
+  );
+  late ProjectTaskType _type =
+      widget.existingTask?.type ?? ProjectTaskType.task;
+  late ProjectTaskPriority _priority =
+      widget.existingTask?.priority ?? ProjectTaskPriority.medium;
+  late String? _assigneeId = widget.existingTask?.assigneeId;
+  late DateTime? _dueDate = widget.existingTask?.dueDate;
+  bool _submitting = false;
+  String? _validationError;
+
+  bool get _isEditing => widget.existingTask != null;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedMember = TaskVisuals.findMember(widget.members, _assigneeId);
+
+    return WorkspaceBottomSheet(
+      title: _isEditing ? 'Edit Task' : 'Create Task',
+      subtitle: _isEditing
+          ? 'Update task details, ownership, and timeline'
+          : 'Plan and assign the next deliverable for ${widget.project.projectName}',
+      footer: Row(
+        children: [
+          Expanded(
+            child: WorkspaceSecondaryButton(
+              label: 'Cancel',
+              compact: true,
+              onPressed: _submitting ? null : () => Navigator.pop(context),
+            ),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            flex: 2,
+            child: WorkspacePrimaryButton(
+              label: _isEditing ? 'Save Changes' : 'Create Task',
+              icon: _isEditing ? Icons.check_rounded : Icons.add_rounded,
+              compact: true,
+              isLoading: _submitting,
+              onPressed: _submit,
+            ),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_validationError != null) ...[
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(11.w),
+              decoration: BoxDecoration(
+                color: AppColors.lighRedColor,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Text(
+                _validationError!,
+                style: WorkspaceTokens.captionStyle(
+                  color: AppColors.redColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            SizedBox(height: 12.h),
+          ],
+          WorkspaceTextField(
+            controller: _title,
+            label: 'Task title',
+            hintText: 'e.g. Implement user profile verification flow',
+          ),
+          SizedBox(height: 14.h),
+          WorkspaceTextField(
+            controller: _description,
+            label: 'Description',
+            hintText: 'Acceptance criteria, links, or technical notes',
+            maxLines: 4,
+            minLines: 3,
+          ),
+          SizedBox(height: 18.h),
+          Text(
+            'Task Type',
+            style: WorkspaceTokens.captionStyle(
+              color: AppColors.textColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 12.sp,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: ProjectTaskType.values.map((type) {
+              final selected = _type == type;
+              return _SelectorChip(
+                label: TaskVisuals.typeLabel(type),
+                icon: TaskVisuals.typeIcon(type),
+                color: AppColors.primaryColor,
+                softColor: AppColors.lightPurpleColor,
+                selected: selected,
+                onTap: () => setState(() => _type = type),
+              );
+            }).toList(),
+          ),
+          SizedBox(height: 18.h),
+          Text(
+            'Priority',
+            style: WorkspaceTokens.captionStyle(
+              color: AppColors.textColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 12.sp,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: ProjectTaskPriority.values.map((priority) {
+              final selected = _priority == priority;
+              return _SelectorChip(
+                label: TaskVisuals.priorityLabel(priority),
+                icon: TaskVisuals.priorityIcon(priority),
+                color: TaskVisuals.priorityColor(priority),
+                softColor: TaskVisuals.prioritySoftColor(priority),
+                selected: selected,
+                onTap: () => setState(() => _priority = priority),
+              );
+            }).toList(),
+          ),
+          SizedBox(height: 18.h),
+          Text(
+            'Assignee',
+            style: WorkspaceTokens.captionStyle(
+              color: AppColors.textColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 12.sp,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          WorkspaceSurface(
+            onTap: _pickAssignee,
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+            elevated: false,
+            child: Row(
+              children: [
+                if (selectedMember != null)
+                  WorkspaceAvatar(
+                    name: selectedMember.displayName,
+                    initials: selectedMember.profile?.initials,
+                    photoUrl: selectedMember.profile?.photoUrl,
+                    size: 34.w,
+                  )
+                else
+                  Container(
+                    width: 34.w,
+                    height: 34.w,
+                    decoration: const BoxDecoration(
+                      color: WorkspaceTokens.softSlate,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.person_add_alt_1_outlined,
+                      size: 16.sp,
+                      color: WorkspaceTokens.slateText,
+                    ),
+                  ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        selectedMember?.displayName ?? 'Unassigned',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WorkspaceTokens.cardTitleStyle(
+                          fontSize: 13.5.sp,
+                        ),
+                      ),
+                      Text(
+                        selectedMember == null
+                            ? 'Tap to assign a team member'
+                            : (selectedMember.subtitle.isEmpty
+                                  ? 'Assigned member'
+                                  : selectedMember.subtitle),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 19.sp,
+                  color: AppColors.greyColor,
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 18.h),
+          Row(
+            children: [
+              Text(
+                'Due Date',
+                style: WorkspaceTokens.captionStyle(
+                  color: AppColors.textColor,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12.sp,
+                ),
+              ),
+              const Spacer(),
+              if (_dueDate != null)
+                GestureDetector(
+                  onTap: () => setState(() => _dueDate = null),
+                  child: Text(
+                    'Clear date',
+                    style: WorkspaceTokens.captionStyle(
+                      color: AppColors.redColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11.5.sp,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          SizedBox(height: 8.h),
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: [
+              _QuickDateChip(
+                label: 'Today',
+                selected: _isSameDay(_dueDate, DateTime.now()),
+                onTap: () => setState(() {
+                  final now = DateTime.now();
+                  _dueDate = DateTime(now.year, now.month, now.day);
+                }),
+              ),
+              _QuickDateChip(
+                label: 'Tomorrow',
+                selected: _isSameDay(
+                  _dueDate,
+                  DateTime.now().add(const Duration(days: 1)),
+                ),
+                onTap: () => setState(() {
+                  final d = DateTime.now().add(const Duration(days: 1));
+                  _dueDate = DateTime(d.year, d.month, d.day);
+                }),
+              ),
+              _QuickDateChip(
+                label: '+3 Days',
+                selected: _isSameDay(
+                  _dueDate,
+                  DateTime.now().add(const Duration(days: 3)),
+                ),
+                onTap: () => setState(() {
+                  final d = DateTime.now().add(const Duration(days: 3));
+                  _dueDate = DateTime(d.year, d.month, d.day);
+                }),
+              ),
+              _SelectorChip(
+                label: _dueDate == null
+                    ? 'Pick date'
+                    : WorkspaceTokens.formatShortDate(_dueDate!),
+                icon: Icons.calendar_today_outlined,
+                color: AppColors.primaryColor,
+                softColor: AppColors.lightPurpleColor,
+                selected: _dueDate != null,
+                onTap: _pickDueDate,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _isSameDay(DateTime? a, DateTime b) {
+    if (a == null) return false;
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  Future<void> _pickAssignee() async {
+    final assignableMembers = widget.canAssignOthers
+        ? widget.members
+        : widget.members.where((m) => m.userId == widget.userId).toList();
+    final result = await TaskAssigneePickerSheet.show(
+      context,
+      members: assignableMembers,
+      selectedAssigneeId: _assigneeId,
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _assigneeId = result.isEmpty ? null : result;
+    });
+  }
+
+  Future<void> _pickDueDate() async {
+    final now = DateTime.now();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _dueDate ?? now,
+      firstDate: _isEditing
+          ? DateTime(2020)
+          : DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (selected != null && mounted) {
+      setState(() => _dueDate = selected);
+    }
+  }
+
+  Future<void> _submit() async {
+    if (_title.text.trim().isEmpty) {
+      setState(() => _validationError = 'Please add a task title to continue.');
+      return;
+    }
+    setState(() {
+      _validationError = null;
+      _submitting = true;
+    });
+
+    final base = widget.existingTask;
+    final task = ProjectTaskModel(
+      id: base?.id ?? '',
+      projectId: widget.project.id,
+      title: _title.text.trim(),
+      description: _description.text.trim(),
+      type: _type,
+      priority: _priority,
+      status: base?.status ?? ProjectTaskStatus.todo,
+      reporterId: base?.reporterId ?? widget.userId,
+      assigneeId: _assigneeId,
+      dueDate: _dueDate,
+      createdAt: base?.createdAt,
+      updatedAt: base?.updatedAt,
+      parentTaskId: base?.parentTaskId,
+      archivedAt: base?.archivedAt,
+    );
+
+    final ok = await widget.onSubmit(task);
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (ok) {
+      Navigator.pop(context);
+    }
+  }
+}
+
+class _SelectorChip extends StatelessWidget {
+  const _SelectorChip({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.softColor,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+  final Color softColor;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12.r),
+        child: AnimatedContainer(
+          duration: WorkspaceTokens.fastDuration,
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+          decoration: BoxDecoration(
+            color: selected ? softColor : AppColors.whiteColor,
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(
+              color: selected ? color : AppColors.bordercl,
+              width: selected ? 1.4 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 15.sp,
+                color: selected ? color : AppColors.greyColor,
+              ),
+              SizedBox(width: 6.w),
+              Text(
+                label,
+                style: WorkspaceTokens.captionStyle(
+                  color: selected ? color : AppColors.textColor,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 12.sp,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickDateChip extends StatelessWidget {
+  const _QuickDateChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12.r),
+        child: AnimatedContainer(
+          duration: WorkspaceTokens.fastDuration,
+          padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 8.h),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.lightPurpleColor : AppColors.whiteColor,
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(
+              color: selected ? AppColors.primaryColor : AppColors.bordercl,
+            ),
+          ),
+          child: Text(
+            label,
+            style: WorkspaceTokens.captionStyle(
+              color: selected ? AppColors.primaryColor : AppColors.textColor,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 12.sp,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

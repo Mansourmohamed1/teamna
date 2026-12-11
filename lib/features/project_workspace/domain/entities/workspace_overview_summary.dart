@@ -106,8 +106,14 @@ class WorkspaceOverviewSummary extends Equatable {
       (sum, role) => sum + role.totalSeats,
     );
 
-    // Exclude archived tasks from all completion & active counts.
-    final activeProjectTasks = tasks.where((t) => !t.isArchived).toList();
+    // Scope tasks strictly to the active project and exclude archived tasks
+    // from completion and active status counts.
+    final projectScopedTasks = tasks
+        .where((t) => t.projectId.isEmpty || t.projectId == project.id)
+        .toList();
+    final activeProjectTasks = projectScopedTasks
+        .where((t) => !t.isArchived)
+        .toList();
     final scopedTasks = isLeader
         ? activeProjectTasks
         : activeProjectTasks
@@ -184,8 +190,10 @@ class WorkspaceOverviewSummary extends Equatable {
     };
 
     final activityTasks = isLeader
-        ? tasks
-        : tasks.where((t) => t.isAssignedTo(currentUserId)).toList();
+        ? projectScopedTasks
+        : projectScopedTasks
+              .where((t) => t.isAssignedTo(currentUserId))
+              .toList();
 
     final activities = _buildActivities(
       tasks: activityTasks,

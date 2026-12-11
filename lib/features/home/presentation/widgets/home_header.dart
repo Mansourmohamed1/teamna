@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:t2mna/core/constants/app_fonts.dart';
+import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_avatar.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
 
 class HomeHeader extends StatelessWidget {
   final String userName;
   final String initials;
   final String? photoUrl;
+  final String contextualSubtitle;
+  final int attentionCount;
   final VoidCallback? onNotificationTap;
 
   const HomeHeader({
@@ -13,79 +23,205 @@ class HomeHeader extends StatelessWidget {
     required this.userName,
     required this.initials,
     this.photoUrl,
+    this.contextualSubtitle = 'You are all caught up.',
+    this.attentionCount = 0,
     this.onNotificationTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final hasPhoto = photoUrl != null && photoUrl!.trim().isNotEmpty;
+    final greeting = HomeSummaryEntity.greetingForHour(DateTime.now().hour);
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: const BoxDecoration(
-            color: Color(0xFFFFE5CD),
-            shape: BoxShape.circle,
-          ),
-          clipBehavior: Clip.antiAlias,
-          alignment: Alignment.center,
-          child: hasPhoto
-              ? Image.network(
-            photoUrl!.trim(),
-            width: 42,
-            height: 42,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Text(
-              initials,
-              style: TextStyles.caption2.copyWith(
-                color: AppColors.orangeColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          )
-              : Text(
-            initials,
-            style: TextStyles.caption2.copyWith(
-              color: AppColors.orangeColor,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const SizedBox(width: 11),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text(
-              'Good morning,',
-              style: TextStyles.caption2.copyWith(color: AppColors.blurcl),
+            Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                HomeAmbientDecoration(size: 66.w, color: AppColors.purple500),
+                Container(
+                  padding: EdgeInsets.all(2.5.w),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppColors.purple500.withValues(alpha: 0.65),
+                        AppColors.orangeColor.withValues(alpha: 0.45),
+                      ],
+                    ),
+                  ),
+                  child: WorkspaceAvatar(
+                    name: userName,
+                    initials: initials,
+                    photoUrl: photoUrl,
+                    size: 46.w,
+                    backgroundColor: AppColors.lightPurpleColor,
+                    foregroundColor: AppColors.primaryColor,
+                    borderColor: AppColors.whiteColor,
+                    borderWidth: 2,
+                  ),
+                ),
+              ],
             ),
-            Text(
-              userName,
-              style: TextStyles.body.copyWith(
-                color: AppColors.primaryColor,
-                fontWeight: FontWeight.w700,
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '$greeting · Welcome back',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: WorkspaceTokens.captionStyle(
+                            color: AppColors.lightPrimaryColor,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11.5.sp,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 1.h),
+                  Text(
+                    userName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyles.headline2.copyWith(
+                      fontFamily: AppFonts.Poppins,
+                      color: AppColors.textColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 21.sp,
+                      height: 1.18,
+                    ),
+                  ),
+                ],
               ),
+            ),
+            SizedBox(width: 10.w),
+            _NotificationActionButton(
+              attentionCount: attentionCount,
+              onTap: onNotificationTap,
             ),
           ],
         ),
-        const Spacer(),
+        SizedBox(height: 10.h),
         Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-          ),
-          child: IconButton(
-            onPressed: onNotificationTap ?? () {},
-            icon: const Icon(
-              Icons.notifications_none,
-              color: AppColors.primaryColor,
-              size: 21,
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+          decoration: BoxDecoration(
+            color: AppColors.whiteColor.withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(AppSizes.radiusRound),
+            border: Border.all(
+              color: AppColors.primaryColor.withValues(alpha: 0.12),
             ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7.w,
+                height: 7.w,
+                decoration: BoxDecoration(
+                  color: attentionCount > 0
+                      ? AppColors.orangeColor
+                      : AppColors.primaryColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Flexible(
+                child: Text(
+                  contextualSubtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: WorkspaceTokens.captionStyle(
+                    color: AppColors.textColor,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 11.5.sp,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
+    ).animate().fadeIn(duration: 240.ms).slideY(begin: -0.02, end: 0);
+  }
+}
+
+class _NotificationActionButton extends StatelessWidget {
+  const _NotificationActionButton({required this.attentionCount, this.onTap});
+
+  final int attentionCount;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Updates and notifications',
+      child: Material(
+        color: AppColors.whiteColor.withValues(alpha: 0.88),
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 46.w,
+            height: 46.w,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.primaryColor.withValues(alpha: 0.14),
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryColor.withValues(alpha: 0.08),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  Icons.notifications_none_rounded,
+                  color: AppColors.primaryColor,
+                  size: 22.sp,
+                ),
+                if (attentionCount > 0)
+                  PositionedDirectional(
+                    top: 9.h,
+                    end: 9.w,
+                    child: Container(
+                      width: 10.w,
+                      height: 10.w,
+                      padding: EdgeInsets.symmetric(horizontal: 2.w),
+                      decoration: BoxDecoration(
+                        color: AppColors.orangeColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.whiteColor,
+                          width: 1.6,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

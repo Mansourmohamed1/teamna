@@ -44,10 +44,14 @@ class WorkspaceOverviewCubit extends Cubit<WorkspaceOverviewState> {
     required bool isLeader,
   }) async {
     _latestProject = initialProject;
+    _latestTasks = const [];
+    _cachedProfiles.clear();
+    _requestedProfileIds.clear();
+    _pendingApplicationsCount = 0;
     _currentUserId = currentUserId;
     _isLeader = isLeader;
 
-    await _subscribe(showLoading: true);
+    _subscribe(showLoading: true);
   }
 
   Future<void> refresh() async {
@@ -63,7 +67,7 @@ class WorkspaceOverviewCubit extends Cubit<WorkspaceOverviewState> {
     _refreshCompleter?.complete();
     _refreshCompleter = Completer<void>();
 
-    await _subscribe(showLoading: current is! WorkspaceOverviewLoaded);
+    _subscribe(showLoading: current is! WorkspaceOverviewLoaded);
 
     await _refreshCompleter?.future.timeout(
       const Duration(seconds: 6),
@@ -78,8 +82,11 @@ class WorkspaceOverviewCubit extends Cubit<WorkspaceOverviewState> {
     );
   }
 
-  Future<void> _subscribe({required bool showLoading}) async {
-    await _cancelSubscriptions();
+  void _subscribe({required bool showLoading}) {
+    final previous = _detachSubscriptions();
+    if (previous.isNotEmpty) {
+      unawaited(Future.wait(previous.map((sub) => sub.cancel())));
+    }
     if (isClosed || _latestProject == null) return;
 
     _hasReceivedTasks = false;
@@ -202,6 +209,10 @@ class WorkspaceOverviewCubit extends Cubit<WorkspaceOverviewState> {
 
   void _emitComputedSummary() {
     if (isClosed || _projectMissing || _latestProject == null) return;
+    if (_projectErrorMessage != null && state is! WorkspaceOverviewLoaded) {
+      emit(WorkspaceOverviewError(message: _projectErrorMessage!));
+      return;
+    }
     if (!_hasReceivedTasks && state is WorkspaceOverviewLoading) return;
     if (_projectErrorMessage != null && _tasksErrorMessage != null) {
       emit(WorkspaceOverviewError(message: _projectErrorMessage!));
@@ -256,13 +267,22 @@ class WorkspaceOverviewCubit extends Cubit<WorkspaceOverviewState> {
     return 'Something went wrong while loading workspace data.';
   }
 
-  Future<void> _cancelSubscriptions() async {
-    await _projectSubscription?.cancel();
-    await _tasksSubscription?.cancel();
-    await _applicationsSubscription?.cancel();
+  List<StreamSubscription<dynamic>> _detachSubscriptions() {
+    final active = <StreamSubscription<dynamic>>[
+      ?_projectSubscription,
+      ?_tasksSubscription,
+      ?_applicationsSubscription,
+    ];
     _projectSubscription = null;
     _tasksSubscription = null;
     _applicationsSubscription = null;
+    return active;
+  }
+
+  Future<void> _cancelSubscriptions() async {
+    final active = _detachSubscriptions();
+    if (active.isEmpty) return;
+    await Future.wait(active.map((sub) => sub.cancel()));
   }
 
   @override

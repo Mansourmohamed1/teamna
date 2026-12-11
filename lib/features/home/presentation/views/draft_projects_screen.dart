@@ -73,4 +73,3 @@ class DraftProjectsScreen extends StatelessWidget {
     );
   }
 }
-

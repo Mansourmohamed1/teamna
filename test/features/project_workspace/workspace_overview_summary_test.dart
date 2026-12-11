@@ -102,6 +102,14 @@ void main() {
       });
       expect(archived.isArchived, isTrue);
       expect(archived.isOverdue(DateTime(2026, 12, 10)), isFalse);
+
+      final archivedByTimestamp = WorkspaceTaskModel.fromFirestore('t3', {
+        'projectId': 'proj_1',
+        'title': 'Archived via TaskManagement',
+        'status': 'done',
+        'archivedAt': Timestamp.fromDate(DateTime(2026, 12, 9)),
+      });
+      expect(archivedByTimestamp.isArchived, isTrue);
     });
   });
 

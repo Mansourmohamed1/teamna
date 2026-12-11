@@ -1,330 +1,651 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_handoff.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_management_cubit.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/handoff_details_sheet.dart';
+import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
 import 'package:t2mna/features/task_management/presentation/cubit/task_cubit.dart';
 
-class WorkspaceHandoffs extends StatelessWidget {
+class WorkspaceHandoffs extends StatefulWidget {
   const WorkspaceHandoffs({
     super.key,
     required this.project,
     required this.taskCubit,
     required this.isLeader,
+    this.currentUserId,
   });
+
   final ProjectWorkspaceModel project;
   final TaskCubit taskCubit;
   final bool isLeader;
-  String get _userId => FirebaseAuth.instance.currentUser?.uid ?? '';
+  final String? currentUserId;
 
   @override
-  Widget build(BuildContext context) =>
-      BlocConsumer<WorkspaceManagementCubit, WorkspaceManagementState>(
-        listenWhen: (previous, current) =>
-            previous.error != current.error ||
-            previous.successMessage != current.successMessage,
-        listener: (context, state) {
-          final message = state.error ?? state.successMessage;
-          if (message != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(message),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-            context.read<WorkspaceManagementCubit>().clearFeedback();
-          }
-        },
-        builder: (context, state) => BlocBuilder<TaskCubit, TaskState>(
-          bloc: taskCubit,
-          builder: (context, taskState) {
-            final handoffs = state.handoffs
-                .where(
-                  (item) =>
-                      isLeader ||
-                      item.initiatorId == _userId ||
-                      item.receiverId == _userId,
-                )
-                .toList();
-            return Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppDesign.padding,
-                    14,
-                    AppDesign.padding,
-                    8,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Handoffs',
-                              style: TextStyles.title2.copyWith(
-                                color: AppColors.primaryColor,
+  State<WorkspaceHandoffs> createState() => _WorkspaceHandoffsState();
+}
+
+class _WorkspaceHandoffsState extends State<WorkspaceHandoffs> {
+  WorkspaceHandoffStatus? _statusFilter;
+
+  String get _userId =>
+      widget.currentUserId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<WorkspaceManagementCubit, WorkspaceManagementState>(
+      listenWhen: (previous, current) =>
+          previous.error != current.error ||
+          previous.successMessage != current.successMessage,
+      listener: (context, state) {
+        final message = state.error ?? state.successMessage;
+        if (message != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(message),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          context.read<WorkspaceManagementCubit>().clearFeedback();
+        }
+      },
+      builder: (context, state) => BlocBuilder<TaskCubit, TaskState>(
+        bloc: widget.taskCubit,
+        builder: (context, taskState) {
+          final visibleHandoffs = state.handoffs
+              .where(
+                (item) =>
+                    widget.isLeader ||
+                    item.initiatorId == _userId ||
+                    item.receiverId == _userId,
+              )
+              .toList();
+
+          final pendingCount = visibleHandoffs
+              .where((h) => h.status == WorkspaceHandoffStatus.pending)
+              .length;
+
+          final filteredHandoffs = visibleHandoffs
+              .where((h) => _statusFilter == null || h.status == _statusFilter)
+              .toList();
+
+          return Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppDesign.padding,
+                  14.h,
+                  AppDesign.padding,
+                  10.h,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    WorkspaceSectionHeader(
+                      title: 'Handoffs',
+                      subtitle: 'Coordinate task transfers and structured project exits',
+                      count: pendingCount > 0 ? pendingCount : null,
+                      trailing: WorkspacePrimaryButton(
+                        label: 'New',
+                        icon: Icons.add_rounded,
+                        compact: true,
+                        fullWidth: false,
+                        isLoading: state.submitting,
+                        onPressed: () => _showCreate(
+                          context,
+                          state.members,
+                          taskState.tasks,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 12.h),
+                    WorkspaceFilterPillBar<WorkspaceHandoffStatus?>(
+                      selectedValue: _statusFilter,
+                      onSelected: (value) =>
+                          setState(() => _statusFilter = value),
+                      items: [
+                        WorkspaceFilterItem<WorkspaceHandoffStatus?>(
+                          value: null,
+                          label: 'All',
+                          count: visibleHandoffs.length,
+                        ),
+                        ...WorkspaceHandoffStatus.values.map(
+                          (status) =>
+                              WorkspaceFilterItem<WorkspaceHandoffStatus?>(
+                                value: status,
+                                label: HandoffVisuals.statusLabel(status),
+                                count: visibleHandoffs
+                                    .where((h) => h.status == status)
+                                    .length,
+                                dotColor: HandoffVisuals.statusColor(status),
                               ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: state.loading && state.handoffs.isEmpty
+                    ? WorkspaceLoadingSkeleton(
+                        padding: EdgeInsets.fromLTRB(
+                          AppDesign.padding,
+                          4.h,
+                          AppDesign.padding,
+                          96.h,
+                        ),
+                      )
+                    : filteredHandoffs.isEmpty
+                    ? ListView(
+                        padding: EdgeInsets.all(AppDesign.padding),
+                        children: [
+                          SizedBox(height: 18.h),
+                          WorkspaceEmptyState(
+                            icon: Icons.sync_alt_rounded,
+                            title: _statusFilter == null
+                                ? 'No Handoffs Yet'
+                                : 'No ${HandoffVisuals.statusLabel(_statusFilter!)} Handoffs',
+                            subtitle: _statusFilter == null
+                                ? 'Create a handoff when transferring responsibilities or requesting to leave this project.'
+                                : 'Try switching status filters or creating a new handoff.',
+                            actionLabel: _statusFilter == null
+                                ? 'Create Handoff'
+                                : 'Show All',
+                            onAction: _statusFilter == null
+                                ? () => _showCreate(
+                                    context,
+                                    state.members,
+                                    taskState.tasks,
+                                  )
+                                : () => setState(() => _statusFilter = null),
+                          ),
+                        ],
+                      )
+                    : ListView.separated(
+                        padding: EdgeInsets.fromLTRB(
+                          AppDesign.padding,
+                          4.h,
+                          AppDesign.padding,
+                          96.h,
+                        ),
+                        itemCount: filteredHandoffs.length,
+                        separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                        itemBuilder: (_, index) => _HandoffCard(
+                          handoff: filteredHandoffs[index],
+                          members: state.members,
+                          tasks: taskState.tasks,
+                          project: widget.project,
+                          actorId: _userId,
+                          isLeader: widget.isLeader,
+                          submitting: state.submitting,
+                        ),
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showCreate(
+    BuildContext context,
+    List<ProjectMemberProfile> members,
+    List<ProjectTaskModel> projectTasks,
+  ) {
+    final cubit = context.read<WorkspaceManagementCubit>();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: _CreateHandoffSheet(
+          project: widget.project,
+          userId: _userId,
+          members: members,
+          projectTasks: projectTasks,
+        ),
+      ),
+    );
+  }
+}
+
+class _CreateHandoffSheet extends StatefulWidget {
+  const _CreateHandoffSheet({
+    required this.project,
+    required this.userId,
+    required this.members,
+    required this.projectTasks,
+  });
+
+  final ProjectWorkspaceModel project;
+  final String userId;
+  final List<ProjectMemberProfile> members;
+  final List<ProjectTaskModel> projectTasks;
+
+  @override
+  State<_CreateHandoffSheet> createState() => _CreateHandoffSheetState();
+}
+
+class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  WorkspaceHandoffType _type = WorkspaceHandoffType.responsibilityTransfer;
+  late final List<ProjectMemberProfile> _receivers = widget.members
+      .where((m) => m.userId != widget.userId)
+      .toList();
+  late String? _receiverId = _receivers.isEmpty
+      ? null
+      : _receivers.first.userId;
+  final Set<String> _selectedTaskIds = {};
+  String? _validationError;
+
+  bool get _isPrimaryLeader => widget.project.createdByUserId == widget.userId;
+
+  List<ProjectTaskModel> get _myUnfinishedTasks => widget.projectTasks
+      .where(
+        (t) =>
+            t.assigneeId == widget.userId && t.status != ProjectTaskStatus.done,
+      )
+      .toList();
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final submitting = context
+        .watch<WorkspaceManagementCubit>()
+        .state
+        .submitting;
+    final blockedPrimaryLeaderLeave =
+        _type == WorkspaceHandoffType.leaveProject && _isPrimaryLeader;
+
+    return WorkspaceBottomSheet(
+      title: 'New Handoff',
+      subtitle:
+          'Create a documented transition for ${widget.project.projectName}',
+      footer: Row(
+        children: [
+          Expanded(
+            child: WorkspaceSecondaryButton(
+              label: 'Cancel',
+              compact: true,
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+          SizedBox(width: 10.w),
+          Expanded(
+            flex: 2,
+            child: WorkspacePrimaryButton(
+              label: _type == WorkspaceHandoffType.leaveProject
+                  ? 'Submit Leave Request'
+                  : 'Submit Handoff',
+              compact: true,
+              isLoading: submitting,
+              onPressed:
+                  blockedPrimaryLeaderLeave ||
+                      (_type == WorkspaceHandoffType.responsibilityTransfer &&
+                          _receiverId == null)
+                  ? null
+                  : _submit,
+            ),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_validationError != null) ...[
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(11.w),
+              decoration: BoxDecoration(
+                color: AppColors.lighRedColor,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Text(
+                _validationError!,
+                style: WorkspaceTokens.captionStyle(
+                  color: AppColors.redColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            SizedBox(height: 12.h),
+          ],
+          Text(
+            'Handoff Type',
+            style: WorkspaceTokens.captionStyle(
+              color: AppColors.textColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 12.sp,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Row(
+            children: [
+              Expanded(
+                child: _TypeCard(
+                  icon: Icons.swap_horiz_rounded,
+                  label: 'Transfer Work',
+                  selected:
+                      _type == WorkspaceHandoffType.responsibilityTransfer,
+                  onTap: () => setState(() {
+                    _type = WorkspaceHandoffType.responsibilityTransfer;
+                    _receiverId ??= _receivers.isEmpty
+                        ? null
+                        : _receivers.first.userId;
+                  }),
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: _TypeCard(
+                  icon: Icons.exit_to_app_rounded,
+                  label: 'Leave Project',
+                  selected: _type == WorkspaceHandoffType.leaveProject,
+                  onTap: () => setState(() {
+                    _type = WorkspaceHandoffType.leaveProject;
+                  }),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 14.h),
+          if (blockedPrimaryLeaderLeave)
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: AppColors.lighRedColor,
+                borderRadius: BorderRadius.circular(13.r),
+              ),
+              child: Text(
+                'Primary project leaders cannot leave through a leave handoff until leadership transfer is supported.',
+                style: WorkspaceTokens.captionStyle(
+                  color: AppColors.redColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            )
+          else if (_type == WorkspaceHandoffType.leaveProject) ...[
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: _myUnfinishedTasks.isEmpty
+                    ? AppColors.lightGreenColor
+                    : WorkspaceTokens.softOrange,
+                borderRadius: BorderRadius.circular(13.r),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    _myUnfinishedTasks.isEmpty
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.warning_amber_rounded,
+                    size: 18.sp,
+                    color: _myUnfinishedTasks.isEmpty
+                        ? AppColors.greenColor
+                        : AppColors.orangeColor,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      _myUnfinishedTasks.isEmpty
+                          ? 'You have no unfinished assigned tasks. The primary leader will review your exit request.'
+                          : '${_myUnfinishedTasks.length} unfinished assigned task${_myUnfinishedTasks.length == 1 ? '' : 's'} will be linked and must be reassigned before your exit can be completed.',
+                      style: WorkspaceTokens.captionStyle(
+                        color: AppColors.textColor,
+                        fontWeight: FontWeight.w500,
+                      ).copyWith(height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 14.h),
+          ] else ...[
+            Text(
+              'Recipient',
+              style: WorkspaceTokens.captionStyle(
+                color: AppColors.textColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 12.sp,
+              ),
+            ),
+            SizedBox(height: 8.h),
+            if (_receivers.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(12.w),
+                decoration: BoxDecoration(
+                  color: WorkspaceTokens.softSlate,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Text(
+                  'No other team members are available to receive a transfer yet.',
+                  style: WorkspaceTokens.captionStyle(),
+                ),
+              )
+            else
+              SizedBox(
+                height: 54.h,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _receivers.length,
+                  separatorBuilder: (_, _) => SizedBox(width: 8.w),
+                  itemBuilder: (_, index) {
+                    final member = _receivers[index];
+                    final selected = _receiverId == member.userId;
+                    return InkWell(
+                      onTap: () => setState(() => _receiverId = member.userId),
+                      borderRadius: BorderRadius.circular(13.r),
+                      child: AnimatedContainer(
+                        duration: WorkspaceTokens.fastDuration,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 11.w,
+                          vertical: 7.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? AppColors.lightPurpleColor
+                              : AppColors.whiteColor,
+                          borderRadius: BorderRadius.circular(13.r),
+                          border: Border.all(
+                            color: selected
+                                ? AppColors.primaryColor
+                                : AppColors.bordercl,
+                            width: selected ? 1.4 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            WorkspaceAvatar(
+                              name: member.displayName,
+                              initials: member.profile?.initials,
+                              photoUrl: member.profile?.photoUrl,
+                              size: 28.w,
                             ),
+                            SizedBox(width: 8.w),
                             Text(
-                              'Transfer responsibilities with a clear record.',
-                              style: TextStyles.caption2.copyWith(
-                                color: AppColors.greyColor,
+                              member.displayName,
+                              style: WorkspaceTokens.captionStyle(
+                                color: selected
+                                    ? AppColors.primaryColor
+                                    : AppColors.textColor,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      FilledButton.icon(
-                        onPressed: state.submitting
-                            ? null
-                            : () => _showCreate(
-                                context,
-                                state.members,
-                                taskState.tasks
-                                    .where(
-                                      (task) =>
-                                          task.assigneeId == _userId &&
-                                          task.status.name != 'done',
-                                    )
-                                    .map((task) => task.id)
-                                    .toList(),
-                              ),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('New'),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-                Expanded(
-                  child: state.loading && state.handoffs.isEmpty
-                      ? const Center(child: CircularProgressIndicator())
-                      : handoffs.isEmpty
-                      ? const _EmptyHandoffs()
-                      : ListView.separated(
-                          padding: EdgeInsets.fromLTRB(
-                            AppDesign.padding,
-                            6,
-                            AppDesign.padding,
-                            96,
-                          ),
-                          itemCount: handoffs.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 9),
-                          itemBuilder: (_, index) => _HandoffCard(
-                            handoff: handoffs[index],
-                            members: state.members,
-                            project: project,
-                            actorId: _userId,
-                            isLeader: isLeader,
-                          ),
-                        ),
-                ),
-              ],
-            );
-          },
-        ),
-      );
-
-  void _showCreate(
-    BuildContext context,
-    List<ProjectMemberProfile> members,
-    List<String> activeTaskIds,
-  ) {
-    final title = TextEditingController();
-    final description = TextEditingController();
-    var type = WorkspaceHandoffType.responsibilityTransfer;
-    final receivers = members
-        .where((member) => member.userId != _userId)
-        .toList();
-    String? receiver = receivers.isEmpty ? null : receivers.first.userId;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: SafeArea(
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: const BoxDecoration(
-                color: AppColors.backgroundColor,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'New handoff',
-                      style: TextStyles.title2.copyWith(
-                        color: AppColors.primaryColor,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'The receiver can accept, reject, or request another handoff.',
-                      style: TextStyles.caption2.copyWith(
-                        color: AppColors.greyColor,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    DropdownButtonFormField<WorkspaceHandoffType>(
-                      value: type,
-                      items: WorkspaceHandoffType.values
-                          .map(
-                            (value) => DropdownMenuItem(
-                              value: value,
-                              child: Text(
-                                value == WorkspaceHandoffType.leaveProject
-                                    ? 'Leave project'
-                                    : 'Responsibility transfer',
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) => setSheetState(() {
-                        type = value!;
-                        if (type == WorkspaceHandoffType.leaveProject) {
-                          receiver = project.createdByUserId;
-                        }
-                      }),
-                      decoration: const InputDecoration(
-                        labelText: 'Handoff type',
-                        filled: true,
-                        fillColor: Colors.white,
-                      ),
-                    ),
-                    if (type == WorkspaceHandoffType.leaveProject) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        activeTaskIds.isEmpty
-                            ? 'You have no unfinished assigned tasks.'
-                            : '${activeTaskIds.length} unfinished assigned task${activeTaskIds.length == 1 ? '' : 's'} must be reassigned before your exit can be completed.',
-                        style: TextStyles.caption2.copyWith(
-                          color: activeTaskIds.isEmpty
-                              ? AppColors.greenColor
-                              : AppColors.orangeColor,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: title,
-                      decoration: const InputDecoration(
-                        labelText: 'Title',
-                        hintText: 'What is being handed over?',
-                        filled: true,
-                        fillColor: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: description,
-                      maxLines: 4,
-                      decoration: const InputDecoration(
-                        labelText: 'Context and next steps',
-                        hintText: 'Completed work, blockers, and links',
-                        filled: true,
-                        fillColor: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (type == WorkspaceHandoffType.leaveProject)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          'This leave handoff will be reviewed by the primary project leader.',
-                          style: TextStyles.caption2.copyWith(
-                            color: AppColors.greyColor,
-                            height: 1.35,
-                          ),
-                        ),
-                      )
-                    else
-                      DropdownButtonFormField<String>(
-                        value: receiver,
-                        items: receivers
-                            .map(
-                              (member) => DropdownMenuItem(
-                                value: member.userId,
-                                child: Text(member.displayName),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (value) =>
-                            setSheetState(() => receiver = value),
-                        decoration: const InputDecoration(
-                          labelText: 'Receiver',
-                          filled: true,
-                          fillColor: Colors.white,
-                        ),
-                      ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: receiver == null
-                          ? null
-                          : () {
-                              if (title.text.trim().isEmpty ||
-                                  description.text.trim().isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Add a title and handoff details.',
-                                    ),
-                                  ),
-                                );
-                                return;
-                              }
-                              context
-                                  .read<WorkspaceManagementCubit>()
-                                  .createHandoff(
-                                    WorkspaceHandoff(
-                                      id: '',
-                                      projectId: project.id,
-                                      initiatorId: _userId,
-                                      receiverId:
-                                          type ==
-                                              WorkspaceHandoffType.leaveProject
-                                          ? project.createdByUserId
-                                          : receiver!,
-                                      type: type,
-                                      title: title.text,
-                                      description: description.text,
-                                      status: WorkspaceHandoffStatus.pending,
-                                      relatedTaskIds:
-                                          type ==
-                                              WorkspaceHandoffType.leaveProject
-                                          ? activeTaskIds
-                                          : const [],
-                                    ),
-                                  );
-                              Navigator.pop(sheetContext);
-                            },
-                      child: const Text('Submit handoff'),
-                    ),
-                  ],
-                ),
+            SizedBox(height: 14.h),
+          ],
+          WorkspaceTextField(
+            controller: _title,
+            label: 'Title',
+            hintText: _type == WorkspaceHandoffType.leaveProject
+                ? 'e.g. Stepping back after sprint 2'
+                : 'e.g. Handing over API auth integration',
+          ),
+          SizedBox(height: 12.h),
+          WorkspaceTextField(
+            controller: _description,
+            label: 'Context & next steps',
+            hintText: 'Summarize completed work, open PRs, or blockers',
+            maxLines: 4,
+            minLines: 3,
+          ),
+          if (_type == WorkspaceHandoffType.responsibilityTransfer &&
+              widget.projectTasks.isNotEmpty) ...[
+            SizedBox(height: 14.h),
+            Text(
+              'Link related tasks (optional)',
+              style: WorkspaceTokens.captionStyle(
+                color: AppColors.textColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 12.sp,
+              ),
+            ),
+            SizedBox(height: 8.h),
+            Wrap(
+              spacing: 6.w,
+              runSpacing: 6.h,
+              children: widget.projectTasks.take(8).map((task) {
+                final selected = _selectedTaskIds.contains(task.id);
+                return WorkspaceTagPill(
+                  label: task.title,
+                  color: selected
+                      ? AppColors.whiteColor
+                      : AppColors.primaryColor,
+                  backgroundColor: selected
+                      ? AppColors.primaryColor
+                      : AppColors.lightPurpleColor,
+                  onTap: () => setState(() {
+                    if (selected) {
+                      _selectedTaskIds.remove(task.id);
+                    } else {
+                      _selectedTaskIds.add(task.id);
+                    }
+                  }),
+                );
+              }).toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (_title.text.trim().isEmpty || _description.text.trim().isEmpty) {
+      setState(
+        () => _validationError = 'Please add a title and handoff context.',
+      );
+      return;
+    }
+
+    final receiver = _type == WorkspaceHandoffType.leaveProject
+        ? widget.project.createdByUserId
+        : _receiverId;
+    if (receiver == null || receiver.isEmpty) {
+      setState(
+        () => _validationError =
+            'Select a valid recipient before submitting this handoff.',
+      );
+      return;
+    }
+
+    final relatedIds = _type == WorkspaceHandoffType.leaveProject
+        ? _myUnfinishedTasks.map((t) => t.id).toList()
+        : _selectedTaskIds.toList();
+
+    final cubit = context.read<WorkspaceManagementCubit>();
+    await cubit.createHandoff(
+      WorkspaceHandoff(
+        id: '',
+        projectId: widget.project.id,
+        initiatorId: widget.userId,
+        receiverId: receiver,
+        type: _type,
+        title: _title.text.trim(),
+        description: _description.text.trim(),
+        status: WorkspaceHandoffStatus.pending,
+        relatedTaskIds: relatedIds,
+      ),
+    );
+    if (!mounted) return;
+    if (cubit.state.error != null) {
+      setState(() => _validationError = cubit.state.error);
+      return;
+    }
+    Navigator.pop(context);
+  }
+}
+
+class _TypeCard extends StatelessWidget {
+  const _TypeCard({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return WorkspaceSurface(
+      onTap: onTap,
+      elevated: false,
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+      color: selected ? AppColors.lightPurpleColor : AppColors.whiteColor,
+      borderColor: selected ? AppColors.primaryColor : null,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            size: 16.sp,
+            color: selected ? AppColors.primaryColor : AppColors.greyColor,
+          ),
+          SizedBox(width: 6.w),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: WorkspaceTokens.captionStyle(
+                color: selected ? AppColors.primaryColor : AppColors.textColor,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -334,112 +655,20 @@ class _HandoffCard extends StatelessWidget {
   const _HandoffCard({
     required this.handoff,
     required this.members,
+    required this.tasks,
     required this.project,
     required this.actorId,
     required this.isLeader,
+    required this.submitting,
   });
+
   final WorkspaceHandoff handoff;
   final List<ProjectMemberProfile> members;
+  final List<ProjectTaskModel> tasks;
   final ProjectWorkspaceModel project;
   final String actorId;
   final bool isLeader;
-  @override
-  Widget build(BuildContext context) {
-    final initiator = _member(handoff.initiatorId);
-    final receiver = _member(handoff.receiverId);
-    final color = switch (handoff.status) {
-      WorkspaceHandoffStatus.pending => AppColors.orangeColor,
-      WorkspaceHandoffStatus.accepted => AppColors.greenColor,
-      WorkspaceHandoffStatus.rejected => AppColors.redColor,
-      WorkspaceHandoffStatus.cancelled => AppColors.greyColor,
-      WorkspaceHandoffStatus.completed => AppColors.primaryColor,
-    };
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: .18)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  handoff.title,
-                  style: TextStyles.caption.copyWith(
-                    color: AppColors.primaryColor,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              _StatusBadge(handoff.status, color),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            handoff.description,
-            style: TextStyles.caption2.copyWith(
-              color: AppColors.greyColor,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _HandoffAvatar(member: initiator),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  '${initiator?.displayName ?? 'Project member'} → ${receiver?.displayName ?? 'Project member'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyles.caption2.copyWith(
-                    color: AppColors.lightPrimaryColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.lightPurpleColor,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  handoff.type == WorkspaceHandoffType.leaveProject
-                      ? 'Leave'
-                      : 'Transfer',
-                  style: TextStyles.caption2.copyWith(
-                    color: AppColors.primaryColor,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (handoff.status == WorkspaceHandoffStatus.pending)
-            _PendingActions(
-              handoff: handoff,
-              project: project,
-              actorId: actorId,
-            ),
-          if (isLeader &&
-              handoff.type == WorkspaceHandoffType.leaveProject &&
-              handoff.status == WorkspaceHandoffStatus.accepted)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: FilledButton.tonal(
-                onPressed: () => _confirmExit(context),
-                child: const Text('Complete member exit'),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  final bool submitting;
 
   ProjectMemberProfile? _member(String id) {
     for (final member in members) {
@@ -448,158 +677,266 @@ class _HandoffCard extends StatelessWidget {
     return null;
   }
 
-  void _confirmExit(BuildContext context) => showDialog(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: const Text('Complete member exit?'),
-      content: const Text(
-        'Reassign unfinished tasks before continuing. Membership will end; historical tasks and comments stay preserved.',
+  @override
+  Widget build(BuildContext context) {
+    final initiator = _member(handoff.initiatorId);
+    final receiver = _member(handoff.receiverId);
+    final statusColor = HandoffVisuals.statusColor(handoff.status);
+
+    final canReceiverRespond =
+        handoff.status == WorkspaceHandoffStatus.pending &&
+        handoff.receiverId == actorId;
+    final canInitiatorCancel =
+        handoff.status == WorkspaceHandoffStatus.pending &&
+        handoff.initiatorId == actorId;
+    final canCompleteExit =
+        isLeader &&
+        project.createdByUserId == actorId &&
+        handoff.type == WorkspaceHandoffType.leaveProject &&
+        handoff.status == WorkspaceHandoffStatus.accepted;
+
+    return WorkspaceSurface(
+      onTap: () => HandoffDetailsSheet.show(
+        context,
+        handoff: handoff,
+        project: project,
+        members: members,
+        tasks: tasks,
+        actorId: actorId,
+        isLeader: isLeader,
+        submitting: submitting,
+        onRespond: (status, reason) => _respond(context, status, reason),
+        onCompleteLeave: () => _confirmExit(context),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialog),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () {
-            Navigator.pop(dialog);
-            context.read<WorkspaceManagementCubit>().completeLeave(
-              projectId: project.id,
-              handoffId: handoff.id,
-              actorId: actorId,
-            );
-          },
-          child: const Text('Complete exit'),
-        ),
-      ],
-    ),
-  );
-}
-
-class _HandoffAvatar extends StatelessWidget {
-  const _HandoffAvatar({this.member});
-  final ProjectMemberProfile? member;
-
-  @override
-  Widget build(BuildContext context) => CircleAvatar(
-    radius: 13,
-    backgroundColor: AppColors.lightPurpleColor,
-    backgroundImage: member?.profile?.photoUrl?.isNotEmpty == true
-        ? NetworkImage(member!.profile!.photoUrl!)
-        : null,
-    child: member?.profile?.photoUrl?.isNotEmpty == true
-        ? null
-        : Text(
-            member?.displayName.substring(0, 1) ?? '?',
-            style: TextStyles.caption2.copyWith(
-              color: AppColors.primaryColor,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-  );
-}
-
-class _PendingActions extends StatelessWidget {
-  const _PendingActions({
-    required this.handoff,
-    required this.project,
-    required this.actorId,
-  });
-  final WorkspaceHandoff handoff;
-  final ProjectWorkspaceModel project;
-  final String actorId;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 10),
-    child: Wrap(
-      spacing: 8,
-      children: [
-        if (handoff.receiverId == actorId)
-          OutlinedButton(
-            onPressed: () =>
-                context.read<WorkspaceManagementCubit>().respondToHandoff(
-                  projectId: project.id,
-                  handoffId: handoff.id,
-                  actorId: actorId,
-                  status: WorkspaceHandoffStatus.rejected,
-                ),
-            child: const Text('Reject'),
-          ),
-        if (handoff.receiverId == actorId)
-          FilledButton(
-            onPressed: () =>
-                context.read<WorkspaceManagementCubit>().respondToHandoff(
-                  projectId: project.id,
-                  handoffId: handoff.id,
-                  actorId: actorId,
-                  status: WorkspaceHandoffStatus.accepted,
-                ),
-            child: const Text('Accept'),
-          ),
-        if (handoff.initiatorId == actorId)
-          TextButton(
-            onPressed: () =>
-                context.read<WorkspaceManagementCubit>().respondToHandoff(
-                  projectId: project.id,
-                  handoffId: handoff.id,
-                  actorId: actorId,
-                  status: WorkspaceHandoffStatus.cancelled,
-                ),
-            child: const Text('Cancel'),
-          ),
-      ],
-    ),
-  );
-}
-
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge(this.status, this.color);
-  final WorkspaceHandoffStatus status;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: .12),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Text(
-      status.name,
-      style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w700),
-    ),
-  );
-}
-
-class _EmptyHandoffs extends StatelessWidget {
-  const _EmptyHandoffs();
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
+      padding: EdgeInsets.all(16.w),
+      borderColor: handoff.status == WorkspaceHandoffStatus.pending
+          ? AppColors.orangeColor.withValues(alpha: 0.28)
+          : null,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.sync_alt_rounded,
-            size: 46,
-            color: AppColors.primaryColor,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 6.w,
+                  runSpacing: 6.h,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    WorkspaceTagPill(
+                      label: handoff.type == WorkspaceHandoffType.leaveProject
+                          ? 'Leave Project'
+                          : 'Transfer',
+                      icon: handoff.type == WorkspaceHandoffType.leaveProject
+                          ? Icons.exit_to_app_rounded
+                          : Icons.swap_horiz_rounded,
+                    ),
+                    WorkspaceStatusBadge(
+                      label: HandoffVisuals.statusLabel(handoff.status),
+                      color: statusColor,
+                      backgroundColor: HandoffVisuals.statusSoftColor(
+                        handoff.status,
+                      ),
+                      icon: HandoffVisuals.statusIcon(handoff.status),
+                      compact: true,
+                    ),
+                  ],
+                ),
+              ),
+              if (handoff.createdAt != null) ...[
+                SizedBox(width: 8.w),
+                Text(
+                  WorkspaceTokens.formatRelativeTime(handoff.createdAt!),
+                  style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                ),
+              ],
+            ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 11.h),
           Text(
-            'No handoffs yet',
-            style: TextStyles.body.copyWith(color: AppColors.primaryColor),
+            handoff.title.trim().isEmpty
+                ? 'Untitled Handoff'
+                : handoff.title.trim(),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: WorkspaceTokens.cardTitleStyle(fontSize: 15.sp),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Create a handoff when work or project membership needs a clear transition.',
-            textAlign: TextAlign.center,
-            style: TextStyles.caption2.copyWith(
-              color: AppColors.greyColor,
-              height: 1.4,
+          if (handoff.description.trim().isNotEmpty) ...[
+            SizedBox(height: 5.h),
+            Text(
+              handoff.description.trim(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: WorkspaceTokens.captionStyle(
+                color: AppColors.lightPrimaryColor,
+                fontSize: 12.sp,
+              ).copyWith(height: 1.4),
+            ),
+          ],
+          SizedBox(height: 12.h),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+            decoration: BoxDecoration(
+              color: WorkspaceTokens.softSurfaceTint,
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Row(
+              children: [
+                WorkspaceAvatar(
+                  name: initiator?.displayName ?? 'Member',
+                  initials: initiator?.profile?.initials,
+                  photoUrl: initiator?.profile?.photoUrl,
+                  size: 24.w,
+                ),
+                SizedBox(width: 6.w),
+                Flexible(
+                  child: Text(
+                    initiator?.displayName ?? 'Project member',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: WorkspaceTokens.captionStyle(
+                      color: AppColors.textColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11.5.sp,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6.w),
+                  child: Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 14.sp,
+                    color: AppColors.primaryColor,
+                  ),
+                ),
+                WorkspaceAvatar(
+                  name: receiver?.displayName ?? 'Member',
+                  initials: receiver?.profile?.initials,
+                  photoUrl: receiver?.profile?.photoUrl,
+                  size: 24.w,
+                ),
+                SizedBox(width: 6.w),
+                Flexible(
+                  child: Text(
+                    receiver?.displayName ?? 'Project member',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: WorkspaceTokens.captionStyle(
+                      color: AppColors.textColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11.5.sp,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
+          if (handoff.relatedTaskIds.isNotEmpty) ...[
+            SizedBox(height: 10.h),
+            WorkspaceTagPill(
+              label:
+                  '${handoff.relatedTaskIds.length} linked ${handoff.relatedTaskIds.length == 1 ? 'task' : 'tasks'}',
+              icon: Icons.task_alt_outlined,
+              color: WorkspaceTokens.slateText,
+              backgroundColor: WorkspaceTokens.softSlate,
+            ),
+          ],
+          if (canReceiverRespond || canInitiatorCancel || canCompleteExit) ...[
+            SizedBox(height: 12.h),
+            Divider(height: 1, color: AppColors.bordercl),
+            SizedBox(height: 10.h),
+            if (canReceiverRespond)
+              Row(
+                children: [
+                  Expanded(
+                    child: WorkspaceDangerButton(
+                      label: 'Reject',
+                      compact: true,
+                      isLoading: submitting,
+                      onPressed: () =>
+                          _respond(context, WorkspaceHandoffStatus.rejected),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: WorkspacePrimaryButton(
+                      label: 'Accept',
+                      compact: true,
+                      isLoading: submitting,
+                      onPressed: () =>
+                          _respond(context, WorkspaceHandoffStatus.accepted),
+                    ),
+                  ),
+                ],
+              ),
+            if (canInitiatorCancel)
+              Padding(
+                padding: EdgeInsets.only(top: canReceiverRespond ? 8.h : 0),
+                child: WorkspaceSecondaryButton(
+                  label: 'Cancel Request',
+                  compact: true,
+                  foregroundColor: AppColors.redColor,
+                  isLoading: submitting,
+                  onPressed: () =>
+                      _respond(context, WorkspaceHandoffStatus.cancelled),
+                ),
+              ),
+            if (canCompleteExit)
+              WorkspacePrimaryButton(
+                label: 'Complete Member Exit',
+                icon: Icons.exit_to_app_rounded,
+                compact: true,
+                isLoading: submitting,
+                onPressed: () => _confirmExit(context),
+              ),
+          ],
         ],
       ),
-    ),
-  );
+    );
+  }
+
+  Future<void> _respond(
+    BuildContext context,
+    WorkspaceHandoffStatus status, [
+    String? reason,
+  ]) async {
+    final label = HandoffVisuals.statusLabel(status);
+    final confirmed = await WorkspaceConfirmationDialog.show(
+      context,
+      title: '$label Handoff?',
+      message: status == WorkspaceHandoffStatus.accepted
+          ? 'Confirm accepting this handoff request.'
+          : status == WorkspaceHandoffStatus.rejected
+          ? 'The requester will be notified that this handoff was declined.'
+          : 'This will withdraw your pending handoff request.',
+      confirmLabel: label,
+      isDestructive: status != WorkspaceHandoffStatus.accepted,
+    );
+    if (!confirmed || !context.mounted) return;
+    await context.read<WorkspaceManagementCubit>().respondToHandoff(
+      projectId: project.id,
+      handoffId: handoff.id,
+      actorId: actorId,
+      status: status,
+      reason: reason,
+    );
+  }
+
+  Future<void> _confirmExit(BuildContext context) async {
+    final confirmed = await WorkspaceConfirmationDialog.show(
+      context,
+      title: 'Complete Member Exit?',
+      message: 'All unfinished tasks linked to this leave request must be reassigned first. The member will be removed from the active roster while historical tasks and comments remain preserved.',
+      confirmLabel: 'Complete Exit',
+      isDestructive: true,
+      icon: Icons.exit_to_app_rounded,
+    );
+    if (!confirmed || !context.mounted) return;
+    await context.read<WorkspaceManagementCubit>().completeLeave(
+      projectId: project.id,
+      handoffId: handoff.id,
+      actorId: actorId,
+    );
+  }
 }

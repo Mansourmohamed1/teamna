@@ -20,4 +20,6 @@ abstract final class AppAssets {
   static const String splash = 'assets/images/logllogin.png';
   static const String splashWaves = 'assets/icons/wave.svg';
   static const String successJson = 'assets/translations/Success.json';
+  static const String homeBackground = 'assets/images/screen.jpeg';
+  static const String background = 'assets/images/back.jpeg';
 }

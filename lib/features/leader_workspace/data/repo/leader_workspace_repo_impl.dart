@@ -26,14 +26,16 @@ class LeaderWorkspaceRepoImpl implements LeaderWorkspaceRepo {
     return remoteDataSource.getUserProfile(userId: userId);
   }
   @override
-Future<void> decideApplication({
-  required String applicationId,
-  required bool accepted,
-}) {
-  return remoteDataSource.decideApplication(
-    applicationId: applicationId,
-    accepted: accepted,
-  );
-}
+  Future<void> decideApplication({
+    required String applicationId,
+    required bool accepted,
+    String? actorId,
+  }) {
+    return remoteDataSource.decideApplication(
+      applicationId: applicationId,
+      accepted: accepted,
+      actorId: actorId,
+    );
+  }
 
 }

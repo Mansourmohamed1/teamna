@@ -12,8 +12,11 @@ class WorkspaceManagementUseCases {
       _repository.watchApplications(projectId);
   Stream<List<WorkspaceHandoff>> watchHandoffs(String projectId) =>
       _repository.watchHandoffs(projectId);
-  Future<void> updateProject(String projectId, Map<String, dynamic> changes) =>
-      _repository.updateProject(projectId, changes);
+  Future<void> updateProject(
+    String projectId,
+    Map<String, dynamic> changes, {
+    String? actorId,
+  }) => _repository.updateProject(projectId, changes, actorId: actorId);
   Future<void> updateMemberLeadership({
     required String projectId,
     required String actorId,

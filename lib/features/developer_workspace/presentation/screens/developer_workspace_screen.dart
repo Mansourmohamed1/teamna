@@ -1,23 +1,22 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
 import 'package:t2mna/core/di/service_locator.dart';
-import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
-
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+import 'package:t2mna/features/project_workspace/data/models/workspace_handoff.dart';
+import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/data/repo/workspace_management_repository_impl.dart';
 import 'package:t2mna/features/project_workspace/domain/usecase/workspace_management_usecases.dart';
+import 'package:t2mna/features/project_workspace/domain/workspace_permission_policy.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_management_cubit.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_overview_cubit.dart';
 import 'package:t2mna/features/project_workspace/presentation/screens/project_settings_screen.dart';
 import 'package:t2mna/features/project_workspace/presentation/screens/workspace_handoffs.dart';
 import 'package:t2mna/features/project_workspace/presentation/screens/workspace_overview.dart';
 import 'package:t2mna/features/project_workspace/presentation/screens/workspace_team.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_shell_header.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/workspace_tabs.dart';
-
 import 'package:t2mna/features/task_management/data/repositories/task_repository_impl.dart';
 import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dart';
 import 'package:t2mna/features/task_management/presentation/cubit/task_cubit.dart';
@@ -28,11 +27,15 @@ class DeveloperWorkspaceScreen extends StatefulWidget {
     super.key,
     required this.project,
     this.overviewCubit,
+    this.workspaceCubit,
+    this.taskCubit,
     this.currentUserId,
   });
 
   final ProjectWorkspaceModel project;
   final WorkspaceOverviewCubit? overviewCubit;
+  final WorkspaceManagementCubit? workspaceCubit;
+  final TaskCubit? taskCubit;
   final String? currentUserId;
 
   @override
@@ -40,21 +43,16 @@ class DeveloperWorkspaceScreen extends StatefulWidget {
       _DeveloperWorkspaceScreenState();
 }
 
-class _DeveloperWorkspaceScreenState
-    extends State<DeveloperWorkspaceScreen> {
+class _DeveloperWorkspaceScreenState extends State<DeveloperWorkspaceScreen> {
   int selectedTab = 0;
-  int selectedBoardFilter = 2;
+  int? selectedBoardFilter;
+  int _boardFilterTrigger = 0;
 
-  late final TaskCubit _taskCubit = TaskCubit(
-    TaskUseCases(TaskRepositoryImpl()),
-  );
+  late final TaskCubit _taskCubit;
+  late final bool _ownsTaskCubit;
 
-  late final WorkspaceManagementCubit _workspaceCubit =
-      WorkspaceManagementCubit(
-        WorkspaceManagementUseCases(
-          WorkspaceManagementRepositoryImpl(),
-        ),
-      )..watchWorkspace(widget.project.id);
+  late final WorkspaceManagementCubit _workspaceCubit;
+  late final bool _ownsWorkspaceCubit;
 
   late final WorkspaceOverviewCubit _overviewCubit;
   late final bool _ownsOverviewCubit;
@@ -63,20 +61,49 @@ class _DeveloperWorkspaceScreenState
   void initState() {
     super.initState();
 
+    _ownsTaskCubit = widget.taskCubit == null;
+    _taskCubit =
+        widget.taskCubit ?? TaskCubit(TaskUseCases(TaskRepositoryImpl()));
+
+    _ownsWorkspaceCubit = widget.workspaceCubit == null;
+    _workspaceCubit =
+        widget.workspaceCubit ??
+        WorkspaceManagementCubit(
+          WorkspaceManagementUseCases(WorkspaceManagementRepositoryImpl()),
+        );
+    if (_ownsWorkspaceCubit) {
+      _workspaceCubit.watchWorkspace(widget.project.id);
+    }
+
     _ownsOverviewCubit = widget.overviewCubit == null;
     _overviewCubit = widget.overviewCubit ?? sl<WorkspaceOverviewCubit>();
-
-    final userId = widget.currentUserId ??
-        FirebaseAuth.instance.currentUser?.uid ??
-        '';
 
     if (_ownsOverviewCubit) {
       _overviewCubit.start(
         initialProject: widget.project,
-        currentUserId: userId,
+        currentUserId: _userId,
         isLeader: false,
       );
     }
+  }
+
+  String get _userId =>
+      widget.currentUserId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
+
+  String _roleLabel(
+    ProjectWorkspaceModel project, [
+    List<ProjectMemberProfile> liveMembers = const [],
+  ]) {
+    final member = WorkspacePermissionPolicy.resolveMember(
+      project,
+      liveMembers,
+      _userId,
+    );
+    final roleText = member?.membership.role.trim() ?? '';
+    if (roleText.isNotEmpty) {
+      return roleText;
+    }
+    return 'Developer';
   }
 
   @override
@@ -84,10 +111,12 @@ class _DeveloperWorkspaceScreenState
     if (_ownsOverviewCubit) {
       _overviewCubit.close();
     }
-
-    _taskCubit.close();
-    _workspaceCubit.close();
-
+    if (_ownsTaskCubit) {
+      _taskCubit.close();
+    }
+    if (_ownsWorkspaceCubit) {
+      _workspaceCubit.close();
+    }
     super.dispose();
   }
 
@@ -98,95 +127,122 @@ class _DeveloperWorkspaceScreenState
         BlocProvider.value(value: _overviewCubit),
         BlocProvider.value(value: _workspaceCubit),
       ],
-      child: Scaffold(
-        backgroundColor: AppColors.backgroundColor,
-        appBar: MainAppBar(
-          title: 'Developer Workspace',
-          action: IconButton(
-            onPressed: _openSettings,
-            icon: const Icon(Icons.settings_outlined),
-          ),
-        ),
-        body: Column(
-          children: [
-            WorkspaceTabs(
-              selectedIndex: selectedTab,
-              labels: const [
-                'Overview',
-                'Team',
-                'My Tasks',
-                'Handoffs',
-              ],
-              onChanged: (index) {
-                setState(() => selectedTab = index);
-              },
-            ),
+      child: BlocBuilder<WorkspaceOverviewCubit, WorkspaceOverviewState>(
+        builder: (context, overviewState) {
+          final activeProject = overviewState is WorkspaceOverviewLoaded
+              ? overviewState.summary.project
+              : widget.project;
 
-            Expanded(
-              child: IndexedStack(
-                index: selectedTab,
-                children: [
-                  // Overview
-                  WorkspaceOverview(
-                    project: widget.project,
-                    onOpenTeam: () {
-                      setState(() => selectedTab = 1);
-                    },
-                    onOpenBoard: (filterIndex) {
-                      setState(() {
-                        selectedTab = 2;
+          return BlocBuilder<
+            WorkspaceManagementCubit,
+            WorkspaceManagementState
+          >(
+            builder: (context, mgmtState) {
+              final pendingHandoffsCount = mgmtState.handoffs
+                  .where(
+                    (h) =>
+                        h.status == WorkspaceHandoffStatus.pending &&
+                        (h.initiatorId == _userId || h.receiverId == _userId),
+                  )
+                  .length;
 
-                        if (filterIndex != null) {
-                          selectedBoardFilter = filterIndex;
-                        }
-                      });
-                    },
-                  ),
-
-                  // Team
-                  WorkspaceTeam(
-                    showManagementActions: false,
-                    project: widget.project,
-                  ),
-
-                  // My Tasks
-                  BlocBuilder<
-                      WorkspaceManagementCubit,
-                      WorkspaceManagementState>(
-                    builder: (context, state) {
-                      return TaskBoardScreen(
-                        project: widget.project,
-                        cubit: _taskCubit,
-                        onlyAssignedToCurrentUser: true,
-                        embedded: true,
-                        members: state.members,
-                      );
-                    },
-                  ),
-
-                  // Handoffs
-                  WorkspaceHandoffs(
-                    project: widget.project,
-                    taskCubit: _taskCubit,
-                    isLeader: false,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+              return Scaffold(
+                backgroundColor: AppColors.backgroundColor,
+                body: Column(
+                  children: [
+                    WorkspaceShellHeader(
+                      project: activeProject,
+                      roleLabel: _roleLabel(activeProject, mgmtState.members),
+                      isLeaderRole: false,
+                      onSettingsTap: () => _openSettings(activeProject),
+                    ),
+                    WorkspaceTabs(
+                      selectedIndex: selectedTab,
+                      labels: const [
+                        'Overview',
+                        'Team',
+                        'My Tasks',
+                        'Handoffs',
+                      ],
+                      icons: const [
+                        Icons.dashboard_outlined,
+                        Icons.groups_outlined,
+                        Icons.task_alt_rounded,
+                        Icons.swap_horiz_rounded,
+                      ],
+                      badgeCounts: {
+                        if (pendingHandoffsCount > 0) 3: pendingHandoffsCount,
+                      },
+                      onChanged: (index) {
+                        setState(() => selectedTab = index);
+                      },
+                    ),
+                    Expanded(
+                      child: IndexedStack(
+                        index: selectedTab,
+                        children: [
+                          WorkspaceOverview(
+                            project: activeProject,
+                            onOpenTeam: () {
+                              setState(() => selectedTab = 1);
+                            },
+                            onOpenBoard: (filterIndex) {
+                              setState(() {
+                                selectedTab = 2;
+                                if (filterIndex != null) {
+                                  selectedBoardFilter = filterIndex;
+                                  _boardFilterTrigger++;
+                                }
+                              });
+                            },
+                          ),
+                          BlocBuilder<TaskCubit, TaskState>(
+                            bloc: _taskCubit,
+                            builder: (context, taskState) => WorkspaceTeam(
+                              showManagementActions: false,
+                              project: activeProject,
+                              currentUserId: _userId,
+                              projectTasks: taskState.tasks,
+                            ),
+                          ),
+                          TaskBoardScreen(
+                            project: activeProject,
+                            cubit: _taskCubit,
+                            onlyAssignedToCurrentUser: true,
+                            embedded: true,
+                            members: mgmtState.members,
+                            currentUserId: _userId,
+                            statusFilterIndex: selectedBoardFilter,
+                            statusFilterTrigger: _boardFilterTrigger,
+                          ),
+                          WorkspaceHandoffs(
+                            project: activeProject,
+                            taskCubit: _taskCubit,
+                            isLeader: false,
+                            currentUserId: _userId,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
 
-  void _openSettings() {
+  void _openSettings(ProjectWorkspaceModel activeProject) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: _workspaceCubit,
           child: ProjectSettingsScreen(
-            project: widget.project,
+            project: activeProject,
             isLeader: false,
+            currentUserId: _userId,
             onOpenHandoffs: () {
               setState(() => selectedTab = 3);
             },

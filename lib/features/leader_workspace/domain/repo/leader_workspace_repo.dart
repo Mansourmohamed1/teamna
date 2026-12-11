@@ -8,8 +8,8 @@ abstract class LeaderWorkspaceRepo {
   });
   Stream<UserProfileModel> getUserProfile({required String userId});
   Future<void> decideApplication({
-  required String applicationId,
-  required bool accepted,
-  
-});
+    required String applicationId,
+    required bool accepted,
+    String? actorId,
+  });
 }

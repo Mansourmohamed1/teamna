@@ -1,165 +1,345 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
+import 'package:t2mna/features/project_workspace/domain/workspace_permission_policy.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_management_cubit.dart';
+import 'package:t2mna/features/project_workspace/presentation/screens/member_details_screen.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
+import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
 
 class WorkspaceTeam extends StatefulWidget {
   const WorkspaceTeam({
     super.key,
     required this.project,
     this.showManagementActions = true,
+    this.currentUserId,
+    this.projectTasks = const [],
   });
+
   final ProjectWorkspaceModel project;
   final bool showManagementActions;
+  final String? currentUserId;
+  final List<ProjectTaskModel> projectTasks;
+
   @override
   State<WorkspaceTeam> createState() => _WorkspaceTeamState();
 }
 
 class _WorkspaceTeamState extends State<WorkspaceTeam> {
+  final _searchController = TextEditingController();
   String _query = '';
   String? _role;
-  String get _userId => FirebaseAuth.instance.currentUser?.uid ?? '';
+
+  String get _userId =>
+      widget.currentUserId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
+
+  /// Backend transactions in WorkspaceManagementRemoteDataSourceImpl enforce
+  /// primary leader ownership for co-leader updates and member removal.
   bool get _canManage =>
-      widget.showManagementActions && widget.project.createdByUserId == _userId;
+      widget.showManagementActions &&
+      WorkspacePermissionPolicy.canManageLeadership(widget.project, _userId);
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => BlocConsumer<WorkspaceManagementCubit, WorkspaceManagementState>(
-    listenWhen: (oldState, newState) =>
-        oldState.error != newState.error ||
-        oldState.successMessage != newState.successMessage,
-    listener: _feedback,
-    builder: (context, state) {
-      final roles =
-          state.members
-              .map((member) => member.membership.role)
-              .where((role) => role.isNotEmpty)
-              .toSet()
-              .toList()
-            ..sort();
-      final members = state.members.where((member) {
-        return (_role == null || member.membership.role == _role) &&
-            '${member.displayName} ${member.subtitle} ${member.membership.role}'
-                .toLowerCase()
-                .contains(_query.toLowerCase());
-      }).toList();
-      return Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppDesign.padding,
-              12,
-              AppDesign.padding,
-              8,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Team',
-                            style: TextStyles.title2.copyWith(
-                              color: AppColors.primaryColor,
-                            ),
-                          ),
-                          Text(
-                            '${state.members.length} project members',
-                            style: TextStyles.caption2.copyWith(
-                              color: AppColors.greyColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_canManage)
-                      const Icon(
-                        Icons.admin_panel_settings_outlined,
-                        color: AppColors.primaryColor,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  onChanged: (value) => setState(() => _query = value),
-                  decoration: InputDecoration(
-                    hintText: 'Search team',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<WorkspaceManagementCubit, WorkspaceManagementState>(
+      listenWhen: (oldState, newState) =>
+          oldState.error != newState.error ||
+          oldState.successMessage != newState.successMessage,
+      listener: _feedback,
+      builder: (context, state) {
+        final sortedMembers = [...state.members]
+          ..sort((a, b) {
+            final aRank =
+                a.userId == widget.project.createdByUserId || a.isLeader
+                ? 0
+                : a.isCoLeader
+                ? 1
+                : 2;
+            final bRank =
+                b.userId == widget.project.createdByUserId || b.isLeader
+                ? 0
+                : b.isCoLeader
+                ? 1
+                : 2;
+            if (aRank != bRank) return aRank.compareTo(bRank);
+            return a.displayName.toLowerCase().compareTo(
+              b.displayName.toLowerCase(),
+            );
+          });
+
+        final roles =
+            sortedMembers
+                .map((m) => m.membership.role.trim())
+                .where((r) => r.isNotEmpty)
+                .toSet()
+                .toList()
+              ..sort();
+
+        final q = _query.trim().toLowerCase();
+        final filteredMembers = sortedMembers.where((member) {
+          if (_role != null && member.membership.role.trim() != _role) {
+            return false;
+          }
+          if (q.isEmpty) return true;
+          final haystack = [
+            member.displayName,
+            member.subtitle,
+            member.membership.role,
+            ...(member.profile?.skills ?? const <String>[]),
+          ].join(' ').toLowerCase();
+          return haystack.contains(q);
+        }).toList();
+
+        final leadersCount = sortedMembers
+            .where((m) => m.isLeader || m.isCoLeader)
+            .length;
+        final subtitle = sortedMembers.isEmpty
+            ? 'Loading team roster'
+            : '$leadersCount leadership · ${sortedMembers.length - leadersCount} contributors';
+
+        return Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppDesign.padding,
+                14.h,
+                AppDesign.padding,
+                10.h,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  WorkspaceSectionHeader(
+                    title: 'Team',
+                    subtitle: subtitle,
+                    count: sortedMembers.length,
+                    trailing: _canManage
+                        ? const WorkspaceStatusBadge(
+                            label: 'Leader Admin',
+                            color: AppColors.primaryColor,
+                            backgroundColor: AppColors.lightPurpleColor,
+                            icon: Icons.admin_panel_settings_outlined,
+                            compact: true,
+                          )
+                        : null,
                   ),
-                ),
-                if (roles.isNotEmpty)
-                  SizedBox(
-                    height: 42,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        ChoiceChip(
-                          label: const Text('All'),
-                          selected: _role == null,
-                          onSelected: (_) => setState(() => _role = null),
+                  SizedBox(height: 12.h),
+                  WorkspaceSearchField(
+                    controller: _searchController,
+                    query: _query,
+                    hintText: 'Search members by name, role, or skill...',
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                  if (roles.isNotEmpty) ...[
+                    SizedBox(height: 10.h),
+                    WorkspaceFilterPillBar<String?>(
+                      selectedValue: _role,
+                      onSelected: (value) => setState(() => _role = value),
+                      items: [
+                        WorkspaceFilterItem<String?>(
+                          value: null,
+                          label: 'All',
+                          count: sortedMembers.length,
                         ),
-                        const SizedBox(width: 7),
                         ...roles.map(
-                          (role) => Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 7),
-                            child: ChoiceChip(
-                              label: Text(role),
-                              selected: _role == role,
-                              onSelected: (_) => setState(() => _role = role),
-                            ),
+                          (role) => WorkspaceFilterItem<String?>(
+                            value: role,
+                            label: WorkspaceTokens.formatLabel(role),
+                            count: sortedMembers
+                                .where((m) => m.membership.role.trim() == role)
+                                .length,
                           ),
                         ),
                       ],
                     ),
-                  ),
-              ],
+                  ],
+                ],
+              ),
             ),
-          ),
-          Expanded(child: _body(state, members)),
-        ],
-      );
-    },
-  );
+            Expanded(child: _body(context, state, filteredMembers)),
+          ],
+        );
+      },
+    );
+  }
 
   Widget _body(
+    BuildContext context,
     WorkspaceManagementState state,
     List<ProjectMemberProfile> members,
   ) {
-    if (state.loading && state.members.isEmpty)
-      return const Center(child: CircularProgressIndicator());
-    if (state.error != null && state.members.isEmpty)
-      return _TeamMessage(state.error!, Icons.cloud_off_rounded);
-    if (members.isEmpty)
-      return const _TeamMessage(
-        'No team members match this view.',
-        Icons.groups_outlined,
+    if (state.loading && state.members.isEmpty) {
+      return WorkspaceLoadingSkeleton(
+        padding: EdgeInsets.fromLTRB(
+          AppDesign.padding,
+          4.h,
+          AppDesign.padding,
+          96.h,
+        ),
       );
+    }
+
+    if (state.error != null && state.members.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.all(AppDesign.padding),
+        child: WorkspaceErrorState(
+          title: 'Could Not Load Team',
+          message: state.error!,
+          onRetry: () => context
+              .read<WorkspaceManagementCubit>()
+              .watchWorkspace(widget.project.id),
+        ),
+      );
+    }
+
+    if (members.isEmpty) {
+      final hasFilter = _query.trim().isNotEmpty || _role != null;
+      return ListView(
+        padding: EdgeInsets.all(AppDesign.padding),
+        children: [
+          SizedBox(height: 20.h),
+          WorkspaceEmptyState(
+            icon: Icons.groups_outlined,
+            title: hasFilter ? 'No Matching Members' : 'No Team Members Yet',
+            subtitle: hasFilter
+                ? 'Try clearing your search or role filter.'
+                : 'Accepted applicants and collaborators will appear here.',
+            actionLabel: hasFilter ? 'Clear Filters' : null,
+            onAction: hasFilter
+                ? () {
+                    _searchController.clear();
+                    setState(() {
+                      _query = '';
+                      _role = null;
+                    });
+                  }
+                : null,
+          ),
+        ],
+      );
+    }
+
     return ListView.separated(
-      padding: EdgeInsets.fromLTRB(AppDesign.padding, 6, AppDesign.padding, 96),
-      itemCount: members.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 9),
-      itemBuilder: (_, index) => _MemberCard(
-        member: members[index],
-        project: widget.project,
-        actorId: _userId,
-        canManage: _canManage,
+      padding: EdgeInsets.fromLTRB(
+        AppDesign.padding,
+        4.h,
+        AppDesign.padding,
+        96.h,
       ),
+      itemCount: members.length,
+      separatorBuilder: (_, _) => SizedBox(height: 10.h),
+      itemBuilder: (context, index) {
+        final member = members[index];
+        final isSelf = member.userId == _userId;
+        final canManageMember = _canManage && !isSelf;
+        return WorkspaceMemberCard(
+          member: member,
+          isCurrentUser: isSelf,
+          onTap: () => _openDetails(context, member),
+          trailing: canManageMember
+              ? PopupMenuButton<String>(
+                  icon: Icon(
+                    Icons.more_vert_rounded,
+                    size: 20.sp,
+                    color: AppColors.greyColor,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                  onSelected: (action) {
+                    if (action == 'profile') {
+                      _openDetails(context, member);
+                    } else if (action == 'access') {
+                      _showAccess(context, member);
+                    } else if (action == 'remove') {
+                      _confirmRemove(context, member);
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'profile',
+                      child: Text('View profile'),
+                    ),
+                    PopupMenuItem(
+                      value: 'access',
+                      child: Text('Co-leader access'),
+                    ),
+                    PopupMenuItem(
+                      value: 'remove',
+                      child: Text('Remove from project'),
+                    ),
+                  ],
+                )
+              : null,
+        );
+      },
+    );
+  }
+
+  void _openDetails(BuildContext context, ProjectMemberProfile member) {
+    final cubit = context.read<WorkspaceManagementCubit>();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: cubit,
+          child: MemberDetailsScreen(
+            member: member,
+            project: widget.project,
+            actorId: _userId,
+            canManage: _canManage,
+            projectTasks: widget.projectTasks,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showAccess(BuildContext context, ProjectMemberProfile member) {
+    final cubit = context.read<WorkspaceManagementCubit>();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: CoLeaderAccessSheet(
+          member: member,
+          project: widget.project,
+          actorId: _userId,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmRemove(
+    BuildContext context,
+    ProjectMemberProfile member,
+  ) async {
+    final confirmed = await WorkspaceConfirmationDialog.show(
+      context,
+      title: 'Remove ${member.displayName}?',
+      message:
+          '${member.displayName} will no longer have access to this workspace. Historical tasks and comments are preserved.',
+      confirmLabel: 'Remove',
+      isDestructive: true,
+      icon: Icons.person_remove_outlined,
+    );
+    if (!confirmed || !context.mounted) return;
+    await context.read<WorkspaceManagementCubit>().removeMember(
+      projectId: widget.project.id,
+      actorId: _userId,
+      memberId: member.userId,
     );
   }
 
@@ -172,345 +352,4 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
       context.read<WorkspaceManagementCubit>().clearFeedback();
     }
   }
-}
-
-class _MemberCard extends StatelessWidget {
-  const _MemberCard({
-    required this.member,
-    required this.project,
-    required this.actorId,
-    required this.canManage,
-  });
-  final ProjectMemberProfile member;
-  final ProjectWorkspaceModel project;
-  final String actorId;
-  final bool canManage;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: () => _showDetails(context),
-    borderRadius: BorderRadius.circular(16),
-    child: Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.primaryColor.withValues(alpha: .08),
-        ),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 23,
-            backgroundColor: AppColors.lightPurpleColor,
-            backgroundImage: member.profile?.photoUrl?.isNotEmpty == true
-                ? NetworkImage(member.profile!.photoUrl!)
-                : null,
-            child: member.profile?.photoUrl?.isNotEmpty == true
-                ? null
-                : Text(
-                    member.profile?.initials.isNotEmpty == true
-                        ? member.profile!.initials
-                        : '?',
-                    style: const TextStyle(
-                      color: AppColors.primaryColor,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  member.displayName,
-                  style: TextStyles.caption.copyWith(
-                    color: AppColors.primaryColor,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  member.subtitle.isEmpty ? 'Project member' : member.subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyles.caption2.copyWith(
-                    color: AppColors.greyColor,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Wrap(
-                  spacing: 5,
-                  children: [
-                    _RoleChip(
-                      member.isLeader
-                          ? 'Leader'
-                          : member.isCoLeader
-                          ? 'Co-leader'
-                          : member.membership.role,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (canManage && member.userId != actorId)
-            PopupMenuButton<String>(
-              onSelected: (action) => action == 'access'
-                  ? _showAccess(context)
-                  : _confirmRemove(context),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'access', child: Text('Co-leader access')),
-                PopupMenuItem(
-                  value: 'remove',
-                  child: Text('Remove from project'),
-                ),
-              ],
-            ),
-        ],
-      ),
-    ),
-  );
-
-  void _showDetails(BuildContext context) => showModalBottomSheet(
-    context: context,
-    backgroundColor: Colors.transparent,
-    builder: (_) => SafeArea(
-      child: Container(
-        padding: const EdgeInsets.all(22),
-        decoration: const BoxDecoration(
-          color: AppColors.backgroundColor,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: AppColors.lightPurpleColor,
-                  backgroundImage: member.profile?.photoUrl?.isNotEmpty == true
-                      ? NetworkImage(member.profile!.photoUrl!)
-                      : null,
-                  child: member.profile?.photoUrl?.isNotEmpty == true
-                      ? null
-                      : Text(
-                          member.profile?.initials.isNotEmpty == true
-                              ? member.profile!.initials
-                              : member.displayName.substring(0, 1),
-                          style: TextStyles.caption.copyWith(
-                            color: AppColors.primaryColor,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        member.displayName,
-                        style: TextStyles.title2.copyWith(
-                          color: AppColors.primaryColor,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        member.subtitle,
-                        style: TextStyles.caption2.copyWith(
-                          color: AppColors.greyColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                _RoleChip(
-                  member.isLeader
-                      ? 'Leader'
-                      : member.isCoLeader
-                      ? 'Co-leader'
-                      : member.membership.role,
-                ),
-              ],
-            ),
-            if ((member.profile?.bio ?? '').isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text(member.profile!.bio),
-            ],
-            if ((member.profile?.skills ?? const <String>[]).isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: member.profile!.skills
-                    .map((skill) => Chip(label: Text(skill)))
-                    .toList(),
-              ),
-            ],
-          ],
-        ),
-      ),
-    ),
-  );
-
-  void _showAccess(BuildContext context) {
-    var coLeader = member.isCoLeader;
-    final permissions = Map<String, bool>.from(member.permissions);
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => SafeArea(
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(
-              color: AppColors.backgroundColor,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Co-leader access',
-                  style: TextStyles.title2.copyWith(
-                    color: AppColors.primaryColor,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Permissions apply only to this project.',
-                  style: TextStyles.caption2.copyWith(
-                    color: AppColors.greyColor,
-                  ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Make co-leader'),
-                  value: coLeader,
-                  onChanged: (value) => setSheetState(() => coLeader = value),
-                ),
-                if (coLeader)
-                  ...WorkspacePermission.values.map(
-                    (permission) => CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(_permissionLabel(permission)),
-                      value: permissions[permission.name] ?? false,
-                      onChanged: (value) => setSheetState(
-                        () => permissions[permission.name] = value ?? false,
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: () async {
-                    await context
-                        .read<WorkspaceManagementCubit>()
-                        .updateMemberLeadership(
-                          projectId: project.id,
-                          actorId: actorId,
-                          memberId: member.userId,
-                          leadershipRole: coLeader
-                              ? WorkspaceLeadershipRole.coLeader
-                              : WorkspaceLeadershipRole.member,
-                          permissions: coLeader ? permissions : {},
-                        );
-                    if (sheetContext.mounted) Navigator.pop(sheetContext);
-                  },
-                  child: const Text('Save access'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _confirmRemove(BuildContext context) => showDialog(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: const Text('Remove member?'),
-      content: Text(
-        '${member.displayName} will no longer have access. Historical tasks and comments are preserved.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialog),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () {
-            Navigator.pop(dialog);
-            context.read<WorkspaceManagementCubit>().removeMember(
-              projectId: project.id,
-              actorId: actorId,
-              memberId: member.userId,
-            );
-          },
-          child: const Text('Remove'),
-        ),
-      ],
-    ),
-  );
-  String _permissionLabel(WorkspacePermission permission) =>
-      switch (permission) {
-        WorkspacePermission.manageApplications => 'Manage applications',
-        WorkspacePermission.createTasks => 'Create tasks',
-        WorkspacePermission.assignTasks => 'Assign tasks',
-        WorkspacePermission.manageTasks => 'Manage tasks',
-        WorkspacePermission.manageMembers => 'Manage members',
-        WorkspacePermission.editProject => 'Edit project',
-      };
-}
-
-class _RoleChip extends StatelessWidget {
-  const _RoleChip(this.label);
-  final String label;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-    decoration: BoxDecoration(
-      color: AppColors.lightPurpleColor,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Text(
-      label,
-      style: const TextStyle(
-        fontSize: 10,
-        color: AppColors.primaryColor,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  );
-}
-
-class _TeamMessage extends StatelessWidget {
-  const _TeamMessage(this.message, this.icon);
-  final String message;
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(30),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 42, color: AppColors.primaryColor),
-          const SizedBox(height: 10),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: TextStyles.caption.copyWith(color: AppColors.greyColor),
-          ),
-        ],
-      ),
-    ),
-  );
 }

@@ -1,73 +1,78 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-
-import 'package:t2mna/core/constants/app_fonts.dart';
-import 'package:t2mna/core/constants/app_sizes.dart';
+import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/di/injection.dart';
-import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/core/theme/app_text_style.dart';
-
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/cubit/leader_workspace_application_cubit.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/cubit/user_profile_cubit.dart';
-import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/applicant_card.dart';
-import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
-
-import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/role_filter_tabs.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/applicant_details_screen.dart';
+import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/applicant_card.dart';
+import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
+import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
 class LeaderApplicantsView extends StatelessWidget {
   const LeaderApplicantsView({
     super.key,
     required this.project,
     required this.canManageApplications,
+    this.applicationCubit,
+    this.profileCubitBuilder,
   });
 
   final ProjectWorkspaceModel project;
   final bool canManageApplications;
+  final LeaderWorkspaceApplicationCubit? applicationCubit;
+  final UserProfileCubit Function()? profileCubitBuilder;
 
   @override
   Widget build(BuildContext context) {
     if (!canManageApplications) {
-      return const _ApplicationsPermissionNotice();
+      return Padding(
+        padding: EdgeInsets.all(AppDesign.padding),
+        child: const Center(
+          child: WorkspaceEmptyState(
+            icon: Icons.admin_panel_settings_outlined,
+            title: 'Applications Restricted',
+            subtitle: 'Application management is not enabled for your role in this workspace.',
+          ),
+        ),
+      );
     }
+
+    if (applicationCubit != null) {
+      return BlocProvider.value(
+        value: applicationCubit!,
+        child: LeaderApplicantsContent(
+          project: project,
+          profileCubitBuilder: profileCubitBuilder,
+        ),
+      );
+    }
+
     return BlocProvider(
       create: (_) =>
           getIt<LeaderWorkspaceApplicationCubit>()
             ..getApplications(projectId: project.id),
-
-      child: LeaderApplicantsContent(project: project),
+      child: LeaderApplicantsContent(
+        project: project,
+        profileCubitBuilder: profileCubitBuilder,
+      ),
     );
   }
 }
 
-class _ApplicationsPermissionNotice extends StatelessWidget {
-  const _ApplicationsPermissionNotice();
-  @override
-  Widget build(BuildContext context) => const Center(
-    child: Padding(
-      padding: EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.admin_panel_settings_outlined, size: 44),
-          SizedBox(height: 12),
-          Text(
-            'Application management is not enabled for your role.',
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 class LeaderApplicantsContent extends StatefulWidget {
-  const LeaderApplicantsContent({super.key, required this.project});
+  const LeaderApplicantsContent({
+    super.key,
+    required this.project,
+    this.profileCubitBuilder,
+  });
 
   final ProjectWorkspaceModel project;
+  final UserProfileCubit Function()? profileCubitBuilder;
 
   @override
   State<LeaderApplicantsContent> createState() =>
@@ -75,56 +80,68 @@ class LeaderApplicantsContent extends StatefulWidget {
 }
 
 class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
-  int _selectedTabIndex = 0;
-  String _status = 'pending';
+  final _searchController = TextEditingController();
+  String _query = '';
+  String? _selectedRole;
+  String _statusFilter = 'all';
+  final Set<String> _processingApplicationIds = {};
+  final Map<String, UserProfileModel> _resolvedProfiles = {};
 
-  late final List<String> _categories = widget.project.requiredRoles.values
-      .map((role) => role.title)
-      .toSet()
-      .toList();
+  late final List<String> _roleCategories = {
+    ...widget.project.requiredRoles.values.map((role) => role.title),
+  }.where((r) => r.trim().isNotEmpty).toList();
 
-  // Get role title from category.
-  String _getRoleTitle(String category) {
-    return widget.project.requiredRoles.values
-        .firstWhere((role) => role.title == category)
-        .title;
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
-  // Get applications count for each role.
-  List<String> _getTabLabels(List<ProjectApplicationModel> applications) {
-    return _categories.map((category) {
-      final roleTitle = _getRoleTitle(category);
-
-      final count = applications.where((application) {
-        return application.roleTitle == roleTitle &&
-            application.status == 'pending';
-      }).length;
-
-      return '$category · $count';
-    }).toList();
-  }
-
-  // Filter actual stored applications by selected role and status.
-  List<ProjectApplicationModel> _getFilteredApplications(
+  List<ProjectApplicationModel> _filterApplications(
     List<ProjectApplicationModel> applications,
   ) {
-    if (_categories.isEmpty) {
-      return applications
-          .where((application) => application.status == _status)
-          .toList();
-    }
-
-    final selectedCategory =
-        _categories[_selectedTabIndex.clamp(0, _categories.length - 1)];
-    final selectedRoleTitle = _getRoleTitle(selectedCategory);
-
-    return applications.where((application) {
-      return application.roleTitle == selectedRoleTitle &&
-          application.status == _status;
+    final q = _query.trim().toLowerCase();
+    return applications.where((app) {
+      if (_selectedRole != null && app.roleTitle != _selectedRole) {
+        return false;
+      }
+      if (_statusFilter != 'all' &&
+          app.status.trim().toLowerCase() != _statusFilter) {
+        return false;
+      }
+      if (q.isEmpty) return true;
+      final profile = _resolvedProfiles[app.applicantId];
+      final haystack = [
+        profile?.fullName ?? '',
+        profile?.roleAndCity ?? '',
+        ...(profile?.skills ?? const <String>[]),
+        app.roleTitle,
+        app.pitch,
+      ].join(' ').toLowerCase();
+      return haystack.contains(q);
     }).toList();
   }
 
-  final Set<String> _processingApplicationIds = {};
+  Future<void> _confirmAndDecide(
+    ProjectApplicationModel application, {
+    required bool accepted,
+  }) async {
+    final confirmed = await WorkspaceConfirmationDialog.show(
+      context,
+      title: accepted ? 'Accept Application?' : 'Reject Application?',
+      message: accepted
+          ? 'This adds the applicant to ${widget.project.projectName} for the ${application.roleTitle} role.'
+          : 'The applicant will see this application as rejected.',
+      confirmLabel: accepted ? 'Accept' : 'Reject',
+      isDestructive: !accepted,
+      icon: accepted
+          ? Icons.person_add_alt_1_outlined
+          : Icons.person_off_outlined,
+    );
+    if (!confirmed || !mounted) return;
+    await _handleDecision(application, accepted: accepted);
+  }
+
   Future<void> _handleDecision(
     ProjectApplicationModel application, {
     required bool accepted,
@@ -147,10 +164,11 @@ class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.floating,
           content: Text(
             accepted
-                ? 'Application accepted successfully!'
-                : 'Application rejected successfully.',
+                ? 'Application accepted successfully.'
+                : 'Application rejected.',
           ),
         ),
       );
@@ -159,6 +177,7 @@ class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.floating,
           content: Text(
             'Failed to ${accepted ? 'accept' : 'reject'} application: $error',
           ),
@@ -173,187 +192,245 @@ class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
     }
   }
 
-  Widget actionTile({
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBgColor,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      onTap: onTap,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-      ),
-      tileColor: AppColors.whiteColor,
-      leading: Container(
-        width: 42.w,
-        height: 42.w,
-        decoration: BoxDecoration(
-          color: iconBgColor,
-          borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-        ),
-        child: Icon(icon, color: iconColor, size: AppSizes.iconMedium.sp),
-      ),
-      title: Text(
-        title,
-        style: TextStyles.caption.copyWith(
-          fontFamily: AppFonts.Poppins,
-          color: AppColors.blackColor,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: TextStyles.caption2.copyWith(
-          fontFamily: AppFonts.Poppins,
-          color: AppColors.blurcl,
-        ),
-      ),
-      trailing: Icon(
-        Icons.arrow_forward_ios_rounded,
-        size: 14.sp,
-        color: AppColors.blurcl,
-      ),
-    );
-  }
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<
+      LeaderWorkspaceApplicationCubit,
+      LeaderWorkspaceApplicationState
+    >(
+      builder: (context, state) {
+        final applications = state is LeaderWorkspaceApplicationSuccess
+            ? state.applications
+            : const <ProjectApplicationModel>[];
+        final pendingCount = applications
+            .where((a) => a.status.trim().toLowerCase() == 'pending')
+            .length;
+        final acceptedCount = applications
+            .where((a) => a.status.trim().toLowerCase() == 'accepted')
+            .length;
+        final rejectedCount = applications
+            .where((a) => a.status.trim().toLowerCase() == 'rejected')
+            .length;
 
-  Widget _buildLoading() {
-    return const Center(child: CircularProgressIndicator());
-  }
+        final allRoles = {
+          ..._roleCategories,
+          ...applications
+              .map((a) => a.roleTitle.trim())
+              .where((r) => r.isNotEmpty),
+        }.toList();
 
-  Widget _buildError(String message) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(AppSizes.lg.w),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        return Column(
           children: [
-            Icon(
-              Icons.error_outline_rounded,
-              color: AppColors.redColor,
-              size: 40.sp,
-            ),
-            SizedBox(height: AppSizes.md.h),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyles.caption.copyWith(
-                fontFamily: AppFonts.Poppins,
-                color: AppColors.redColor,
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppDesign.padding,
+                14.h,
+                AppDesign.padding,
+                10.h,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  WorkspaceSectionHeader(
+                    title: 'Applications',
+                    subtitle: 'Review candidates and grow your project team',
+                    count: applications.length,
+                    trailing: pendingCount > 0
+                        ? WorkspaceStatusBadge(
+                            label: '$pendingCount pending',
+                            color: AppColors.orangeColor,
+                            backgroundColor: WorkspaceTokens.softOrange,
+                            compact: true,
+                          )
+                        : null,
+                  ),
+                  SizedBox(height: 12.h),
+                  WorkspaceSearchField(
+                    controller: _searchController,
+                    query: _query,
+                    hintText: 'Search applicants, skills, or pitch...',
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                  if (allRoles.isNotEmpty) ...[
+                    SizedBox(height: 10.h),
+                    WorkspaceFilterPillBar<String?>(
+                      selectedValue: _selectedRole,
+                      onSelected: (value) =>
+                          setState(() => _selectedRole = value),
+                      items: [
+                        WorkspaceFilterItem<String?>(
+                          value: null,
+                          label: 'All Roles',
+                          count: applications.length,
+                        ),
+                        ...allRoles.map(
+                          (role) => WorkspaceFilterItem<String?>(
+                            value: role,
+                            label: role,
+                            count: applications
+                                .where(
+                                  (a) =>
+                                      a.roleTitle == role &&
+                                      a.status.toLowerCase() == 'pending',
+                                )
+                                .length,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  SizedBox(height: 8.h),
+                  WorkspaceFilterPillBar<String>(
+                    selectedValue: _statusFilter,
+                    onSelected: (value) =>
+                        setState(() => _statusFilter = value),
+                    items: [
+                      WorkspaceFilterItem(
+                        value: 'all',
+                        label: 'All',
+                        count: applications.length,
+                      ),
+                      WorkspaceFilterItem(
+                        value: 'pending',
+                        label: 'Pending',
+                        count: pendingCount,
+                        dotColor: AppColors.orangeColor,
+                      ),
+                      WorkspaceFilterItem(
+                        value: 'accepted',
+                        label: 'Accepted',
+                        count: acceptedCount,
+                        dotColor: AppColors.greenColor,
+                      ),
+                      WorkspaceFilterItem(
+                        value: 'rejected',
+                        label: 'Rejected',
+                        count: rejectedCount,
+                        dotColor: AppColors.redColor,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            SizedBox(height: AppSizes.lg.h),
-            AppButton(
-              text: 'Try again',
-              onPressed: () {
-                context.read<LeaderWorkspaceApplicationCubit>().getApplications(
-                  projectId: widget.project.id,
-                );
-              },
-            ),
+            Expanded(child: _buildBody(context, state, applications)),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildEmpty() {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+  Widget _buildBody(
+    BuildContext context,
+    LeaderWorkspaceApplicationState state,
+    List<ProjectApplicationModel> applications,
+  ) {
+    if (state is LeaderWorkspaceApplicationInitial ||
+        state is LeaderWorkspaceApplicationLoading) {
+      return WorkspaceLoadingSkeleton(
+        padding: EdgeInsets.fromLTRB(
+          AppDesign.padding,
+          4.h,
+          AppDesign.padding,
+          96.h,
+        ),
+      );
+    }
+
+    if (state is LeaderWorkspaceApplicationError) {
+      return Padding(
+        padding: EdgeInsets.all(AppDesign.padding),
+        child: WorkspaceErrorState(
+          title: 'Could Not Load Applications',
+          message: state.message,
+          onRetry: () => context
+              .read<LeaderWorkspaceApplicationCubit>()
+              .getApplications(projectId: widget.project.id),
+        ),
+      );
+    }
+
+    final filtered = _filterApplications(applications);
+
+    if (filtered.isEmpty) {
+      final hasFilter =
+          _query.trim().isNotEmpty ||
+          _selectedRole != null ||
+          _statusFilter != 'all';
+      return ListView(
+        padding: EdgeInsets.all(AppDesign.padding),
         children: [
-          Icon(
-            Icons.people_outline_rounded,
-            size: 55.sp,
-            color: AppColors.lightPrimaryColor,
-          ),
-          SizedBox(height: AppSizes.md.h),
-          Text(
-            'No pending applicants.',
-            style: TextStyles.caption.copyWith(
-              fontFamily: AppFonts.Poppins,
-              color: AppColors.lightPrimaryColor,
-            ),
+          SizedBox(height: 18.h),
+          WorkspaceEmptyState(
+            icon: Icons.people_outline_rounded,
+            title: hasFilter ? 'No Matching Applicants' : 'No Applications Yet',
+            subtitle: hasFilter
+                ? 'Try switching status or role filters to see other applicants.'
+                : 'When developers apply to your open roles, they will appear here.',
+            actionLabel: hasFilter ? 'Reset Filters' : null,
+            onAction: hasFilter
+                ? () {
+                    _searchController.clear();
+                    setState(() {
+                      _query = '';
+                      _selectedRole = null;
+                      _statusFilter = 'all';
+                    });
+                  }
+                : null,
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildApplications(List<ProjectApplicationModel> applications) {
-    final filteredApplications = _getFilteredApplications(applications);
-
-    if (filteredApplications.isEmpty) {
-      return _buildEmpty();
+      );
     }
 
     return ListView.separated(
-      padding: EdgeInsets.only(bottom: AppSizes.lg.h),
-      itemCount: filteredApplications.length,
-      separatorBuilder: (_, __) => SizedBox(height: 16.h),
+      padding: EdgeInsets.fromLTRB(
+        AppDesign.padding,
+        4.h,
+        AppDesign.padding,
+        96.h,
+      ),
+      itemCount: filtered.length,
+      separatorBuilder: (_, _) => SizedBox(height: 12.h),
       itemBuilder: (context, index) {
-        final application = filteredApplications[index];
+        final application = filtered[index];
+        final isProcessing = _processingApplicationIds.contains(application.id);
 
-        // لو مفيش applicantId، اعرض الكارت من غير بيانات البروفايل.
         if (application.applicantId.trim().isEmpty) {
           return ApplicantCard(
             key: ValueKey(application.id),
             applicant: application,
             userProfile: null,
-            onAccept: () {
-              _handleDecision(application, accepted: true);
-            },
-            onReject: () {
-              _handleDecision(application, accepted: false);
-            },
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ApplicantDetailsScreen(
-                  application: application,
-                  profile: null,
-                  onDecision: (accepted) =>
-                      _handleDecision(application, accepted: accepted),
-                ),
-              ),
-            ),
+            isProcessing: isProcessing,
+            onAccept: () => _confirmAndDecide(application, accepted: true),
+            onReject: () => _confirmAndDecide(application, accepted: false),
+            onTap: () => _openDetails(application, null),
           );
         }
 
         return BlocProvider(
           key: ValueKey(application.id),
           create: (_) =>
-              getIt<UserProfileCubit>()
+              (widget.profileCubitBuilder?.call() ?? getIt<UserProfileCubit>())
                 ..getUserProfile(userId: application.applicantId),
-          child: BlocBuilder<UserProfileCubit, UserProfileState>(
-            builder: (context, state) {
+          child: BlocConsumer<UserProfileCubit, UserProfileState>(
+            listener: (context, profileState) {
+              if (profileState is UserProfileSuccess) {
+                _resolvedProfiles[application.applicantId] =
+                    profileState.profile;
+              }
+            },
+            builder: (context, profileState) {
+              final profile = profileState is UserProfileSuccess
+                  ? profileState.profile
+                  : _resolvedProfiles[application.applicantId];
               return ApplicantCard(
                 applicant: application,
-
-                // هنا بنباصي UserProfileModel نفسه للكارت.
-                userProfile: state is UserProfileSuccess ? state.profile : null,
-
-                onAccept: () {
-                  _handleDecision(application, accepted: true);
-                },
-                onReject: () {
-                  _handleDecision(application, accepted: false);
-                },
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ApplicantDetailsScreen(
-                      application: application,
-                      profile: state is UserProfileSuccess
-                          ? state.profile
-                          : null,
-                      onDecision: (accepted) =>
-                          _handleDecision(application, accepted: accepted),
-                    ),
-                  ),
-                ),
+                userProfile: profile,
+                isProcessing: isProcessing,
+                onAccept: () => _confirmAndDecide(application, accepted: true),
+                onReject: () => _confirmAndDecide(application, accepted: false),
+                onTap: () => _openDetails(application, profile),
               );
             },
           ),
@@ -362,103 +439,19 @@ class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
     );
   }
 
-  Widget _buildBody() {
-    return BlocBuilder<
-      LeaderWorkspaceApplicationCubit,
-      LeaderWorkspaceApplicationState
-    >(
-      builder: (context, state) {
-        if (state is LeaderWorkspaceApplicationInitial ||
-            state is LeaderWorkspaceApplicationLoading) {
-          return _buildLoading();
-        }
-
-        if (state is LeaderWorkspaceApplicationError) {
-          return _buildError(state.message);
-        }
-
-        if (state is LeaderWorkspaceApplicationSuccess) {
-          return _buildApplications(state.applications);
-        }
-
-        return const SizedBox.shrink();
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSizes.screenHorizontalPadding.w,
-      ),
-      child: Column(
-        children: [
-          SizedBox(height: AppSizes.lg.h),
-
-          BlocBuilder<
-            LeaderWorkspaceApplicationCubit,
-            LeaderWorkspaceApplicationState
-          >(
-            builder: (context, state) {
-              if (state is LeaderWorkspaceApplicationSuccess &&
-                  _categories.isNotEmpty) {
-                final labels = _getTabLabels(state.applications);
-
-                return RoleFilterTabs(
-                  tabs: labels,
-                  selectedIndex: _selectedTabIndex,
-                  onTabSelected: (index) {
-                    setState(() {
-                      _selectedTabIndex = index;
-                    });
-                  },
-                );
-              }
-
-              if (_categories.isNotEmpty) {
-                return RoleFilterTabs(
-                  tabs: _categories.map((category) => '$category · 0').toList(),
-                  selectedIndex: _selectedTabIndex,
-                  onTabSelected: (index) {
-                    setState(() {
-                      _selectedTabIndex = index;
-                    });
-                  },
-                );
-              }
-
-              return const SizedBox.shrink();
-            },
-          ),
-
-          SizedBox(height: AppSizes.lg.h),
-
-          SizedBox(
-            height: 40.h,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: ['pending', 'accepted', 'rejected']
-                  .map(
-                    (status) => Padding(
-                      padding: EdgeInsetsDirectional.only(end: AppSizes.sm.w),
-                      child: ChoiceChip(
-                        label: Text(
-                          status[0].toUpperCase() + status.substring(1),
-                        ),
-                        selected: _status == status,
-                        onSelected: (_) => setState(() => _status = status),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-
-          SizedBox(height: AppSizes.md.h),
-
-          Expanded(child: _buildBody()),
-        ],
+  void _openDetails(
+    ProjectApplicationModel application,
+    UserProfileModel? profile,
+  ) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ApplicantDetailsScreen(
+          application: application,
+          profile: profile,
+          onDecision: (accepted) =>
+              _handleDecision(application, accepted: accepted),
+        ),
       ),
     );
   }
