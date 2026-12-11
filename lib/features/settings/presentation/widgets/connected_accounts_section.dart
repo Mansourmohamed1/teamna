@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import 'account_colors.dart';
 import 'connected_account_tile.dart';
 
@@ -46,10 +46,7 @@ class ConnectedAccountsSection extends StatelessWidget {
                 connected: true,
                 iconBackground: AccountColors.blue,
               ),
-              Divider(
-                height: 1,
-                color: AccountColors.border,
-              ),
+              Divider(height: 1, color: AccountColors.border),
               ConnectedAccountTile(
                 title: 'GitHub',
                 subtitle: 'Show repos on your profile',

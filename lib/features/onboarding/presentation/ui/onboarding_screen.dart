@@ -23,10 +23,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool get _isLast => _index == onboardingItems.length - 1;
 
   void _goTo(int page) => _controller.animateToPage(
-        page,
-        duration: AppDurations.normal,
-        curve: Curves.easeInOut,
-      );
+    page,
+    duration: AppDurations.normal,
+    curve: Curves.easeInOut,
+  );
 
   Future<void> _finishOnboarding() async {
     await sl<CacheHelper>().setOnboardingSeen();

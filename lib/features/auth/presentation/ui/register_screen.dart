@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -47,9 +46,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_agreed) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Please agree to the Terms and Privacy Policy',
-          ),
+          content: Text('Please agree to the Terms and Privacy Policy'),
         ),
       );
       return;
@@ -67,16 +64,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state is AuthError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message)),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(state.message)));
         }
 
         if (state is AuthRegisterSuccess) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Account created successfully'),
-            ),
+            const SnackBar(content: Text('Account created successfully')),
           );
           Navigator.pushNamedAndRemoveUntil(
             context,
@@ -155,8 +149,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           hint: 'Your full name',
                           prefixIcon: Icons.person_outline,
                           controller: _nameController,
-                          validator: (value) =>
-                              AppValidators.required(
+                          validator: (value) => AppValidators.required(
                             value,
                             message: 'Enter your full name',
                           ),
@@ -182,10 +175,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           controller: _passwordController,
                           isPassword: true,
                           validator: (value) =>
-                              AppValidators.password(
-                            value,
-                            minLength: 8,
-                          ),
+                              AppValidators.password(value, minLength: 8),
                         ),
 
                         SizedBox(height: AppSizes.lg.h),

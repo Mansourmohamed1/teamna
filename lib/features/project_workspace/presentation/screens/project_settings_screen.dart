@@ -596,20 +596,21 @@ class _LeaderGeneralSection extends StatelessWidget {
           Wrap(
             spacing: 8.w,
             runSpacing: 8.h,
-            children: [
-              'draft',
-              'published',
-              'completed',
-              if (isPrimaryLeader || status == 'archived') 'archived',
-            ]
-                .map(
-                  (item) => _StatusOptionPill(
-                    label: '${item[0].toUpperCase()}${item.substring(1)}',
-                    selected: status == item,
-                    onTap: () => onStatusChanged(item),
-                  ),
-                )
-                .toList(),
+            children:
+                [
+                      'draft',
+                      'published',
+                      'completed',
+                      if (isPrimaryLeader || status == 'archived') 'archived',
+                    ]
+                    .map(
+                      (item) => _StatusOptionPill(
+                        label: '${item[0].toUpperCase()}${item.substring(1)}',
+                        selected: status == item,
+                        onTap: () => onStatusChanged(item),
+                      ),
+                    )
+                    .toList(),
           ),
           SizedBox(height: 16.h),
           Text(

@@ -11,7 +11,11 @@ class TrackRoundStep extends StatelessWidget {
   final ProfileWizardData data;
   final VoidCallback onChanged;
 
-  const TrackRoundStep({super.key, required this.data, required this.onChanged});
+  const TrackRoundStep({
+    super.key,
+    required this.data,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {

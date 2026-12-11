@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -65,10 +64,7 @@ class EditProfilePhotoRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.primaryColor,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.whiteColor,
-                      width: 1.5,
-                    ),
+                    border: Border.all(color: AppColors.whiteColor, width: 1.5),
                   ),
                   child: Icon(
                     Icons.camera_alt_outlined,
@@ -113,10 +109,7 @@ class EditProfilePhotoRow extends StatelessWidget {
             side: BorderSide(
               color: AppColors.purple500.withValues(alpha: 0.35),
             ),
-            padding: EdgeInsets.symmetric(
-              horizontal: 18.w,
-              vertical: 10.h,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 10.h),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSizes.radiusRound),
             ),

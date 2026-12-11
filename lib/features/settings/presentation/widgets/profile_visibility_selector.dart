@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class ProfileVisibilitySelector extends StatelessWidget {
@@ -11,11 +10,7 @@ class ProfileVisibilitySelector extends StatelessWidget {
     required this.onChanged,
   });
 
-  static const options = [
-    'Everyone',
-    'Teams only',
-    'Only me',
-  ];
+  static const options = ['Everyone', 'Teams only', 'Only me'];
 
   @override
   Widget build(BuildContext context) {
@@ -23,9 +18,7 @@ class ProfileVisibilitySelector extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(
-          color: const Color(0xFFEBDDCF),
-        ),
+        border: Border.all(color: const Color(0xFFEBDDCF)),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -50,9 +43,7 @@ class ProfileVisibilitySelector extends StatelessWidget {
                     fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: selected
-                        ? Colors.white
-                        : const Color(0xFF6E6584),
+                    color: selected ? Colors.white : const Color(0xFF6E6584),
                   ),
                 ),
               ),

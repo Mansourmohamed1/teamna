@@ -36,10 +36,13 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
   bool _isOtherOpen = false;
 
   bool get _hasCustomSelected {
-    final predefinedLower =
-    widget.items.map((e) => e.trim().toLowerCase()).toSet();
+    final predefinedLower = widget.items
+        .map((e) => e.trim().toLowerCase())
+        .toSet();
     return widget.selectedItems.any(
-          (s) => s.trim().isNotEmpty && !predefinedLower.contains(s.trim().toLowerCase()),
+      (s) =>
+          s.trim().isNotEmpty &&
+          !predefinedLower.contains(s.trim().toLowerCase()),
     );
   }
 
@@ -55,8 +58,8 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
       _isOtherOpen = nextOpen;
       if (nextOpen && widget.singleSelect) {
         final currentCustom = widget.selectedItems.firstWhere(
-              (s) => !widget.items.any(
-                (item) => item.trim().toLowerCase() == s.trim().toLowerCase(),
+          (s) => !widget.items.any(
+            (item) => item.trim().toLowerCase() == s.trim().toLowerCase(),
           ),
           orElse: () => '',
         );
@@ -66,7 +69,8 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
         // نشيل تحديد أي اختيار جاهز عند فتح Other في singleSelect
         for (final selected in widget.selectedItems.toList()) {
           final isPredefined = widget.items.any(
-                (item) => item.trim().toLowerCase() == selected.trim().toLowerCase(),
+            (item) =>
+                item.trim().toLowerCase() == selected.trim().toLowerCase(),
           );
           if (isPredefined) {
             widget.onItemToggle(selected);
@@ -87,16 +91,13 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
     final value = _otherController.text.trim();
     if (value.isEmpty) return;
 
-    final existingMatch = [
-      ...widget.items,
-      ...widget.selectedItems,
-    ].firstWhere(
-          (e) => e.trim().toLowerCase() == value.toLowerCase(),
+    final existingMatch = [...widget.items, ...widget.selectedItems].firstWhere(
+      (e) => e.trim().toLowerCase() == value.toLowerCase(),
       orElse: () => value,
     );
 
     final isAlreadySelected = widget.selectedItems.any(
-          (e) => e.trim().toLowerCase() == existingMatch.trim().toLowerCase(),
+      (e) => e.trim().toLowerCase() == existingMatch.trim().toLowerCase(),
     );
 
     if (!isAlreadySelected || widget.singleSelect) {
@@ -127,23 +128,24 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
     final customChips = widget.selectedItems
         .where(
           (selected) =>
-      selected.trim().isNotEmpty &&
-          !widget.items.any(
+              selected.trim().isNotEmpty &&
+              !widget.items.any(
                 (item) =>
-            item.trim().toLowerCase() == selected.trim().toLowerCase(),
-          ),
-    )
+                    item.trim().toLowerCase() == selected.trim().toLowerCase(),
+              ),
+        )
         .toList();
 
-    final isOtherHighlighted = _isOtherOpen ||
-        (!widget.singleSelect && customChips.isNotEmpty);
+    final isOtherHighlighted =
+        _isOtherOpen || (!widget.singleSelect && customChips.isNotEmpty);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           widget.title,
-          style: widget.titleStyle ??
+          style:
+              widget.titleStyle ??
               TextStyles.caption2.copyWith(
                 fontFamily: AppFonts.Poppins,
                 color: AppColors.lightPrimaryColor,
@@ -156,8 +158,9 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
           runSpacing: 10.h,
           children: [
             ...widget.items.map((item) {
-              final isSelected =
-              effectiveSelectedLower.contains(item.trim().toLowerCase());
+              final isSelected = effectiveSelectedLower.contains(
+                item.trim().toLowerCase(),
+              );
               return GestureDetector(
                 onTap: () => _handlePresetTap(item),
                 child: AnimatedContainer(
@@ -184,8 +187,9 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
                       color: isSelected
                           ? AppColors.whiteColor
                           : AppColors.primaryColor,
-                      fontWeight:
-                      isSelected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -193,8 +197,9 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
             }),
             if (!widget.singleSelect)
               ...customChips.map((custom) {
-                final isSelected =
-                effectiveSelectedLower.contains(custom.trim().toLowerCase());
+                final isSelected = effectiveSelectedLower.contains(
+                  custom.trim().toLowerCase(),
+                );
                 return GestureDetector(
                   onTap: () => _handlePresetTap(custom),
                   child: AnimatedContainer(
@@ -221,8 +226,9 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
                         color: isSelected
                             ? AppColors.whiteColor
                             : AppColors.primaryColor,
-                        fontWeight:
-                        isSelected ? FontWeight.w600 : FontWeight.w500,
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                       ),
                     ),
                   ),
@@ -258,7 +264,9 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
                       ),
                       SizedBox(width: 4.w),
                       Text(
-                        widget.singleSelect && _hasCustomSelected && !_isOtherOpen
+                        widget.singleSelect &&
+                                _hasCustomSelected &&
+                                !_isOtherOpen
                             ? 'Other (${customChips.first})'
                             : 'Other',
                         style: TextStyles.caption2.copyWith(
@@ -310,8 +318,9 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-                      borderSide:
-                      const BorderSide(color: AppColors.primaryColor),
+                      borderSide: const BorderSide(
+                        color: AppColors.primaryColor,
+                      ),
                     ),
                   ),
                 ),

@@ -1,13 +1,9 @@
-
 import 'package:flutter/material.dart';
 
 class SettingsLogoutButton extends StatelessWidget {
   final VoidCallback onTap;
 
-  const SettingsLogoutButton({
-    super.key,
-    required this.onTap,
-  });
+  const SettingsLogoutButton({super.key, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -34,9 +30,7 @@ class SettingsLogoutButton extends StatelessWidget {
           ),
           style: OutlinedButton.styleFrom(
             backgroundColor: const Color(0xFFFFF8F3),
-            side: const BorderSide(
-              color: Color(0xFFEBDDCF),
-            ),
+            side: const BorderSide(color: Color(0xFFEBDDCF)),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),

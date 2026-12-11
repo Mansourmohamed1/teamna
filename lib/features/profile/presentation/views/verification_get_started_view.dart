@@ -6,6 +6,7 @@ import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/leader_app_bar.dart';
+
 import '../widgets/verification_progress_card.dart';
 
 class VerificationGetStartedView extends StatelessWidget {
@@ -91,7 +92,6 @@ class VerificationGetStartedView extends StatelessWidget {
                       ),
                       SizedBox(height: AppSizes.md.h),
 
-                     
                       Text(
                         'Prove your DEPI badge',
                         style: TextStyles.headline2.copyWith(
@@ -101,7 +101,6 @@ class VerificationGetStartedView extends StatelessWidget {
                       ),
                       SizedBox(height: AppSizes.sm.h),
 
-                      
                       Text(
                         'Verified members are matched first and get a badge on every application.',
                         style: TextStyles.caption.copyWith(
@@ -175,7 +174,6 @@ class VerificationGetStartedView extends StatelessWidget {
                 ),
               ),
 
-
               Padding(
                 padding: EdgeInsets.only(
                   top: AppSizes.sm.h,
@@ -189,9 +187,7 @@ class VerificationGetStartedView extends StatelessWidget {
                       width: double.infinity,
                       backgroundColor: AppColors.orangeColor,
                       foregroundColor: AppColors.whiteColor,
-                      onPressed: () {
-                       
-                      },
+                      onPressed: () {},
                     ),
                     SizedBox(height: AppSizes.sm.h),
                     TextButton(

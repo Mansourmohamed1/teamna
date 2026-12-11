@@ -1,19 +1,22 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/profile/data/datasources/profile_firebase_datasource.dart';
 import 'package:t2mna/features/profile/presentation/views/edit_profile_view.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_header_bar.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_info_card.dart';
-import 'package:t2mna/features/profile/presentation/widgets/profile_recent_activity_card.dart';
+import 'package:t2mna/features/profile/presentation/widgets/profile_activity_timeline.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_skills_card.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_stats_card.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_verified_banner.dart';
 import 'package:t2mna/features/settings/presentation/pages/settings_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
+import 'package:t2mna/features/home/presentation/cubit/home_state.dart';
 
 import 'verification_get_started_view.dart';
 
@@ -25,8 +28,7 @@ class ProfileView extends StatefulWidget {
 }
 
 class _ProfileViewState extends State<ProfileView> {
-  final ProfileFirebaseDataSource _dataSource =
-      ProfileFirebaseDataSource();
+  final ProfileFirebaseDataSource _dataSource = ProfileFirebaseDataSource();
 
   late UserProfileModel _profile;
   bool _isLoading = true;
@@ -140,25 +142,13 @@ class _ProfileViewState extends State<ProfileView> {
         fallback: 'Not added yet',
       );
 
-      final round = _getStringValue(
-        data['round'],
-        fallback: 'Not added yet',
-      );
+      final round = _getStringValue(data['round'], fallback: 'Not added yet');
 
-      final track = _getStringValue(
-        data['track'],
-        fallback: 'Not added yet',
-      );
+      final track = _getStringValue(data['track'], fallback: 'Not added yet');
 
-      final status = _getStringValue(
-        data['status'],
-        fallback: 'Not added yet',
-      );
+      final status = _getStringValue(data['status'], fallback: 'Not added yet');
 
-      final level = _getStringValue(
-        data['level'],
-        fallback: 'Not added yet',
-      );
+      final level = _getStringValue(data['level'], fallback: 'Not added yet');
 
       // Skills
       final loadedSkills = _getStringList(data['skills']);
@@ -180,8 +170,7 @@ class _ProfileViewState extends State<ProfileView> {
       ).toLowerCase();
 
       final isVerified =
-          data['isVerified'] == true ||
-          verificationStatus == 'verified';
+          data['isVerified'] == true || verificationStatus == 'verified';
 
       String defaultVerificationTitle;
 
@@ -200,8 +189,7 @@ class _ProfileViewState extends State<ProfileView> {
       } else if (verificationStatus == 'pending') {
         defaultVerificationDate = 'Your verification document is under review';
       } else {
-        defaultVerificationDate =
-            'Complete verification to display your badge';
+        defaultVerificationDate = 'Complete verification to display your badge';
       }
 
       final verificationTitle = _getStringValue(
@@ -240,8 +228,7 @@ class _ProfileViewState extends State<ProfileView> {
           skills: loadedSkills,
           primarySkill: primarySkill,
           recentActivities: [],
-          photoUrl:
-              loadedPhotoUrl.isEmpty ? null : loadedPhotoUrl,
+          photoUrl: loadedPhotoUrl.isEmpty ? null : loadedPhotoUrl,
           githubUrl: _getStringValue(data['githubUrl']),
         );
       });
@@ -250,9 +237,7 @@ class _ProfileViewState extends State<ProfileView> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not load profile data'),
-          ),
+          const SnackBar(content: Text('Could not load profile data')),
         );
       }
     } finally {
@@ -267,9 +252,7 @@ class _ProfileViewState extends State<ProfileView> {
   Future<void> _openEditProfile() async {
     final updatedProfile = await Navigator.push<UserProfileModel>(
       context,
-      MaterialPageRoute(
-        builder: (_) => EditProfileView(profile: _profile),
-      ),
+      MaterialPageRoute(builder: (_) => EditProfileView(profile: _profile)),
     );
 
     if (updatedProfile != null && mounted) {
@@ -282,18 +265,14 @@ class _ProfileViewState extends State<ProfileView> {
   void _openVerification() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const VerificationGetStartedView(),
-      ),
+      MaterialPageRoute(builder: (_) => const VerificationGetStartedView()),
     );
   }
 
   void _openSettings() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const SettingsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
     );
   }
 
@@ -302,62 +281,62 @@ class _ProfileViewState extends State<ProfileView> {
     if (_isLoading) {
       return Scaffold(
         backgroundColor: AppColors.backgroundColor,
-        body: const Center(
-          child: CircularProgressIndicator(),
-        ),
+        body: TeamnaHomeBackground(child: const Center(child: CircularProgressIndicator())),
       );
     }
 
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
-      body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            AppSizes.screenHorizontalPadding.w,
-            AppSizes.sm.h,
-            AppSizes.screenHorizontalPadding.w,
-            105.h,
-          ),
-          child: Column(
-            children: [
-              ProfileHeaderBar(
-                onNotificationsTap: () {},
-                onSettingsTap: _openSettings,
-              ),
-              SizedBox(height: AppSizes.lg.h),
-
-              ProfileInfoCard(
-                profile: _profile,
-                onEditTap: _openEditProfile,
-              ),
-              SizedBox(height: AppSizes.md.h),
-
-              ProfileVerifiedBanner(
-                title: _profile.verificationTitle,
-                subtitle: _profile.verificationDate,
-                onTap: _openVerification,
-              ),
-              SizedBox(height: AppSizes.md.h),
-
-              ProfileStatsCard(
-                projectsCount: _profile.projectsCount,
-                applicationsCount: _profile.applicationsCount,
-                avgMatchPercentage: _profile.avgMatchPercentage,
-              ),
-              SizedBox(height: AppSizes.md.h),
-
-              ProfileSkillsCard(
-                skills: _profile.skills,
-                primarySkill: _profile.primarySkill,
-              ),
-              SizedBox(height: AppSizes.md.h),
-
-              ProfileRecentActivityCard(
-                activities: _profile.recentActivities,
-                onSeeAllTap: () {},
-              ),
-            ],
+      body: TeamnaHomeBackground(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              AppSizes.screenHorizontalPadding.w,
+              AppSizes.sm.h,
+              AppSizes.screenHorizontalPadding.w,
+              105.h,
+            ),
+            child: Column(
+              children: [
+                ProfileHeaderBar(
+                  onNotificationsTap: () {},
+                  onSettingsTap: _openSettings,
+                ),
+                SizedBox(height: AppSizes.lg.h),
+        
+                ProfileInfoCard(profile: _profile, onEditTap: _openEditProfile),
+                SizedBox(height: AppSizes.md.h),
+        
+                ProfileVerifiedBanner(
+                  title: _profile.verificationTitle,
+                  subtitle: _profile.verificationDate,
+                  onTap: _openVerification,
+                ),
+                SizedBox(height: AppSizes.md.h),
+        
+                ProfileStatsCard(
+                  projectsCount: _profile.projectsCount,
+                  applicationsCount: _profile.applicationsCount,
+                  avgMatchPercentage: _profile.avgMatchPercentage,
+                ),
+                SizedBox(height: AppSizes.md.h),
+        
+                ProfileSkillsCard(
+                  skills: _profile.skills,
+                  primarySkill: _profile.primarySkill,
+                ),
+                SizedBox(height: AppSizes.md.h),
+        
+                BlocBuilder<HomeCubit, HomeState>(
+                  builder: (_, state) => ProfileActivityTimeline(
+                    activities: state is HomeLoaded
+                        ? state.summary.recentActivities
+                        : const [],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

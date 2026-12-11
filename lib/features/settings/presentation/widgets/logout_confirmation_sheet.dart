@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class LogoutConfirmationSheet {
@@ -29,9 +28,7 @@ class LogoutConfirmationSheet {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               decoration: const BoxDecoration(
                 color: background,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,9 +133,7 @@ class LogoutConfirmationSheet {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: danger,
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor: danger.withValues(
-                          alpha: 0.6,
-                        ),
+                        disabledBackgroundColor: danger.withValues(alpha: 0.6),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),

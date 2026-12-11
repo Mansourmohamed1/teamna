@@ -92,10 +92,8 @@ class WorkspacePermissionPolicy {
     String userId,
   ) => isPrimaryLeader(project, userId);
 
-  static bool canRemoveMembers(
-    ProjectWorkspaceModel project,
-    String userId,
-  ) => isPrimaryLeader(project, userId);
+  static bool canRemoveMembers(ProjectWorkspaceModel project, String userId) =>
+      isPrimaryLeader(project, userId);
 
   /// Completing a leave handoff deletes membership and requires primary leader authority.
   static bool canCompleteLeaveHandoff(

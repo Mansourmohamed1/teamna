@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -41,12 +40,11 @@ class ProfileInfoCard extends StatelessWidget {
                   CircleAvatar(
                     radius: 34.r,
                     backgroundColor: const Color(0xFFDCE7F9),
-                    backgroundImage: profile.photoUrl != null &&
-                            profile.photoUrl!.isNotEmpty
+                    backgroundImage:
+                        profile.photoUrl != null && profile.photoUrl!.isNotEmpty
                         ? CachedNetworkImageProvider(profile.photoUrl!)
                         : null,
-                    child: profile.photoUrl == null ||
-                            profile.photoUrl!.isEmpty
+                    child: profile.photoUrl == null || profile.photoUrl!.isEmpty
                         ? Text(
                             profile.initials,
                             style: TextStyles.title2.copyWith(
@@ -109,8 +107,9 @@ class ProfileInfoCard extends StatelessWidget {
                         Expanded(
                           child: _TagPill(
                             text: profile.batchTag,
-                            bgColor:
-                                AppColors.purple500.withValues(alpha: 0.14),
+                            bgColor: AppColors.purple500.withValues(
+                              alpha: 0.14,
+                            ),
                             textColor: AppColors.primaryColor,
                           ),
                         ),
@@ -118,8 +117,9 @@ class ProfileInfoCard extends StatelessWidget {
                         Expanded(
                           child: _TagPill(
                             text: profile.trackTag,
-                            bgColor:
-                                AppColors.orangeColor.withValues(alpha: 0.2),
+                            bgColor: AppColors.orangeColor.withValues(
+                              alpha: 0.2,
+                            ),
                             textColor: AppColors.orangeColor,
                           ),
                         ),
@@ -194,10 +194,7 @@ class ProfileInfoCard extends StatelessWidget {
             SizedBox(height: AppSizes.md.h),
             Container(
               width: double.infinity,
-              padding: EdgeInsets.symmetric(
-                horizontal: 14.w,
-                vertical: 12.h,
-              ),
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
               decoration: BoxDecoration(
                 color: AppColors.backgroundColor.withValues(alpha: 0.75),
                 borderRadius: BorderRadius.circular(AppSizes.radiusLg),
@@ -234,11 +231,7 @@ class _InfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          icon,
-          size: 17.sp,
-          color: AppColors.primaryColor,
-        ),
+        Icon(icon, size: 17.sp, color: AppColors.primaryColor),
         SizedBox(width: 7.w),
         Text(
           '$label: ',
@@ -277,10 +270,7 @@ class _TagPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: 10.w,
-        vertical: 4.h,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(AppSizes.radiusRound),

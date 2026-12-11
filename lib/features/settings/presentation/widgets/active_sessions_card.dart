@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'privacy_settings_card.dart';
@@ -7,10 +6,7 @@ import 'active_session_tile.dart';
 class ActiveSessionsCard extends StatelessWidget {
   final VoidCallback onSignOut;
 
-  const ActiveSessionsCard({
-    super.key,
-    required this.onSignOut,
-  });
+  const ActiveSessionsCard({super.key, required this.onSignOut});
 
   @override
   Widget build(BuildContext context) {

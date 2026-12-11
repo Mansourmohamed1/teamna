@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:t2mna/core/cache/cache_helper.dart';
 import 'package:t2mna/core/constants/firebase_constants.dart';
+
 import 'splash_state.dart';
 
 class SplashCubit extends Cubit<SplashState> {
@@ -10,11 +11,8 @@ class SplashCubit extends Cubit<SplashState> {
   final FirebaseFirestore _firestore;
   final CacheHelper _cacheHelper;
 
-  SplashCubit(
-    this._firebaseAuth,
-    this._firestore,
-    this._cacheHelper,
-  ) : super(const SplashInitial());
+  SplashCubit(this._firebaseAuth, this._firestore, this._cacheHelper)
+    : super(const SplashInitial());
 
   Future<void> checkAppStart() async {
     await Future.delayed(const Duration(seconds: 2));

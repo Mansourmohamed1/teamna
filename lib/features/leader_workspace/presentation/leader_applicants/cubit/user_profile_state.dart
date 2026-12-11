@@ -1,4 +1,3 @@
-
 part of 'user_profile_cubit.dart';
 
 sealed class UserProfileState extends Equatable {
@@ -19,9 +18,7 @@ final class UserProfileLoading extends UserProfileState {
 final class UserProfileSuccess extends UserProfileState {
   final UserProfileModel profile;
 
-  const UserProfileSuccess({
-    required this.profile,
-  });
+  const UserProfileSuccess({required this.profile});
 
   @override
   List<Object?> get props => [profile];
@@ -30,9 +27,7 @@ final class UserProfileSuccess extends UserProfileState {
 final class UserProfileError extends UserProfileState {
   final String message;
 
-  const UserProfileError({
-    required this.message,
-  });
+  const UserProfileError({required this.message});
 
   @override
   List<Object?> get props => [message];

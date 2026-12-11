@@ -1,5 +1,6 @@
 abstract final class AppAssets {
- static const String splashLogoLottie = 'assets/animation/teamna_logo_animation.json';
+  static const String splashLogoLottie =
+      'assets/animation/teamna_logo_animation.json';
   static const String splashWavesLottie = 'assets/animation/wave.json';
   static const String bannerInvited = 'assets/images/banner_invited.png';
   static const String boyImage = 'assets/images/boy.png';
@@ -13,6 +14,14 @@ abstract final class AppAssets {
   static const String homeIcon = 'assets/icons/home_icon.svg';
   static const String homeWelcome = 'assets/images/homeWelcome.png';
   static const String homeBanner = 'assets/images/find_your_team.png';
+
+  /// Approved Home Hero Banner campaign illustrations (three-slide carousel).
+  static const String heroTeamworkIdea = 'assets/images/teamwork_idea.png';
+  static const String heroTeamworkCollaboration =
+      'assets/images/teamwork_collaboration.png';
+  static const String heroTeamworkCelebration =
+      'assets/images/teamwork_celebration.png';
+
   static const String peopleSvg = 'assets/icons/users-round.svg';
   static const String projectSvg = 'assets/icons/project.svg';
   static const String eventSvg = 'assets/icons/event.svg';
@@ -20,6 +29,6 @@ abstract final class AppAssets {
   static const String splash = 'assets/images/logllogin.png';
   static const String splashWaves = 'assets/icons/wave.svg';
   static const String successJson = 'assets/translations/Success.json';
-  static const String homeBackground = 'assets/images/screen.jpeg';
+  static const String homeBackground = 'assets/images/backgraund.jpeg';
   static const String background = 'assets/images/back.jpeg';
 }

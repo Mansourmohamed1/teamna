@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class PrivacyToggleTile extends StatelessWidget {
@@ -27,10 +26,7 @@ class PrivacyToggleTile extends StatelessWidget {
       onTap: () => onChanged(!value),
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 10,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
             Container(
@@ -40,11 +36,7 @@ class PrivacyToggleTile extends StatelessWidget {
                 color: iconBackground,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(
-                icon,
-                size: 20,
-                color: iconColor,
-              ),
+              child: Icon(icon, size: 20, color: iconColor),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -80,9 +72,7 @@ class PrivacyToggleTile extends StatelessWidget {
                 width: 46,
                 height: 28,
                 padding: const EdgeInsets.all(3),
-                alignment: value
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
                 decoration: BoxDecoration(
                   color: value
                       ? const Color(0xFFF58A2B)

@@ -7,11 +7,7 @@ class MarkBlockedSheet extends StatefulWidget {
   final CarpoolTask task;
   final void Function(String reason, String note) onSave;
 
-  const MarkBlockedSheet({
-    super.key,
-    required this.task,
-    required this.onSave,
-  });
+  const MarkBlockedSheet({super.key, required this.task, required this.onSave});
 
   @override
   State<MarkBlockedSheet> createState() => _MarkBlockedSheetState();
@@ -33,71 +29,112 @@ class _MarkBlockedSheetState extends State<MarkBlockedSheet> {
   Widget build(BuildContext context) => SafeArea(
     child: Padding(
       padding: EdgeInsets.fromLTRB(
-        18, 12, 18, 14 + MediaQuery.of(context).viewInsets.bottom,
+        18,
+        12,
+        18,
+        14 + MediaQuery.of(context).viewInsets.bottom,
       ),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Center(child: Container(
-              width: 38, height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFD8C9FF),
-                borderRadius: BorderRadius.circular(8),
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD8C9FF),
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
-            )),
+            ),
             const SizedBox(height: 17),
-            Row(children: [
-              Expanded(child: Text('Mark as blocked', style: TextStyles.title2.copyWith(
-                color: AppColors.primaryColor, fontSize: 19,
-              ))),
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close, color: AppColors.blurcl),
-              ),
-            ]),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Mark as blocked',
+                    style: TextStyles.title2.copyWith(
+                      color: AppColors.primaryColor,
+                      fontSize: 19,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close, color: AppColors.blurcl),
+                ),
+              ],
+            ),
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
-              child: Row(children: [
-                const Icon(Icons.code, color: AppColors.primaryColor, size: 18),
-                const SizedBox(width: 9),
-                Expanded(child: Text(widget.task.title, style: TextStyles.caption2.copyWith(
-                  color: AppColors.primaryColor, fontWeight: FontWeight.w700,
-                ))),
-              ]),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.code,
+                    color: AppColors.primaryColor,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      widget.task.title,
+                      style: TextStyles.caption2.copyWith(
+                        color: AppColors.primaryColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
-            Text('What are you waiting on?', style: TextStyles.body.copyWith(
-              color: AppColors.primaryColor, fontSize: 14,
-            )),
+            Text(
+              'What are you waiting on?',
+              style: TextStyles.body.copyWith(
+                color: AppColors.primaryColor,
+                fontSize: 14,
+              ),
+            ),
             const SizedBox(height: 9),
             Wrap(
-              spacing: 7, runSpacing: 8,
-              children: ['Auth API', 'Design assets', 'Code review', 'Other'].map((reason) {
-                final active = selectedReason == reason;
-                return ChoiceChip(
-                  label: Text(reason),
-                  selected: active,
-                  onSelected: (_) => setState(() => selectedReason = reason),
-                  selectedColor: AppColors.redColor,
-                  backgroundColor: Colors.white,
-                  labelStyle: TextStyles.caption2.copyWith(
-                    color: active ? Colors.white : AppColors.primaryColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  side: BorderSide(color: active ? Colors.transparent :
-                    AppColors.primaryColor.withValues(alpha: .15)),
-                  showCheckmark: false,
-                  shape: const StadiumBorder(),
-                );
-              }).toList(),
+              spacing: 7,
+              runSpacing: 8,
+              children: ['Auth API', 'Design assets', 'Code review', 'Other']
+                  .map((reason) {
+                    final active = selectedReason == reason;
+                    return ChoiceChip(
+                      label: Text(reason),
+                      selected: active,
+                      onSelected: (_) =>
+                          setState(() => selectedReason = reason),
+                      selectedColor: AppColors.redColor,
+                      backgroundColor: Colors.white,
+                      labelStyle: TextStyles.caption2.copyWith(
+                        color: active ? Colors.white : AppColors.primaryColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      side: BorderSide(
+                        color: active
+                            ? Colors.transparent
+                            : AppColors.primaryColor.withValues(alpha: .15),
+                      ),
+                      showCheckmark: false,
+                      shape: const StadiumBorder(),
+                    );
+                  })
+                  .toList(),
             ),
             const SizedBox(height: 15),
-            Text('Explain the delay', style: TextStyles.caption2.copyWith(
-              color: AppColors.greyColor,
-            )),
+            Text(
+              'Explain the delay',
+              style: TextStyles.caption2.copyWith(color: AppColors.greyColor),
+            ),
             const SizedBox(height: 7),
             TextField(
               controller: noteController,
@@ -118,7 +155,10 @@ class _MarkBlockedSheetState extends State<MarkBlockedSheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(13),
-                  borderSide: const BorderSide(color: AppColors.primaryColor, width: 1.5),
+                  borderSide: const BorderSide(
+                    color: AppColors.primaryColor,
+                    width: 1.5,
+                  ),
                 ),
               ),
             ),
@@ -132,29 +172,41 @@ class _MarkBlockedSheetState extends State<MarkBlockedSheet> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.groups_outlined, color: AppColors.primaryColor, size: 19),
+                  const Icon(
+                    Icons.groups_outlined,
+                    color: AppColors.primaryColor,
+                    size: 19,
+                  ),
                   const SizedBox(width: 9),
-                  Expanded(child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Visible to the whole team', style: TextStyles.caption2.copyWith(
-                        color: AppColors.primaryColor, fontWeight: FontWeight.w700,
-                      )),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Everyone sees this reason on the board so delays are never a surprise.',
-                        style: TextStyles.caption2.copyWith(
-                          color: AppColors.greyColor, fontSize: 10,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Visible to the whole team',
+                          style: TextStyles.caption2.copyWith(
+                            color: AppColors.primaryColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                    ],
-                  )),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Everyone sees this reason on the board so delays are never a surprise.',
+                          style: TextStyles.caption2.copyWith(
+                            color: AppColors.greyColor,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 12),
             SizedBox(
-              width: double.infinity, height: 48,
+              width: double.infinity,
+              height: 48,
               child: ElevatedButton(
                 onPressed: () {
                   if (noteController.text.trim().isEmpty) return;
@@ -165,7 +217,9 @@ class _MarkBlockedSheetState extends State<MarkBlockedSheet> {
                   backgroundColor: AppColors.redColor,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 child: const Text('Mark as blocked'),
               ),

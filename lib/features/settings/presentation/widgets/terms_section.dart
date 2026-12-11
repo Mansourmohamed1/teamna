@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'terms_colors.dart';
 
 class TermsSection extends StatelessWidget {

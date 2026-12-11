@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import '../theme/appearance_colors.dart';
 
 class AppearanceAccessibility extends StatelessWidget {
@@ -46,9 +46,7 @@ class AppearanceAccessibility extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppearanceColors.surface(isDark),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppearanceColors.border(isDark),
-            ),
+            border: Border.all(color: AppearanceColors.border(isDark)),
           ),
           child: Column(
             children: [
@@ -88,9 +86,7 @@ class AppearanceAccessibility extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
-            color: isDark
-                ? const Color(0xFF24483F)
-                : const Color(0xFFDDF3EA),
+            color: isDark ? const Color(0xFF24483F) : const Color(0xFFDDF3EA),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -157,27 +153,20 @@ class _AccessibilityTile extends StatelessWidget {
     final secondary = AppearanceColors.secondary(isDark);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       child: Row(
         children: [
           Container(
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: isDark
-                  ? const Color(0xFF51452B)
-                  : const Color(0xFFFFF0C7),
+              color: isDark ? const Color(0xFF51452B) : const Color(0xFFFFF0C7),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               icon,
               size: 20,
-              color: isDark
-                  ? const Color(0xFFFFD77A)
-                  : const Color(0xFF76551F),
+              color: isDark ? const Color(0xFFFFD77A) : const Color(0xFF76551F),
             ),
           ),
           const SizedBox(width: 12),
@@ -209,10 +198,7 @@ class _AccessibilityTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          _CustomAppearanceSwitch(
-            value: value,
-            onChanged: onChanged,
-          ),
+          _CustomAppearanceSwitch(value: value, onChanged: onChanged),
         ],
       ),
     );
@@ -223,10 +209,7 @@ class _CustomAppearanceSwitch extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  const _CustomAppearanceSwitch({
-    required this.value,
-    required this.onChanged,
-  });
+  const _CustomAppearanceSwitch({required this.value, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -238,21 +221,16 @@ class _CustomAppearanceSwitch extends StatelessWidget {
         height: 30,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: value
-              ? const Color(0xFFF58220)
-              : const Color(0xFFE9DDD1),
+          color: value ? const Color(0xFFF58220) : const Color(0xFFE9DDD1),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: value
-                ? const Color(0xFFF58220)
-                : const Color(0xFF9A8D85),
+            color: value ? const Color(0xFFF58220) : const Color(0xFF9A8D85),
             width: 1.5,
           ),
         ),
         child: AnimatedAlign(
           duration: const Duration(milliseconds: 180),
-          alignment:
-              value ? Alignment.centerRight : Alignment.centerLeft,
+          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
           child: Container(
             width: 22,
             height: 22,

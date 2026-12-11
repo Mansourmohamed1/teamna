@@ -2,10 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:t2mna/features/profile_wizard/data/model/initiative.dart';
 
 abstract final class ProfileOptions {
-  static const tracks = ['Flutter', 'Front-End', 'Back-End', 'UI/UX Design', 'QA', 'Data', 'DevOps'];
+  static const tracks = [
+    'Flutter',
+    'Front-End',
+    'Back-End',
+    'UI/UX Design',
+    'QA',
+    'Data',
+    'DevOps',
+  ];
   static const rounds = ['Round 5', 'Round 6', 'Round 7', 'Round 8'];
   static const statuses = ['In training', 'Graduated', 'Alumni'];
-  static const skills = ['Flutter', 'Dart', 'Firebase', 'BLoC', 'REST APIs', 'Git', 'Figma', 'Node.js', 'SQL', 'Testing'];
+  static const skills = [
+    'Flutter',
+    'Dart',
+    'Firebase',
+    'BLoC',
+    'REST APIs',
+    'Git',
+    'Figma',
+    'Node.js',
+    'SQL',
+    'Testing',
+  ];
   static const levels = ['Beginner', 'Intermediate', 'Advanced'];
 }
 
@@ -23,14 +42,14 @@ class ProfileWizardData {
   String get initiativeName => initiatives[initiativeIndex].name;
 
   Map<String, dynamic> toDraftMap() => {
-        'initiativeIndex': initiativeIndex,
-        'track': track,
-        'round': round,
-        'status': status,
-        'skills': skills.toList(),
-        'level': level,
-        'githubUrl': githubController.text.trim(),
-      };
+    'initiativeIndex': initiativeIndex,
+    'track': track,
+    'round': round,
+    'status': status,
+    'skills': skills.toList(),
+    'level': level,
+    'githubUrl': githubController.text.trim(),
+  };
 
   void loadFromDraft(Map<String, dynamic> draft) {
     initiativeIndex = draft['initiativeIndex'] as int? ?? 0;
@@ -45,17 +64,17 @@ class ProfileWizardData {
   }
 
   Map<String, dynamic> toFirestoreMap({String? verificationDocUrl}) => {
-        'initiative': initiativeName,
-        'track': track,
-        'round': round,
-        'status': status,
-        'skills': skills.toList(),
-        'level': level,
-        'githubUrl': githubController.text.trim(),
-        'verificationDocUrl': verificationDocUrl,
-        'verificationStatus': verificationDocUrl != null ? 'pending' : 'unverified',
-        'profileCompleted': true,
-      };
+    'initiative': initiativeName,
+    'track': track,
+    'round': round,
+    'status': status,
+    'skills': skills.toList(),
+    'level': level,
+    'githubUrl': githubController.text.trim(),
+    'verificationDocUrl': verificationDocUrl,
+    'verificationStatus': verificationDocUrl != null ? 'pending' : 'unverified',
+    'profileCompleted': true,
+  };
 
   void dispose() => githubController.dispose();
 }

@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import '../theme/appearance_colors.dart';
 
 class AppearanceTextScale extends StatelessWidget {
@@ -48,9 +48,7 @@ class AppearanceTextScale extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppearanceColors.surface(isDark),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppearanceColors.border(isDark),
-            ),
+            border: Border.all(color: AppearanceColors.border(isDark)),
             boxShadow: [
               BoxShadow(
                 color: primary.withValues(alpha: 0.05),
@@ -87,25 +85,20 @@ class AppearanceTextScale extends StatelessWidget {
                 data: SliderThemeData(
                   trackHeight: 5,
                   activeTrackColor: AppearanceColors.orange,
-                  inactiveTrackColor:
-                      AppearanceColors.border(isDark),
+                  inactiveTrackColor: AppearanceColors.border(isDark),
                   thumbColor: Colors.white,
-                  overlayColor:
-                      AppearanceColors.orange.withValues(alpha: 0.12),
+                  overlayColor: AppearanceColors.orange.withValues(alpha: 0.12),
                   thumbShape: const RoundSliderThumbShape(
                     enabledThumbRadius: 12,
                     elevation: 2,
                   ),
                   trackShape: const RoundedRectSliderTrackShape(),
-                  tickMarkShape:
-                      const RoundSliderTickMarkShape(
+                  tickMarkShape: const RoundSliderTickMarkShape(
                     tickMarkRadius: 1.5,
                   ),
-                  activeTickMarkColor:
-                      Colors.white.withValues(alpha: 0.5),
-                  inactiveTickMarkColor:
-                      AppearanceColors.secondary(isDark)
-                          .withValues(alpha: 0.3),
+                  activeTickMarkColor: Colors.white.withValues(alpha: 0.5),
+                  inactiveTickMarkColor: AppearanceColors.secondary(isDark)
+                      .withValues(alpha: 0.3),
                 ),
                 child: Slider(
                   min: 0.8,

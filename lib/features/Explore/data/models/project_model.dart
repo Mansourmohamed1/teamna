@@ -1,4 +1,3 @@
-
 class ProjectModel {
   final String title;
   final String category;
@@ -82,8 +81,7 @@ const demoProjects = <ProjectModel>[
     title: 'Mostaqbal Health',
     category: 'NTI',
     age: '1d ago',
-    description:
-        'A simple platform connecting patients with nearby healthcare providers.',
+    description: 'A simple platform connecting patients with nearby healthcare providers.',
     match: '87% match',
     roles: ['UI/UX', 'Flutter Dev'],
     members: 2,

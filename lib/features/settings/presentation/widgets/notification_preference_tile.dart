@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class NotificationPreferenceTile extends StatelessWidget {
@@ -26,9 +25,7 @@ class NotificationPreferenceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: alwaysOn || onChanged == null
-          ? null
-          : () => onChanged!(!value),
+      onTap: alwaysOn || onChanged == null ? null : () => onChanged!(!value),
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
         padding: EdgeInsets.symmetric(
@@ -45,11 +42,7 @@ class NotificationPreferenceTile extends StatelessWidget {
                   color: iconBackground,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: iconColor,
-                ),
+                child: Icon(icon, size: 20, color: iconColor),
               ),
               const SizedBox(width: 12),
             ],
@@ -124,13 +117,9 @@ class _NotificationSwitch extends StatelessWidget {
       width: 46,
       height: 28,
       padding: const EdgeInsets.all(3),
-      alignment: value
-          ? Alignment.centerRight
-          : Alignment.centerLeft,
+      alignment: value ? Alignment.centerRight : Alignment.centerLeft,
       decoration: BoxDecoration(
-        color: value
-            ? const Color(0xFFF58A2B)
-            : const Color(0xFFD9D0E6),
+        color: value ? const Color(0xFFF58A2B) : const Color(0xFFD9D0E6),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Container(

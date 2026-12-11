@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'help_support_colors.dart';
@@ -56,10 +55,7 @@ class HelpSupportHeader extends StatelessWidget {
 class HelpSearchField extends StatelessWidget {
   final ValueChanged<String> onChanged;
 
-  const HelpSearchField({
-    super.key,
-    required this.onChanged,
-  });
+  const HelpSearchField({super.key, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -73,11 +69,7 @@ class HelpSearchField extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.search,
-            color: HelpColors.secondary,
-            size: 23,
-          ),
+          const Icon(Icons.search, color: HelpColors.secondary, size: 23),
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
@@ -176,10 +168,7 @@ class _TopicTile extends StatelessWidget {
   final HelpTopic topic;
   final VoidCallback onTap;
 
-  const _TopicTile({
-    required this.topic,
-    required this.onTap,
-  });
+  const _TopicTile({required this.topic, required this.onTap});
 
   IconData get topicIcon {
     final title = topic.title.toLowerCase();
@@ -234,10 +223,7 @@ class _TopicTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 9,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         child: Row(
           children: [
             Container(
@@ -247,11 +233,7 @@ class _TopicTile extends StatelessWidget {
                 color: topicIconBackground,
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(
-                topicIcon,
-                color: topicIconColor,
-                size: 20,
-              ),
+              child: Icon(topicIcon, color: topicIconColor, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -335,11 +317,7 @@ class HelpContactSection extends StatelessWidget {
                   subtitle: 'support@teamna.app',
                   onTap: onEmailTap,
                 ),
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: HelpColors.border,
-                ),
+                Divider(height: 1, thickness: 1, color: HelpColors.border),
                 _ContactTile(
                   icon: Icons.flag_outlined,
                   iconColor: const Color(0xFFC84B7A),
@@ -379,10 +357,7 @@ class _ContactTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
             Container(
@@ -392,11 +367,7 @@ class _ContactTile extends StatelessWidget {
                 color: iconBackground,
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(
-                icon,
-                color: iconColor,
-                size: 20,
-              ),
+              child: Icon(icon, color: iconColor, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -450,11 +421,7 @@ class HelpResponseTip extends StatelessWidget {
       child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.access_time,
-            color: HelpColors.gold,
-            size: 20,
-          ),
+          Icon(Icons.access_time, color: HelpColors.gold, size: 20),
           SizedBox(width: 10),
           Expanded(
             child: Column(

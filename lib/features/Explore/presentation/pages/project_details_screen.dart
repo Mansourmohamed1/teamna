@@ -7,6 +7,7 @@ import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/Explore/domain/entities/explore_project_entity.dart';
 import 'package:t2mna/features/Explore/presentation/cubit/explore_cubit.dart';
+import 'package:t2mna/features/Explore/presentation/cubit/explore_state.dart';
 import 'package:t2mna/features/Explore/presentation/pages/apply_project_screen.dart';
 import 'package:t2mna/features/Explore/presentation/widgets/project_details_tag.dart';
 import 'package:t2mna/features/Explore/presentation/widgets/project_leader_card.dart';
@@ -168,4 +169,56 @@ class ProjectDetailsScreen extends StatelessWidget {
       fontWeight: FontWeight.w700,
     ),
   );
+}
+
+/// Resolves a project through Explore before rendering [ProjectDetailsScreen].
+/// Home uses this entry point so its lightweight card preview never becomes the
+/// source of truth for application or project-detail flows.
+class ExploreProjectDetailsLoader extends StatefulWidget {
+  const ExploreProjectDetailsLoader({super.key, required this.projectId});
+
+  final String projectId;
+
+  @override
+  State<ExploreProjectDetailsLoader> createState() =>
+      _ExploreProjectDetailsLoaderState();
+}
+
+class _ExploreProjectDetailsLoaderState
+    extends State<ExploreProjectDetailsLoader> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<ExploreCubit>().startWatchingProjects();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ExploreCubit, ExploreState>(
+      builder: (context, state) {
+        if (state is ExploreLoading || state is ExploreInitial) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (state is ExploreError) {
+          return Scaffold(
+            appBar: const MainAppBar(title: 'Project Details'),
+            body: Center(child: Text(state.message)),
+          );
+        }
+        final loaded = state as ExploreLoaded;
+        final matches = loaded.allProjects
+            .where((p) => p.id == widget.projectId)
+            .toList();
+        final project = matches.isEmpty ? null : matches.first;
+        if (project == null) {
+          return const Scaffold(
+            body: Center(child: Text('This project is no longer available.')),
+          );
+        }
+        return ProjectDetailsScreen(project: project);
+      },
+    );
+  }
 }

@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+
 import 'error_keys.dart';
 import 'failures.dart';
 
@@ -7,8 +8,7 @@ abstract final class FirebaseErrorMapper {
     final key = switch (e.code) {
       'user-not-found' ||
       'wrong-password' ||
-      'invalid-credential' =>
-        ErrorKeys.invalidCredentials,
+      'invalid-credential' => ErrorKeys.invalidCredentials,
       'email-already-in-use' => ErrorKeys.emailAlreadyInUse,
       'weak-password' => ErrorKeys.weakPassword,
       'invalid-email' => ErrorKeys.invalidEmail,

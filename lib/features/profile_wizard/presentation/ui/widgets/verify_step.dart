@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -79,8 +80,7 @@ class VerifyStep extends StatelessWidget {
         const InfoBanner(
           icon: Icons.lock_outline,
           title: 'Private by design',
-          message:
-              'Only platform admins can open your documents. They are stored in a private bucket.',
+          message: 'Only platform admins can open your documents. They are stored in a private bucket.',
           backgroundColor: AppColors.lightGreenColor,
           accentColor: AppColors.greenColor,
         ),

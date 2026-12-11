@@ -12,6 +12,7 @@ import 'package:t2mna/features/Explore/presentation/pages/project_screen.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_problem_view.dart';
 import 'package:t2mna/features/home/presentation/views/home_screen.dart';
+import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
 import 'package:t2mna/features/profile/presentation/views/profile_view.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
 
@@ -27,11 +28,13 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   late int _selectedIndex;
   late final List<Widget> _screens;
+  late final HomeCubit _homeCubit;
 
   @override
   void initState() {
     super.initState();
     _selectedIndex = widget.initialIndex;
+    _homeCubit = getIt<HomeCubit>()..loadHomeData();
     _screens = [
       HomeScreen(
         onActiveProjectsTap: () => setState(() => _selectedIndex = 2),
@@ -43,23 +46,10 @@ class _MainScreenState extends State<MainScreen> {
     ];
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: TextStyles.caption2.copyWith(
-            fontFamily: AppFonts.Poppins,
-            color: AppColors.whiteColor,
-          ),
-        ),
-        backgroundColor: AppColors.primaryColor,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-        ),
-      ),
-    );
+  @override
+  void dispose() {
+    _homeCubit.close();
+    super.dispose();
   }
 
   // ================= CREATE BOTTOM SHEET =================
@@ -385,20 +375,23 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: IndexedStack(index: _selectedIndex, children: _screens),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _buildLiquidGlassNavBar(),
-          ),
-        ],
+    return BlocProvider.value(
+      value: _homeCubit,
+      child: Scaffold(
+        backgroundColor: AppColors.backgroundColor,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: IndexedStack(index: _selectedIndex, children: _screens),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _buildLiquidGlassNavBar(),
+            ),
+          ],
+        ),
       ),
     );
   }

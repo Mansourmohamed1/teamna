@@ -27,7 +27,9 @@ class SkillsStep extends StatelessWidget {
           options: ProfileOptions.skills,
           selected: data.skills,
           onTap: (v) {
-            data.skills.contains(v) ? data.skills.remove(v) : data.skills.add(v);
+            data.skills.contains(v)
+                ? data.skills.remove(v)
+                : data.skills.add(v);
             onChanged();
           },
         ),

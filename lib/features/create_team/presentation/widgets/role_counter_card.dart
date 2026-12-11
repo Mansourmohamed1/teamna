@@ -188,11 +188,7 @@ class _CounterCircleButton extends StatelessWidget {
           shape: BoxShape.circle,
           border: hasBorder ? Border.all(color: AppColors.bordercl) : null,
         ),
-        child: Icon(
-          icon,
-          size: AppSizes.iconSmall.sp,
-          color: iconColor,
-        ),
+        child: Icon(icon, size: AppSizes.iconSmall.sp, color: iconColor),
       ),
     );
   }

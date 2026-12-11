@@ -163,9 +163,7 @@ class LeaderWorkspaceRemoteDataSourceImpl
             leadershipRole == 'coLeader' &&
             permissions['manageApplications'] == true;
         if (!canReview) {
-          throw Exception(
-            'You do not have permission to review applications.',
-          );
+          throw Exception('You do not have permission to review applications.');
         }
       }
 
@@ -186,9 +184,7 @@ class LeaderWorkspaceRemoteDataSourceImpl
           final totalSeats = (roleData['totalSeats'] as num?)?.toInt() ?? 0;
           final filledSeats = (roleData['filledSeats'] as num?)?.toInt() ?? 0;
           if (totalSeats > 0 && filledSeats >= totalSeats) {
-            throw Exception(
-              'No open seats remain for the $roleTitle role.',
-            );
+            throw Exception('No open seats remain for the $roleTitle role.');
           }
           final nextFilled = filledSeats + 1;
           transaction.update(roleSnapshot.reference, {

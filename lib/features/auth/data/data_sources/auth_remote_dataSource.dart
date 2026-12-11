@@ -12,10 +12,7 @@ abstract class AuthRemoteDataSource {
     required String password,
   });
 
-  Future<UserModel> login({
-    required String email,
-    required String password,
-  });
+  Future<UserModel> login({required String email, required String password});
 
   Future<UserModel> signInWithGoogle();
 

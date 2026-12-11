@@ -49,11 +49,7 @@ class TermSelectionCard extends StatelessWidget {
                 color: iconBgColor,
                 borderRadius: BorderRadius.circular(AppSizes.radiusLg),
               ),
-              child: Icon(
-                icon,
-                color: iconColor,
-                size: AppSizes.iconMedium.sp,
-              ),
+              child: Icon(icon, color: iconColor, size: AppSizes.iconMedium.sp),
             ),
             SizedBox(width: AppSizes.md.w),
             Expanded(
@@ -97,11 +93,7 @@ class TermSelectionCard extends StatelessWidget {
                 ),
               ),
               child: isSelected
-                  ? Icon(
-                      Icons.check,
-                      size: 14.sp,
-                      color: AppColors.whiteColor,
-                    )
+                  ? Icon(Icons.check, size: 14.sp, color: AppColors.whiteColor)
                   : null,
             ),
           ],

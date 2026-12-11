@@ -190,11 +190,7 @@ class WorkspaceLoadingSkeleton extends StatelessWidget {
                 const Wrap(
                   spacing: 12,
                   runSpacing: 6,
-                  children: [
-                    Text('Tag One'),
-                    Text('Tag Two'),
-                    Text('Action'),
-                  ],
+                  children: [Text('Tag One'), Text('Tag Two'), Text('Action')],
                 ),
               ],
             ],

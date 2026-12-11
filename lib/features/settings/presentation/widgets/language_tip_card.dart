@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class LanguageTipCard extends StatelessWidget {
@@ -15,11 +14,7 @@ class LanguageTipCard extends StatelessWidget {
       ),
       child: const Row(
         children: [
-          Icon(
-            Icons.info_outline,
-            color: Color(0xFF8056B5),
-            size: 20,
-          ),
+          Icon(Icons.info_outline, color: Color(0xFF8056B5), size: 20),
           SizedBox(width: 10),
           Expanded(
             child: Text(
