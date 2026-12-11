@@ -46,6 +46,12 @@ import 'package:t2mna/features/home/domain/usecases/get_home_data_usecase.dart'
     as _i521;
 import 'package:t2mna/features/home/domain/usecases/publish_draft_usecase.dart'
     as _i633;
+import 'package:t2mna/features/home/domain/usecases/resolve_application_workspace_usecase.dart'
+    as _i701;
+import 'package:t2mna/features/home/domain/usecases/watch_application_detail_usecase.dart'
+    as _i702;
+import 'package:t2mna/features/home/presentation/cubit/application_detail_cubit.dart'
+    as _i703;
 import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart'
     as _i904;
 
@@ -96,6 +102,22 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i633.PublishDraftUseCase>(
       () => _i633.PublishDraftUseCase(gh<_i647.HomeRepositoryInterface>()),
     );
+    gh.factory<_i701.ResolveApplicationWorkspaceUseCase>(
+      () => _i701.ResolveApplicationWorkspaceUseCase(
+        gh<_i647.HomeRepositoryInterface>(),
+      ),
+    );
+    gh.factory<_i702.WatchApplicationDetailUseCase>(
+      () => _i702.WatchApplicationDetailUseCase(
+        gh<_i647.HomeRepositoryInterface>(),
+      ),
+    );
+    gh.factory<_i703.ApplicationDetailCubit>(
+      () => _i703.ApplicationDetailCubit(
+        gh<_i702.WatchApplicationDetailUseCase>(),
+        gh<_i701.ResolveApplicationWorkspaceUseCase>(),
+      ),
+    );
     gh.factory<_i904.HomeCubit>(
       () => _i904.HomeCubit(
         gh<_i521.GetHomeDataUseCase>(),
@@ -118,7 +140,7 @@ extension GetItInjectableX on _i174.GetIt {
         submitApplicationUseCase: gh<_i352.SubmitApplicationUseCase>(),
       ),
     );
-    
+
     return this;
   }
 }

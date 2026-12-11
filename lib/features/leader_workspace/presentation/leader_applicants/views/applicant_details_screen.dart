@@ -1,302 +1,503 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
-class ApplicantDetailsScreen extends StatelessWidget {
+class ApplicantDetailsScreen extends StatefulWidget {
   const ApplicantDetailsScreen({
     super.key,
     required this.application,
     required this.profile,
     required this.onDecision,
   });
+
   final ProjectApplicationModel application;
   final UserProfileModel? profile;
   final Future<void> Function(bool accepted) onDecision;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.backgroundColor,
-    appBar: AppBar(
+  State<ApplicantDetailsScreen> createState() => _ApplicantDetailsScreenState();
+}
+
+class _ApplicantDetailsScreenState extends State<ApplicantDetailsScreen> {
+  bool _submitting = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final application = widget.application;
+    final profile = widget.profile;
+    final isPending = application.status.trim().toLowerCase() == 'pending';
+
+    final portfolioLinks = application.portfolioLinks
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final githubUrl = profile?.githubUrl.trim() ?? '';
+
+    return Scaffold(
       backgroundColor: AppColors.backgroundColor,
-      scrolledUnderElevation: 0,
-      title: const Text('Applicant details'),
-    ),
-    body: ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
-      children: [
-        _ProfileHeader(profile: profile, role: application.roleTitle),
-        const SizedBox(height: 14),
-        _Section(
-          title: 'Application',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Row('Applied role', application.roleTitle),
-              _Row(
-                'Availability',
-                application.weeklyHours.isEmpty
-                    ? 'Not provided'
-                    : '${application.weeklyHours} / week',
-              ),
-              _Row(
-                'Days',
-                application.availableDays.isEmpty
-                    ? 'Not provided'
-                    : application.availableDays.join(', '),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Pitch',
-                style: TextStyles.caption.copyWith(
-                  color: AppColors.primaryColor,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                application.pitch.isEmpty
-                    ? 'No pitch was provided.'
-                    : application.pitch,
-                style: TextStyles.caption2.copyWith(
-                  color: AppColors.greyColor,
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
+      appBar: AppBar(
+        backgroundColor: AppColors.backgroundColor,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Text(
+          'Applicant Profile',
+          style: WorkspaceTokens.headingStyle(fontSize: 18.sp),
         ),
-        const SizedBox(height: 14),
-        _Section(
-          title: 'Profile',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if ((profile?.bio ?? '').isNotEmpty)
-                _TextBlock('Bio', profile!.bio),
-              if ((profile?.skills ?? const <String>[]).isNotEmpty) ...[
-                Text(
-                  'Skills',
-                  style: TextStyles.caption.copyWith(
-                    color: AppColors.primaryColor,
-                    fontWeight: FontWeight.w700,
+      ),
+      bottomNavigationBar: isPending
+          ? SafeArea(
+              top: false,
+              child: Container(
+                padding: EdgeInsets.fromLTRB(
+                  AppDesign.padding,
+                  12.h,
+                  AppDesign.padding,
+                  14.h,
+                ),
+                decoration: const BoxDecoration(
+                  color: AppColors.whiteColor,
+                  border: Border(top: BorderSide(color: AppColors.bordercl)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: WorkspaceDangerButton(
+                        label: 'Reject',
+                        icon: Icons.close_rounded,
+                        isLoading: _submitting,
+                        onPressed: () => _confirm(false),
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: WorkspacePrimaryButton(
+                        label: 'Accept',
+                        icon: Icons.check_rounded,
+                        isLoading: _submitting,
+                        onPressed: () => _confirm(true),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppDesign.padding,
+          8.h,
+          AppDesign.padding,
+          32.h,
+        ),
+        children: [
+          _ApplicantHero(profile: profile, application: application),
+          SizedBox(height: 16.h),
+          WorkspaceSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                WorkspaceSectionHeader(
+                  title: 'Application Details',
+                  trailing: WorkspaceStatusBadge.applicationStatus(
+                    application.status,
                   ),
                 ),
-                const SizedBox(height: 7),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: profile!.skills
-                      .map((skill) => Chip(label: Text(skill)))
-                      .toList(),
+                SizedBox(height: 12.h),
+                _DetailRow(
+                  icon: Icons.work_outline_rounded,
+                  label: 'Role applied for',
+                  value: application.roleTitle.trim().isEmpty
+                      ? 'Not specified'
+                      : application.roleTitle.trim(),
+                ),
+                if (application.createdAt != null)
+                  _DetailRow(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Submitted on',
+                    value: WorkspaceTokens.formatShortDate(
+                      application.createdAt!,
+                    ),
+                  ),
+                _DetailRow(
+                  icon: Icons.schedule_rounded,
+                  label: 'Weekly availability',
+                  value: application.weeklyHours.trim().isEmpty
+                      ? 'Not provided'
+                      : '${application.weeklyHours.trim()} / week',
+                ),
+                _DetailRow(
+                  icon: Icons.date_range_outlined,
+                  label: 'Available days',
+                  value: application.availableDays.isEmpty
+                      ? 'Not provided'
+                      : application.availableDays.join(', '),
                 ),
               ],
-              if ((profile?.githubUrl ?? '').isNotEmpty)
-                _Row('GitHub', profile!.githubUrl),
-              if (application.portfolioLinks.isNotEmpty)
-                _Row('Portfolio', application.portfolioLinks.join('\n')),
-              if (profile == null)
-                Text(
-                  'Profile information is unavailable. Review the application details above.',
-                  style: TextStyles.caption2.copyWith(
-                    color: AppColors.greyColor,
+            ),
+          ),
+          SizedBox(height: 14.h),
+          WorkspaceSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const WorkspaceSectionHeader(title: 'Project Pitch'),
+                SizedBox(height: 10.h),
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(14.w),
+                  decoration: BoxDecoration(
+                    color: WorkspaceTokens.softSurfaceTint,
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                  child: Text(
+                    application.pitch.trim().isEmpty
+                        ? 'No project-specific pitch was provided.'
+                        : application.pitch.trim(),
+                    style: WorkspaceTokens.bodyStyle(
+                      color: application.pitch.trim().isEmpty
+                          ? AppColors.greyColor
+                          : AppColors.textColor,
+                      fontSize: 13.sp,
+                    ),
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 20),
-        if (application.status == 'pending')
+          if (profile != null && profile.bio.trim().isNotEmpty) ...[
+            SizedBox(height: 14.h),
+            WorkspaceSurface(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const WorkspaceSectionHeader(title: 'Professional Summary'),
+                  SizedBox(height: 8.h),
+                  Text(
+                    profile.bio.trim(),
+                    style: WorkspaceTokens.bodyStyle(
+                      color: AppColors.lightPrimaryColor,
+                      fontSize: 13.sp,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (profile != null && profile.skills.isNotEmpty) ...[
+            SizedBox(height: 14.h),
+            WorkspaceSurface(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  WorkspaceSectionHeader(
+                    title: 'Skills & Technologies',
+                    count: profile.skills.length,
+                  ),
+                  SizedBox(height: 10.h),
+                  Wrap(
+                    spacing: 7.w,
+                    runSpacing: 7.h,
+                    children: profile.skills
+                        .map((skill) => WorkspaceTagPill(label: skill))
+                        .toList(),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (githubUrl.isNotEmpty || portfolioLinks.isNotEmpty) ...[
+            SizedBox(height: 14.h),
+            WorkspaceSurface(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const WorkspaceSectionHeader(title: 'GitHub & Portfolio'),
+                  SizedBox(height: 10.h),
+                  if (githubUrl.isNotEmpty)
+                    _LinkTile(
+                      label: 'GitHub Profile',
+                      url: githubUrl,
+                      onTap: () => _copyLink(githubUrl),
+                    ),
+                  ...portfolioLinks.map(
+                    (link) => Padding(
+                      padding: EdgeInsets.only(
+                        top: githubUrl.isNotEmpty ? 8.h : 0,
+                      ),
+                      child: _LinkTile(
+                        label: 'Portfolio Link',
+                        url: link,
+                        onTap: () => _copyLink(link),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (profile == null) ...[
+            SizedBox(height: 14.h),
+            const WorkspaceEmptyState(
+              icon: Icons.person_outline_rounded,
+              title: 'Extended Profile Unavailable',
+              subtitle: 'Additional profile details could not be loaded. Review the application details above.',
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _copyLink(String url) {
+    Clipboard.setData(ClipboardData(text: url));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Link copied to clipboard'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _confirm(bool accepted) async {
+    final proceed = await WorkspaceConfirmationDialog.show(
+      context,
+      title: accepted ? 'Accept Application?' : 'Reject Application?',
+      message: accepted
+          ? 'This will add the applicant to the project team if they are not already a member.'
+          : 'The applicant will be notified that their application was declined.',
+      confirmLabel: accepted ? 'Accept Applicant' : 'Reject Application',
+      isDestructive: !accepted,
+      icon: accepted
+          ? Icons.person_add_alt_1_outlined
+          : Icons.person_off_outlined,
+    );
+    if (!proceed || !mounted) return;
+    setState(() => _submitting = true);
+    try {
+      await widget.onDecision(accepted);
+      if (mounted) Navigator.pop(context);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+}
+
+class _ApplicantHero extends StatelessWidget {
+  const _ApplicantHero({required this.profile, required this.application});
+
+  final UserProfileModel? profile;
+  final ProjectApplicationModel application;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = profile?.fullName.trim().isNotEmpty == true
+        ? profile!.fullName.trim()
+        : 'Applicant';
+    final tags = [
+      if ((profile?.trackTag ?? '').trim().isNotEmpty) profile!.trackTag.trim(),
+      if ((profile?.batchTag ?? '').trim().isNotEmpty) profile!.batchTag.trim(),
+      if ((profile?.level ?? '').trim().isNotEmpty) profile!.level.trim(),
+    ];
+
+    return Container(
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        color: AppColors.primaryColor,
+        borderRadius: BorderRadius.circular(24.r),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withValues(alpha: 0.2),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Row(
             children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _confirm(context, false),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.redColor,
-                  ),
-                  child: const Text('Reject'),
-                ),
+              WorkspaceAvatar(
+                name: name,
+                initials: profile?.initials,
+                photoUrl: profile?.photoUrl,
+                size: 68.w,
+                isVerified: profile?.isVerified == true,
+                backgroundColor: AppColors.whiteColor.withValues(alpha: 0.18),
+                foregroundColor: AppColors.whiteColor,
+                borderColor: AppColors.whiteColor.withValues(alpha: 0.35),
+                borderWidth: 2,
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 14.w),
               Expanded(
-                child: FilledButton(
-                  onPressed: () => _confirm(context, true),
-                  child: const Text('Accept'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: WorkspaceTokens.headingStyle(
+                        color: AppColors.whiteColor,
+                        fontSize: 19.sp,
+                      ),
+                    ),
+                    if ((profile?.roleAndCity ?? '').trim().isNotEmpty) ...[
+                      SizedBox(height: 3.h),
+                      Text(
+                        profile!.roleAndCity.trim(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: WorkspaceTokens.captionStyle(
+                          color: AppColors.whiteColor.withValues(alpha: 0.85),
+                          fontSize: 12.5.sp,
+                        ),
+                      ),
+                    ],
+                    SizedBox(height: 8.h),
+                    WorkspaceTagPill(
+                      label: application.roleTitle.trim().isEmpty
+                          ? 'Role Applied'
+                          : application.roleTitle.trim(),
+                      icon: Icons.work_outline_rounded,
+                      color: AppColors.whiteColor,
+                      backgroundColor: AppColors.orangeColor,
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-      ],
-    ),
-  );
-  Future<void> _confirm(BuildContext context, bool accepted) async {
-    final proceed = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(accepted ? 'Accept application?' : 'Reject application?'),
-        content: Text(
-          accepted
-              ? 'This adds the applicant to the project if they are not already a member.'
-              : 'The applicant will see this application as rejected.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Cancel'),
+          if (tags.isNotEmpty) ...[
+            SizedBox(height: 14.h),
+            Wrap(
+              spacing: 6.w,
+              runSpacing: 6.h,
+              children: tags
+                  .map(
+                    (tag) => WorkspaceTagPill(
+                      label: tag,
+                      color: AppColors.whiteColor,
+                      backgroundColor: AppColors.whiteColor.withValues(
+                        alpha: 0.16,
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 10.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 17.sp, color: AppColors.primaryColor),
+          SizedBox(width: 9.w),
+          Expanded(
+            child: Text(
+              label,
+              style: WorkspaceTokens.captionStyle(fontSize: 12.5.sp),
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(accepted ? 'Accept' : 'Reject'),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: WorkspaceTokens.captionStyle(
+                color: AppColors.textColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 12.5.sp,
+              ),
+            ),
           ),
         ],
       ),
     );
-    if (proceed != true || !context.mounted) return;
-    try {
-      await onDecision(accepted);
-      if (context.mounted) Navigator.pop(context);
-    } catch (_) {}
   }
 }
 
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.profile, required this.role});
-  final UserProfileModel? profile;
-  final String role;
+class _LinkTile extends StatelessWidget {
+  const _LinkTile({
+    required this.label,
+    required this.url,
+    required this.onTap,
+  });
+
+  final String label;
+  final String url;
+  final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(17),
-    decoration: BoxDecoration(
-      color: AppColors.primaryColor,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      children: [
-        CircleAvatar(
-          radius: 28,
-          backgroundColor: Colors.white.withValues(alpha: .18),
-          backgroundImage: profile?.photoUrl?.isNotEmpty == true
-              ? NetworkImage(profile!.photoUrl!)
-              : null,
-          child: profile?.photoUrl?.isNotEmpty == true
-              ? null
-              : Text(
-                  profile?.initials ?? '?',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    return Material(
+      color: WorkspaceTokens.softSurfaceTint,
+      borderRadius: BorderRadius.circular(13.r),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13.r),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
+          child: Row(
             children: [
-              Text(
-                profile?.fullName.isNotEmpty == true
-                    ? profile!.fullName
-                    : 'Applicant',
-                style: TextStyles.title2.copyWith(color: Colors.white),
+              Icon(
+                Icons.link_rounded,
+                size: 18.sp,
+                color: AppColors.primaryColor,
               ),
-              Text(
-                [profile?.roleAndCity, role]
-                    .whereType<String>()
-                    .where((value) => value.isNotEmpty)
-                    .join(' · '),
-                style: TextStyles.caption2.copyWith(
-                  color: Colors.white.withValues(alpha: .85),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: WorkspaceTokens.captionStyle(
+                        color: AppColors.textColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      url,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: WorkspaceTokens.captionStyle(
+                        color: AppColors.primaryColor,
+                        fontSize: 11.sp,
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              Icon(Icons.copy_rounded, size: 16.sp, color: AppColors.greyColor),
             ],
           ),
         ),
-      ],
-    ),
-  );
-}
-
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child});
-  final String title;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.primaryColor.withValues(alpha: .08)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyles.body.copyWith(color: AppColors.primaryColor),
-        ),
-        const SizedBox(height: 10),
-        child,
-      ],
-    ),
-  );
-}
-
-class _Row extends StatelessWidget {
-  const _Row(this.label, this.value);
-  final String label, value;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 92,
-          child: Text(
-            label,
-            style: TextStyles.caption2.copyWith(color: AppColors.greyColor),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: TextStyles.caption2.copyWith(color: AppColors.primaryColor),
-            textAlign: TextAlign.end,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _TextBlock extends StatelessWidget {
-  const _TextBlock(this.label, this.value);
-  final String label, value;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyles.caption.copyWith(
-            color: AppColors.primaryColor,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          value,
-          style: TextStyles.caption2.copyWith(
-            color: AppColors.greyColor,
-            height: 1.5,
-          ),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

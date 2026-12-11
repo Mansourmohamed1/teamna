@@ -55,8 +55,12 @@ class WorkspaceManagementCubit extends Cubit<WorkspaceManagementState> {
     }
   }
 
-  Future<void> updateProject(String id, Map<String, dynamic> changes) => _run(
-    () => _useCases.updateProject(id, changes),
+  Future<void> updateProject(
+    String id,
+    Map<String, dynamic> changes, {
+    String? actorId,
+  }) => _run(
+    () => _useCases.updateProject(id, changes, actorId: actorId),
     'Project information saved.',
   );
   Future<void> updateMemberLeadership({

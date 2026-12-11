@@ -14,12 +14,14 @@ class LeaderWorkspaceUsecases {
     );
   }
   Future<void> decideApplication({
-  required String applicationId,
-  required bool accepted,
-}) {
-  return repository.decideApplication(
-    applicationId: applicationId,
-    accepted: accepted,
-  );
-}
+    required String applicationId,
+    required bool accepted,
+    String? actorId,
+  }) {
+    return repository.decideApplication(
+      applicationId: applicationId,
+      accepted: accepted,
+      actorId: actorId,
+    );
+  }
 }

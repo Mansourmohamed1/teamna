@@ -1,20 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:t2mna/core/constants/app_fonts.dart';
-import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
 class ApplicantCard extends StatelessWidget {
-  final ProjectApplicationModel applicant;
-  final UserProfileModel? userProfile;
-  final VoidCallback onReject;
-  final VoidCallback onAccept;
-  final VoidCallback? onTap;
-
   const ApplicantCard({
     super.key,
     required this.applicant,
@@ -22,193 +13,220 @@ class ApplicantCard extends StatelessWidget {
     required this.onReject,
     required this.onAccept,
     this.onTap,
+    this.isProcessing = false,
   });
+
+  final ProjectApplicationModel applicant;
+  final UserProfileModel? userProfile;
+  final VoidCallback onReject;
+  final VoidCallback onAccept;
+  final VoidCallback? onTap;
+  final bool isProcessing;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final name = userProfile?.fullName.trim().isNotEmpty == true
+        ? userProfile!.fullName.trim()
+        : 'Applicant';
+    final subtitle = [
+      if ((userProfile?.roleAndCity ?? '').trim().isNotEmpty)
+        userProfile!.roleAndCity.trim(),
+      if ((userProfile?.trackTag ?? '').trim().isNotEmpty)
+        userProfile!.trackTag.trim(),
+    ].join(' · ');
+
+    final skills = userProfile?.skills ?? const <String>[];
+    final hasLinks =
+        applicant.portfolioLinks.any((l) => l.trim().isNotEmpty) ||
+        (userProfile?.githubUrl.trim().isNotEmpty == true);
+    final isPending = applicant.status.trim().toLowerCase() == 'pending';
+
+    return WorkspaceSurface(
       onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.all(AppSizes.lg.w),
-        decoration: BoxDecoration(
-          color: AppColors.whiteColor,
-          borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-          border: Border.all(color: AppColors.bordercl),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.blackColor.withValues(alpha: 0.03),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CircleAvatar(
-                  radius: 23.r,
-                  backgroundImage:
-                      userProfile?.photoUrl != null &&
-                          userProfile!.photoUrl!.isNotEmpty
-                      ? NetworkImage(userProfile!.photoUrl!)
-                      : null,
-                  child:
-                      userProfile?.photoUrl == null ||
-                          userProfile!.photoUrl!.isEmpty
-                      ? Text(userProfile?.initials ?? '?')
-                      : null,
-                ),
-                SizedBox(width: AppSizes.md.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+      padding: EdgeInsets.all(16.w),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              WorkspaceAvatar(
+                name: name,
+                initials: userProfile?.initials,
+                photoUrl: userProfile?.photoUrl,
+                size: 46.w,
+                isVerified: userProfile?.isVerified == true,
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: WorkspaceTokens.cardTitleStyle(fontSize: 15.sp),
+                    ),
+                    if (subtitle.isNotEmpty) ...[
+                      SizedBox(height: 2.h),
                       Text(
-                        userProfile?.fullName ?? 'Applicant',
-                        style: TextStyles.caption.copyWith(
-                          fontFamily: AppFonts.Poppins,
-                          color: AppColors.blackColor,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      SizedBox(height: 4.h),
-                      Wrap(
-                        spacing: 6.w,
-                        runSpacing: 4.h,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            applicant.roleTitle,
-                            style: TextStyles.caption2.copyWith(
-                              fontFamily: AppFonts.Poppins,
-                              color: AppColors.blurcl,
-                            ),
-                          ),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 8.w,
-                              vertical: 2.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.purple500.withValues(
-                                alpha: 0.12,
-                              ),
-                              borderRadius: BorderRadius.circular(
-                                AppSizes.radiusRound,
-                              ),
-                            ),
-                            child: Text(
-                              applicant.status,
-                              style: TextStyles.caption2.copyWith(
-                                fontFamily: AppFonts.Poppins,
-                                fontSize: 10.sp,
-                                color: AppColors.primaryColor,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WorkspaceTokens.captionStyle(fontSize: 11.5.sp),
                       ),
                     ],
-                  ),
+                    SizedBox(height: 6.h),
+                    Wrap(
+                      spacing: 6.w,
+                      runSpacing: 4.h,
+                      children: [
+                        if (applicant.roleTitle.trim().isNotEmpty)
+                          WorkspaceTagPill(
+                            label: applicant.roleTitle.trim(),
+                            icon: Icons.work_outline_rounded,
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            SizedBox(height: 14.h),
-
-            // صندوق نبذة المتقدم
+              ),
+              SizedBox(width: 8.w),
+              WorkspaceStatusBadge.applicationStatus(applicant.status),
+            ],
+          ),
+          if (applicant.pitch.trim().isNotEmpty) ...[
+            SizedBox(height: 12.h),
             Container(
               width: double.infinity,
-              padding: EdgeInsets.all(AppSizes.md.w),
+              padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
-                color: AppColors.backgroundColor.withValues(alpha: 0.75),
-                borderRadius: BorderRadius.circular(AppSizes.radiusLg),
+                color: WorkspaceTokens.softSurfaceTint,
+                borderRadius: BorderRadius.circular(13.r),
+                border: Border.all(
+                  color: AppColors.primaryColor.withValues(alpha: 0.06),
+                ),
               ),
               child: Text(
-                applicant.pitch,
-                style: TextStyles.caption2.copyWith(
-                  fontFamily: AppFonts.Poppins,
+                applicant.pitch.trim(),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: WorkspaceTokens.captionStyle(
                   color: AppColors.lightPrimaryColor,
-                  height: 1.45,
-                ),
+                  fontSize: 12.sp,
+                ).copyWith(height: 1.45),
               ),
             ),
-            SizedBox(height: AppSizes.md.h),
+          ],
+          if (skills.isNotEmpty) ...[
+            SizedBox(height: 10.h),
+            Wrap(
+              spacing: 6.w,
+              runSpacing: 6.h,
+              children: [
+                ...skills
+                    .take(3)
+                    .map(
+                      (skill) => WorkspaceTagPill(
+                        label: skill,
+                        color: WorkspaceTokens.slateText,
+                        backgroundColor: WorkspaceTokens.softSlate,
+                      ),
+                    ),
+                if (skills.length > 3)
+                  WorkspaceTagPill(
+                    label: '+${skills.length - 3}',
+                    color: WorkspaceTokens.slateText,
+                    backgroundColor: WorkspaceTokens.softSlate,
+                  ),
+              ],
+            ),
+          ],
+          SizedBox(height: 12.h),
+          Wrap(
+            spacing: 12.w,
+            runSpacing: 6.h,
+            children: [
+              if (applicant.createdAt != null)
+                _MetaInfo(
+                  icon: Icons.calendar_today_outlined,
+                  label:
+                      'Applied ${WorkspaceTokens.formatShortDate(applicant.createdAt!)}',
+                ),
+              if (applicant.weeklyHours.trim().isNotEmpty)
+                _MetaInfo(
+                  icon: Icons.schedule_rounded,
+                  label: '${applicant.weeklyHours.trim()} / week',
+                ),
+              if (hasLinks)
+                const _MetaInfo(
+                  icon: Icons.link_rounded,
+                  label: 'Portfolio attached',
+                  highlight: true,
+                ),
+            ],
+          ),
+          if (isPending) ...[
+            SizedBox(height: 14.h),
+            Divider(height: 1, color: AppColors.bordercl),
+            SizedBox(height: 12.h),
             Row(
               children: [
-                Icon(
-                  Icons.code_rounded,
-                  size: AppSizes.iconSmall.sp,
-                  color: AppColors.blurcl,
-                ),
-                SizedBox(width: 6.w),
                 Expanded(
-                  child: Text(
-                    applicant.portfolioLinks.join(', '),
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyles.caption2.copyWith(
-                      fontFamily: AppFonts.Poppins,
-                      color: AppColors.blurcl,
-                    ),
+                  child: WorkspaceDangerButton(
+                    label: 'Reject',
+                    compact: true,
+                    isLoading: isProcessing,
+                    onPressed: isProcessing ? null : onReject,
                   ),
                 ),
-                Icon(
-                  Icons.access_time_rounded,
-                  size: AppSizes.iconSmall.sp,
-                  color: AppColors.blurcl,
-                ),
-                SizedBox(width: 4.w),
-                Text(
-                  '${applicant.weeklyHours} / week',
-                  style: TextStyles.caption2.copyWith(
-                    fontFamily: AppFonts.Poppins,
-                    color: AppColors.blurcl,
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: WorkspacePrimaryButton(
+                    label: 'Accept',
+                    compact: true,
+                    isLoading: isProcessing,
+                    onPressed: isProcessing ? null : onAccept,
                   ),
                 ),
               ],
             ),
-            SizedBox(height: 14.h),
-
-            if (applicant.status == 'pending')
-              Row(
-                children: [
-                  Expanded(
-                    child: AppButton(
-                      text: 'Reject',
-                      height: 42.h,
-                      backgroundColor: AppColors.lighRedColor,
-                      foregroundColor: AppColors.redColor,
-                      textStyle: TextStyles.caption.copyWith(
-                        fontFamily: AppFonts.Poppins,
-                        color: AppColors.redColor,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      onPressed: onReject,
-                    ),
-                  ),
-                  SizedBox(width: AppSizes.md.w),
-                  Expanded(
-                    child: AppButton(
-                      text: 'Accept',
-                      height: 42.h,
-                      backgroundColor: AppColors.primaryColor,
-                      foregroundColor: AppColors.whiteColor,
-                      textStyle: TextStyles.caption.copyWith(
-                        fontFamily: AppFonts.Poppins,
-                        color: AppColors.whiteColor,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      onPressed: onAccept,
-                    ),
-                  ),
-                ],
-              ),
           ],
-        ),
+        ],
       ),
+    );
+  }
+}
+
+class _MetaInfo extends StatelessWidget {
+  const _MetaInfo({
+    required this.icon,
+    required this.label,
+    this.highlight = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = highlight ? AppColors.primaryColor : AppColors.greyColor;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13.5.sp, color: color),
+        SizedBox(width: 4.w),
+        Text(
+          label,
+          style: WorkspaceTokens.captionStyle(
+            color: color,
+            fontWeight: highlight ? FontWeight.w600 : FontWeight.w500,
+            fontSize: 11.5.sp,
+          ),
+        ),
+      ],
     );
   }
 }

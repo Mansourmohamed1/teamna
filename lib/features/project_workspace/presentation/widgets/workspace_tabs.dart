@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:t2mna/core/constants/app_fonts.dart';
+import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
@@ -6,6 +9,8 @@ class WorkspaceTabs extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onChanged;
   final List<String> labels;
+  final List<IconData>? icons;
+  final Map<int, int> badgeCounts;
 
   const WorkspaceTabs({
     super.key,
@@ -18,6 +23,8 @@ class WorkspaceTabs extends StatefulWidget {
       'Tasks',
       'Handoffs',
     ],
+    this.icons,
+    this.badgeCounts = const {},
   });
 
   @override
@@ -27,6 +34,7 @@ class WorkspaceTabs extends StatefulWidget {
 class _WorkspaceTabsState extends State<WorkspaceTabs> {
   late final ScrollController _controller;
   final List<GlobalKey> _tabKeys = [];
+
   @override
   void initState() {
     super.initState();
@@ -70,7 +78,7 @@ class _WorkspaceTabsState extends State<WorkspaceTabs> {
     if (selectedContext != null) {
       Scrollable.ensureVisible(
         selectedContext,
-        alignment: .5,
+        alignment: 0.5,
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
       );
@@ -80,56 +88,110 @@ class _WorkspaceTabsState extends State<WorkspaceTabs> {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .72),
+        color: AppColors.whiteColor,
         border: Border(
           bottom: BorderSide(
-            color: AppColors.primaryColor.withValues(alpha: .08),
+            color: AppColors.primaryColor.withValues(alpha: 0.08),
           ),
         ),
       ),
       child: SingleChildScrollView(
         controller: _controller,
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 14, 8),
+        padding: EdgeInsetsDirectional.fromSTEB(14.w, 6.h, 14.w, 10.h),
         child: Row(
           children: List.generate(widget.labels.length, (index) {
             final active = widget.selectedIndex == index;
+            final icon = widget.icons != null && index < widget.icons!.length
+                ? widget.icons![index]
+                : null;
+            final badgeCount = widget.badgeCounts[index] ?? 0;
+
             return Padding(
               key: _tabKeys[index],
-              padding: const EdgeInsetsDirectional.only(end: 8),
+              padding: EdgeInsetsDirectional.only(end: 8.w),
               child: Semantics(
                 selected: active,
                 button: true,
                 label: '${widget.labels[index]} tab',
-                child: InkWell(
-                  onTap: () => widget.onChanged(index),
-                  borderRadius: BorderRadius.circular(14),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: active
-                          ? AppColors.primaryColor
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => widget.onChanged(index),
+                    borderRadius: BorderRadius.circular(13.r),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 13.w,
+                        vertical: 8.h,
+                      ),
+                      decoration: BoxDecoration(
                         color: active
                             ? AppColors.primaryColor
-                            : AppColors.primaryColor.withValues(alpha: .08),
+                            : AppColors.backgroundColor.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(13.r),
+                        border: Border.all(
+                          color: active
+                              ? AppColors.primaryColor
+                              : AppColors.primaryColor.withValues(alpha: 0.08),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      widget.labels[index],
-                      style: TextStyles.caption2.copyWith(
-                        color: active
-                            ? Colors.white
-                            : AppColors.lightPrimaryColor,
-                        fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (icon != null) ...[
+                            Icon(
+                              icon,
+                              size: 15.sp,
+                              color: active
+                                  ? AppColors.whiteColor
+                                  : AppColors.lightPrimaryColor,
+                            ),
+                            SizedBox(width: 6.w),
+                          ],
+                          Text(
+                            widget.labels[index],
+                            style: TextStyles.caption2.copyWith(
+                              fontFamily: AppFonts.Poppins,
+                              color: active
+                                  ? AppColors.whiteColor
+                                  : AppColors.textColor,
+                              fontWeight: active
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                          if (badgeCount > 0) ...[
+                            SizedBox(width: 6.w),
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 6.w,
+                                vertical: 1.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? AppColors.orangeColor
+                                    : AppColors.primaryColor,
+                                borderRadius: BorderRadius.circular(
+                                  AppSizes.radiusRound,
+                                ),
+                              ),
+                              child: Text(
+                                '$badgeCount',
+                                style: TextStyles.caption2.copyWith(
+                                  fontFamily: AppFonts.Poppins,
+                                  color: AppColors.whiteColor,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 10.sp,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),

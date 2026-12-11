@@ -1,21 +1,28 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:skeletonizer/skeletonizer.dart';
-
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
+import 'package:t2mna/core/constants/app_fonts.dart';
+import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
-import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
-
+import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/repo/project_workspace_repo_imp.dart';
 import 'package:t2mna/features/project_workspace/domain/usecase/project_workspace_usecase.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/project_workspace_cubit_cubit.dart';
+import 'package:t2mna/features/project_workspace/presentation/pages/workspace_card.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
-import 'workspace_card.dart';
+enum _WorkspaceListFilter { all, leading, member }
 
 class ProjectWorkspaceScreen extends StatefulWidget {
-  const ProjectWorkspaceScreen({super.key});
+  const ProjectWorkspaceScreen({super.key, this.cubit, this.currentUserId});
+
+  final ProjectWorkspaceCubitCubit? cubit;
+  final String? currentUserId;
 
   @override
   State<ProjectWorkspaceScreen> createState() => ProjectWorkspaceScreenState();
@@ -23,37 +30,54 @@ class ProjectWorkspaceScreen extends StatefulWidget {
 
 class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
   late final ProjectWorkspaceCubitCubit _cubit;
+  late final bool _ownsCubit;
+  final _searchController = TextEditingController();
   String? _userId;
+  String _query = '';
+  _WorkspaceListFilter _filter = _WorkspaceListFilter.all;
 
   @override
   void initState() {
     super.initState();
+    _userId = widget.currentUserId ?? FirebaseAuth.instance.currentUser?.uid;
+    _ownsCubit = widget.cubit == null;
+    _cubit =
+        widget.cubit ??
+        ProjectWorkspaceCubitCubit(
+          ProjectWorkspaceUsecase(ProjectWorkspaceRepoImp()),
+        );
 
-    _userId = FirebaseAuth.instance.currentUser?.uid;
-
-    final repository = ProjectWorkspaceRepoImp();
-    final useCase = ProjectWorkspaceUsecase(repository);
-
-    _cubit = ProjectWorkspaceCubitCubit(useCase);
-
-    // Initial loading
-    if (_userId != null) {
+    if (_ownsCubit && _userId != null && _userId!.isNotEmpty) {
       refresh();
     }
   }
 
-  // Call this method whenever the user opens the Workspace tab.
   void refresh() {
     final userId = _userId;
-
-    if (userId == null) return;
-
+    if (userId == null || userId.isEmpty) return;
     _cubit.watchMyProjects(userId);
+  }
+
+  Future<void> _onRefresh() async {
+    refresh();
+    await _cubit.refreshEnrichments();
+  }
+
+  bool _isLeaderFor(ProjectWorkspaceModel project) {
+    final uid = _userId ?? '';
+    final membership = project.members[uid];
+    return project.createdByUserId == uid ||
+        membership?.role == 'leader' ||
+        membership?.leadershipRole == 'leader' ||
+        membership?.leadershipRole == 'coLeader';
   }
 
   @override
   void dispose() {
-    _cubit.close();
+    _searchController.dispose();
+    if (_ownsCubit) {
+      _cubit.close();
+    }
     super.dispose();
   }
 
@@ -63,78 +87,82 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
       value: _cubit,
       child: Scaffold(
         backgroundColor: AppColors.backgroundColor,
-        appBar: MainAppBar(
-          title: 'Project Workspace',
-          action: const Icon(Icons.settings),
-          showLeading: false,
-          centerTitle: false,
-          onActionPressed: () {
-            debugPrint('Workspace User ID: $_userId');
-          },
-        ),
-        body: Padding(
-          padding: EdgeInsets.all(AppDesign.padding),
-          child: _userId == null
-              ? const Center(child: Text('Please login to view your projects'))
+        body: SafeArea(
+          bottom: false,
+          child: _userId == null || _userId!.isEmpty
+              ? Padding(
+                  padding: EdgeInsets.all(AppDesign.padding),
+                  child: const Center(
+                    child: WorkspaceEmptyState(
+                      icon: Icons.lock_outline_rounded,
+                      title: 'Sign in to open your workspace',
+                      subtitle: 'Log in to view the projects you lead or collaborate on.',
+                    ),
+                  ),
+                )
               : BlocBuilder<
                   ProjectWorkspaceCubitCubit,
                   ProjectWorkspaceCubitState
                 >(
                   builder: (context, state) {
-                    if (state is ProjectWorkspaceCubitLoading) {
-                      return _buildSkeleton();
-                    }
+                    final allProjects = state is ProjectWorkspaceCubitSuccess
+                        ? state.projects
+                        : const <ProjectWorkspaceModel>[];
 
-                    if (state is ProjectWorkspaceCubitError) {
-                      return _buildError(state.message);
-                    }
-
-                    if (state is ProjectWorkspaceCubitSuccess) {
-                      final projects = state.projects;
-
-                      if (projects.isEmpty) {
-                        return _buildEmptyState();
-                      }
-
-                      return ListView.separated(
-                        padding: const EdgeInsets.only(bottom: 70),
-                        itemCount: projects.length,
-                        itemBuilder: (context, index) {
-                          final project = projects[index];
-
-                          return WorkspaceCard(
-                            currentUserId: _userId!,
-                            project: project,
-                            onTap: () async {
-                              final membership = project.members[_userId!];
-                              final isLeader =
-                                  project.createdByUserId == _userId ||
-                                  membership?.role == 'leader' ||
-                                  membership?.leadershipRole == 'leader' ||
-                                  membership?.leadershipRole == 'coLeader';
-
-                              await Navigator.pushNamed(
-                                context,
-                                isLeader
-                                    ? RouteNames.leaderWorkspace
-                                    : RouteNames.developerWorkspace,
-                                arguments: project,
-                              );
-                            },
-                            onMorePressed: () {
-                              Navigator.pushNamed(
-                                context,
-                                RouteNames.taskBoard,
-                                arguments: project,
-                              );
-                            },
-                          );
-                        },
-                        separatorBuilder: (_, __) => const SizedBox(height: 15),
-                      );
-                    }
-
-                    return const SizedBox.shrink();
+                    return Column(
+                      children: [
+                        _WorkspaceHubHeader(
+                          projectCount: allProjects.length,
+                          isLoaded: state is ProjectWorkspaceCubitSuccess,
+                          onRefresh: _onRefresh,
+                        ),
+                        if (state is ProjectWorkspaceCubitSuccess &&
+                            allProjects.isNotEmpty) ...[
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: AppDesign.padding,
+                            ),
+                            child: WorkspaceSearchField(
+                              controller: _searchController,
+                              query: _query,
+                              hintText: 'Search projects, domain, or stack...',
+                              onChanged: (value) =>
+                                  setState(() => _query = value),
+                            ),
+                          ),
+                          SizedBox(height: 10.h),
+                          WorkspaceFilterPillBar<_WorkspaceListFilter>(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: AppDesign.padding,
+                            ),
+                            selectedValue: _filter,
+                            onSelected: (value) =>
+                                setState(() => _filter = value),
+                            items: [
+                              WorkspaceFilterItem(
+                                value: _WorkspaceListFilter.all,
+                                label: 'All',
+                                count: allProjects.length,
+                              ),
+                              WorkspaceFilterItem(
+                                value: _WorkspaceListFilter.leading,
+                                label: 'Leading',
+                                count: allProjects.where(_isLeaderFor).length,
+                              ),
+                              WorkspaceFilterItem(
+                                value: _WorkspaceListFilter.member,
+                                label: 'Member',
+                                count: allProjects
+                                    .where((p) => !_isLeaderFor(p))
+                                    .length,
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 10.h),
+                        ],
+                        Expanded(child: _buildBody(context, state)),
+                      ],
+                    );
                   },
                 ),
         ),
@@ -142,132 +170,252 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
     );
   }
 
-  Widget _buildSkeleton() {
-    return Skeletonizer(
-      enabled: true,
-      child: ListView.separated(
-        itemCount: 3,
-        itemBuilder: (_, __) => const _WorkspaceCardSkeleton(),
-        separatorBuilder: (_, __) => const SizedBox(height: 15),
-      ),
-    );
-  }
+  Widget _buildBody(BuildContext context, ProjectWorkspaceCubitState state) {
+    if (state is ProjectWorkspaceCubitLoading ||
+        state is ProjectWorkspaceCubitInitial) {
+      return WorkspaceLoadingSkeleton(
+        padding: EdgeInsets.fromLTRB(
+          AppDesign.padding,
+          8.h,
+          AppDesign.padding,
+          96.h,
+        ),
+      );
+    }
 
-  Widget _buildError(String message) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.cloud_off_rounded,
-            size: 45,
-            color: AppColors.primaryColor,
-          ),
-          const SizedBox(height: 12),
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          ElevatedButton(onPressed: refresh, child: const Text('Retry')),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 35),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: const Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.work_outline_rounded,
-            size: 55,
-            color: AppColors.primaryColor,
-          ),
-          SizedBox(height: 15),
-          Text(
-            'No Projects Found',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppColors.purple500,
+    if (state is ProjectWorkspaceCubitError) {
+      return RefreshIndicator(
+        color: AppColors.primaryColor,
+        onRefresh: _onRefresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.all(AppDesign.padding),
+          children: [
+            SizedBox(height: 40.h),
+            WorkspaceErrorState(
+              title: 'Could Not Load Projects',
+              message: state.message,
+              onRetry: refresh,
             ),
+          ],
+        ),
+      );
+    }
+
+    if (state is ProjectWorkspaceCubitSuccess) {
+      if (state.projects.isEmpty) {
+        return RefreshIndicator(
+          color: AppColors.primaryColor,
+          onRefresh: _onRefresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.all(AppDesign.padding),
+            children: [
+              SizedBox(height: 36.h),
+              const WorkspaceEmptyState(
+                icon: Icons.workspaces_outline,
+                title: 'No Projects Yet',
+                subtitle: 'Projects you create or join through applications will appear here.',
+              ),
+            ],
           ),
-          SizedBox(height: 8),
-          Text(
-            'You haven’t joined any projects yet.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF81758F), fontSize: 13),
+        );
+      }
+
+      final q = _query.trim().toLowerCase();
+      final filtered = state.projects.where((project) {
+        if (_filter == _WorkspaceListFilter.leading && !_isLeaderFor(project)) {
+          return false;
+        }
+        if (_filter == _WorkspaceListFilter.member && _isLeaderFor(project)) {
+          return false;
+        }
+        if (q.isEmpty) return true;
+        final haystack = [
+          project.projectName,
+          project.problemStatement,
+          project.domainId,
+          ...project.techStack,
+        ].join(' ').toLowerCase();
+        return haystack.contains(q);
+      }).toList();
+
+      if (filtered.isEmpty) {
+        return ListView(
+          padding: EdgeInsets.all(AppDesign.padding),
+          children: [
+            SizedBox(height: 30.h),
+            WorkspaceEmptyState(
+              icon: Icons.search_off_rounded,
+              title: 'No Matching Projects',
+              subtitle: 'Try another keyword or reset your workspace filters.',
+              actionLabel: 'Clear Filters',
+              onAction: () {
+                _searchController.clear();
+                setState(() {
+                  _query = '';
+                  _filter = _WorkspaceListFilter.all;
+                });
+              },
+            ),
+          ],
+        );
+      }
+
+      return RefreshIndicator(
+        color: AppColors.primaryColor,
+        backgroundColor: AppColors.whiteColor,
+        onRefresh: _onRefresh,
+        child: ListView.separated(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            AppDesign.padding,
+            6.h,
+            AppDesign.padding,
+            100.h,
           ),
-        ],
-      ),
-    );
+          itemCount: filtered.length,
+          separatorBuilder: (_, _) => SizedBox(height: 14.h),
+          itemBuilder: (context, index) {
+            final project = filtered[index];
+            return WorkspaceCard(
+                  currentUserId: _userId!,
+                  project: project,
+                  memberProfiles: state.memberProfiles,
+                  taskStats: state.taskStats[project.id],
+                  onTap: () async {
+                    final isLeader = _isLeaderFor(project);
+                    await Navigator.pushNamed(
+                      context,
+                      isLeader
+                          ? RouteNames.leaderWorkspace
+                          : RouteNames.developerWorkspace,
+                      arguments: project,
+                    );
+                  },
+                  onMorePressed: () {
+                    Navigator.pushNamed(
+                      context,
+                      RouteNames.taskBoard,
+                      arguments: project,
+                    );
+                  },
+                )
+                .animate()
+                .fadeIn(
+                  delay: Duration(milliseconds: (index * 35).clamp(0, 180)),
+                  duration: 200.ms,
+                )
+                .slideY(begin: 0.03, end: 0);
+          },
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 }
 
-class _WorkspaceCardSkeleton extends StatelessWidget {
-  const _WorkspaceCardSkeleton();
+class _WorkspaceHubHeader extends StatelessWidget {
+  const _WorkspaceHubHeader({
+    required this.projectCount,
+    required this.isLoaded,
+    required this.onRefresh,
+  });
+
+  final int projectCount;
+  final bool isLoaded;
+  final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppDesign.padding,
+        14.h,
+        AppDesign.padding,
+        14.h,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            children: [
-              const CircleAvatar(radius: 23, child: Icon(Icons.work)),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      'Project Name Placeholder',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                    Flexible(
+                      child: Text(
+                        'Project Workspace',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyles.headline2.copyWith(
+                          fontFamily: AppFonts.Poppins,
+                          color: AppColors.textColor,
+                          fontSize: 22.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                    SizedBox(height: 6),
-                    Text('Project Domain'),
+                    if (isLoaded) ...[
+                      SizedBox(width: 8.w),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 9.w,
+                          vertical: 3.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.lightPurpleColor,
+                          borderRadius: BorderRadius.circular(
+                            AppSizes.radiusRound,
+                          ),
+                        ),
+                        child: Text(
+                          '$projectCount',
+                          style: TextStyles.caption2.copyWith(
+                            fontFamily: AppFonts.Poppins,
+                            color: AppColors.primaryColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5.sp,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
+                SizedBox(height: 2.h),
+                Text(
+                  'Collaborate across your active projects',
+                  style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: 10.w),
+          Tooltip(
+            message: 'Refresh projects',
+            child: Material(
+              color: AppColors.whiteColor,
+              borderRadius: BorderRadius.circular(13.r),
+              child: InkWell(
+                onTap: onRefresh,
+                borderRadius: BorderRadius.circular(13.r),
+                child: Container(
+                  width: 42.w,
+                  height: 42.w,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(13.r),
+                    border: Border.all(color: AppColors.bordercl),
+                  ),
+                  child: Icon(
+                    Icons.refresh_rounded,
+                    size: 20.sp,
+                    color: AppColors.primaryColor,
+                  ),
+                ),
               ),
-              Icon(Icons.more_horiz),
-            ],
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'This is a placeholder description for the project workspace.',
-          ),
-          const SizedBox(height: 16),
-          const Row(
-            children: [
-              Icon(Icons.people_outline),
-              SizedBox(width: 6),
-              Text('Members Placeholder'),
-              Spacer(),
-              Icon(Icons.access_time),
-              SizedBox(width: 6),
-              Text('Duration'),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const Row(
-            children: [
-              Text('Flutter'),
-              SizedBox(width: 8),
-              Text('Firebase'),
-              SizedBox(width: 8),
-              Text('Backend'),
-            ],
+            ),
           ),
         ],
       ),

@@ -6,7 +6,11 @@ abstract class WorkspaceManagementRepository {
   Stream<List<ProjectMemberProfile>> watchMembers(String projectId);
   Stream<List<ProjectApplicationModel>> watchApplications(String projectId);
   Stream<List<WorkspaceHandoff>> watchHandoffs(String projectId);
-  Future<void> updateProject(String projectId, Map<String, dynamic> changes);
+  Future<void> updateProject(
+    String projectId,
+    Map<String, dynamic> changes, {
+    String? actorId,
+  });
   Future<void> updateMemberLeadership({
     required String projectId,
     required String actorId,

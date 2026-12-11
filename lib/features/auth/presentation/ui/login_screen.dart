@@ -65,8 +65,17 @@ class _LoginScreenState extends State<LoginScreen> {
           if (state is AuthError) {
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(state.message)));
+          } else if (state is AuthPasswordResetSent) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Password reset link sent to your email.'),
+              ),
+            );
           } else if (state is AuthLoginSuccess) {
-            Navigator.pushReplacementNamed(context, RouteNames.mainApp);
+            final targetRoute = state.user.profileCompleted
+                ? RouteNames.mainApp
+                : RouteNames.profileWizard;
+            Navigator.pushReplacementNamed(context, targetRoute);
           }
         },
         builder: (context, state) {
@@ -179,7 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           linkText: 'Create account',
                           onTap: () {
                             if (!isLoading) {
-                              Navigator.pushNamed(context, '/register');
+                              Navigator.pushNamed(context, RouteNames.register);
                             }
                           },
                         ),

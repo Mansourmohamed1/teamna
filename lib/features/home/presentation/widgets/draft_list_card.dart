@@ -9,11 +9,7 @@ class DraftListCard extends StatelessWidget {
   final HomeProjectEntity draft;
   final VoidCallback onTap;
 
-  const DraftListCard({
-    super.key,
-    required this.draft,
-    required this.onTap,
-  });
+  const DraftListCard({super.key, required this.draft, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

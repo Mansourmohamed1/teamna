@@ -108,7 +108,7 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
               ),
             );
           } else if (state is ProfileWizardSkipped) {
-            Navigator.pushReplacementNamed(context, RouteNames.home);
+            Navigator.pushReplacementNamed(context, RouteNames.mainApp);
           }
         },
         builder: (context, state) {

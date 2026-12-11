@@ -1,9 +1,14 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_management_cubit.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
 class ProjectSettingsScreen extends StatefulWidget {
   const ProjectSettingsScreen({
@@ -11,352 +16,922 @@ class ProjectSettingsScreen extends StatefulWidget {
     required this.project,
     required this.isLeader,
     required this.onOpenHandoffs,
+    this.currentUserId,
   });
+
   final ProjectWorkspaceModel project;
   final bool isLeader;
   final VoidCallback onOpenHandoffs;
+  final String? currentUserId;
+
   @override
   State<ProjectSettingsScreen> createState() => _ProjectSettingsScreenState();
 }
 
 class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
-  late final _name = TextEditingController(text: widget.project.projectName);
-  late final _statement = TextEditingController(
+  late final TextEditingController _name = TextEditingController(
+    text: widget.project.projectName,
+  );
+  late final TextEditingController _statement = TextEditingController(
     text: widget.project.problemStatement,
   );
-  late final _domain = TextEditingController(text: widget.project.domainId);
-  late final _url = TextEditingController(text: widget.project.projectUrl);
+  late final TextEditingController _domain = TextEditingController(
+    text: widget.project.domainId,
+  );
+  late final TextEditingController _url = TextEditingController(
+    text: widget.project.projectUrl,
+  );
+  late final TextEditingController _techInput = TextEditingController();
+  late final TextEditingController _weeklyHours = TextEditingController(
+    text: widget.project.commitment.weeklyHours > 0
+        ? '${widget.project.commitment.weeklyHours}'
+        : '',
+  );
+  late final TextEditingController _durationWeeks = TextEditingController(
+    text: widget.project.commitment.durationWeeks > 0
+        ? '${widget.project.commitment.durationWeeks}'
+        : '',
+  );
+
   late String _status = widget.project.status.isEmpty
       ? 'draft'
       : widget.project.status;
+  late bool _requireExitHandoff = widget.project.commitment.requireExitHandoff;
+  late List<String> _techStack = List<String>.from(widget.project.techStack);
+
+  String get _userId =>
+      widget.currentUserId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
+
+  bool get _isPrimaryLeader => widget.project.createdByUserId == _userId;
+
+  @override
+  void didUpdateWidget(covariant ProjectSettingsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.project.id != widget.project.id) {
+      _name.text = widget.project.projectName;
+      _statement.text = widget.project.problemStatement;
+      _domain.text = widget.project.domainId;
+      _url.text = widget.project.projectUrl;
+      _weeklyHours.text = widget.project.commitment.weeklyHours > 0
+          ? '${widget.project.commitment.weeklyHours}'
+          : '';
+      _durationWeeks.text = widget.project.commitment.durationWeeks > 0
+          ? '${widget.project.commitment.durationWeeks}'
+          : '';
+      _status = widget.project.status.isEmpty ? 'draft' : widget.project.status;
+      _requireExitHandoff = widget.project.commitment.requireExitHandoff;
+      _techStack = List<String>.from(widget.project.techStack);
+    }
+  }
+
   @override
   void dispose() {
     _name.dispose();
     _statement.dispose();
     _domain.dispose();
     _url.dispose();
+    _techInput.dispose();
+    _weeklyHours.dispose();
+    _durationWeeks.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.backgroundColor,
-    appBar: AppBar(
+  Widget build(BuildContext context) {
+    return Scaffold(
       backgroundColor: AppColors.backgroundColor,
-      scrolledUnderElevation: 0,
-      title: const Text('Project settings'),
-    ),
-    body: BlocConsumer<WorkspaceManagementCubit, WorkspaceManagementState>(
-      listener: (context, state) {
-        final msg = state.error ?? state.successMessage;
-        if (msg != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
-          );
-          context.read<WorkspaceManagementCubit>().clearFeedback();
-        }
-      },
-      builder: (context, state) => ListView(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 30),
-        children: [
-          _Header(isLeader: widget.isLeader),
-          const SizedBox(height: 16),
-          if (widget.isLeader)
-            _EditorCard(
-              name: _name,
-              statement: _statement,
-              domain: _domain,
-              url: _url,
-              status: _status,
-              onStatusChanged: (value) => setState(() => _status = value),
-              saving: state.submitting,
-              onSave: () {
-                if (_name.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Project name is required.')),
-                  );
-                  return;
-                }
-                context.read<WorkspaceManagementCubit>().updateProject(
-                  widget.project.id,
-                  {
-                    'projectName': _name.text.trim(),
-                    'problemStatement': _statement.text.trim(),
-                    'domainId': _domain.text.trim(),
-                    'projectUrl': _url.text.trim(),
-                    'status': _status,
-                  },
-                );
-              },
-            )
-          else
-            _InfoCard(project: widget.project),
-          const SizedBox(height: 14),
-          _SettingsGroup(
-            title: 'Team and responsibilities',
-            items: [
-              _SettingItem(
-                Icons.groups_2_outlined,
-                'Team members',
-                'View roles and project responsibilities',
-                () => Navigator.pop(context),
+      appBar: AppBar(
+        backgroundColor: AppColors.backgroundColor,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Text(
+          'Project Settings',
+          style: WorkspaceTokens.headingStyle(fontSize: 18.sp),
+        ),
+      ),
+      body: BlocConsumer<WorkspaceManagementCubit, WorkspaceManagementState>(
+        listener: (context, state) {
+          final msg = state.error ?? state.successMessage;
+          if (msg != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+            );
+            context.read<WorkspaceManagementCubit>().clearFeedback();
+          }
+        },
+        builder: (context, state) {
+          final primaryLeader = state.members
+              .cast<ProjectMemberProfile?>()
+              .firstWhere(
+                (m) => m?.userId == widget.project.createdByUserId,
+                orElse: () => null,
+              );
+          final coLeaders = state.members
+              .where(
+                (m) =>
+                    m.isCoLeader && m.userId != widget.project.createdByUserId,
+              )
+              .toList();
+
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              AppDesign.padding,
+              8.h,
+              AppDesign.padding,
+              36.h,
+            ),
+            children: [
+              _SettingsHero(
+                project: widget.project,
+                status: _status,
+                isLeader: widget.isLeader,
               ),
+              SizedBox(height: 16.h),
               if (widget.isLeader)
-                _SettingItem(
-                  Icons.workspace_premium_outlined,
-                  'Leadership transfer',
-                  'Requires a trusted backend workflow; unavailable in this client.',
-                  null,
+                _LeaderGeneralSection(
+                  name: _name,
+                  statement: _statement,
+                  domain: _domain,
+                  url: _url,
+                  status: _status,
+                  isPrimaryLeader: _isPrimaryLeader,
+                  techStack: _techStack,
+                  techInput: _techInput,
+                  onStatusChanged: (val) => setState(() => _status = val),
+                  onAddTech: _addTech,
+                  onRemoveTech: (tag) => setState(() => _techStack.remove(tag)),
+                )
+              else
+                _ReadOnlyGeneralSection(project: widget.project),
+              SizedBox(height: 14.h),
+              if (widget.isLeader)
+                WorkspaceSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const WorkspaceSectionHeader(
+                        title: 'Commitment & Handoff Policy',
+                        subtitle: 'Persisted workspace expectations',
+                      ),
+                      SizedBox(height: 12.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: WorkspaceTextField(
+                              controller: _weeklyHours,
+                              label: 'Weekly hours',
+                              hintText: 'e.g. 8',
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: WorkspaceTextField(
+                              controller: _durationWeeks,
+                              label: 'Duration (weeks)',
+                              hintText: 'e.g. 8',
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 12.h),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12.w,
+                          vertical: 8.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: WorkspaceTokens.softSurfaceTint,
+                          borderRadius: BorderRadius.circular(13.r),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Require exit handoff',
+                                    style: WorkspaceTokens.cardTitleStyle(
+                                      fontSize: 13.5.sp,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Require members to submit a handoff before leaving.',
+                                    style: WorkspaceTokens.captionStyle(
+                                      fontSize: 11.sp,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Switch.adaptive(
+                              value: _requireExitHandoff,
+                              activeTrackColor: AppColors.primaryColor,
+                              onChanged: (val) =>
+                                  setState(() => _requireExitHandoff = val),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      WorkspacePrimaryButton(
+                        label: 'Save Project Settings',
+                        icon: Icons.save_outlined,
+                        isLoading: state.submitting,
+                        onPressed: _saveGeneralAndCommitment,
+                      ),
+                    ],
+                  ),
+                )
+              else
+                WorkspaceSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const WorkspaceSectionHeader(
+                        title: 'Workspace Commitment',
+                      ),
+                      SizedBox(height: 10.h),
+                      _InfoRow(
+                        label: 'Weekly hours',
+                        value: widget.project.commitment.weeklyHours > 0
+                            ? '${widget.project.commitment.weeklyHours}h / week'
+                            : 'Flexible',
+                      ),
+                      _InfoRow(
+                        label: 'Duration',
+                        value: widget.project.commitment.durationWeeks > 0
+                            ? '${widget.project.commitment.durationWeeks} weeks'
+                            : 'Ongoing',
+                      ),
+                      _InfoRow(
+                        label: 'Exit handoff',
+                        value: widget.project.commitment.requireExitHandoff
+                            ? 'Required'
+                            : 'Optional',
+                      ),
+                    ],
+                  ),
                 ),
-              if (!widget.isLeader)
-                _SettingItem(
-                  Icons.exit_to_app_rounded,
-                  'Request to leave',
-                  'Submit a leave handoff before ending membership.',
-                  () {
-                    Navigator.pop(context);
-                    widget.onOpenHandoffs();
-                  },
+              SizedBox(height: 14.h),
+              WorkspaceSurface(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    WorkspaceSectionHeader(
+                      title: 'Team & Leadership',
+                      count: state.members.length,
+                      actionLabel: 'Open Team',
+                      onActionTap: () => Navigator.pop(context),
+                    ),
+                    SizedBox(height: 12.h),
+                    if (primaryLeader != null)
+                      _LeaderRow(
+                        member: primaryLeader,
+                        badgeLabel: 'Primary Leader',
+                        badgeColor: AppColors.orangeColor,
+                        badgeSoft: WorkspaceTokens.softOrange,
+                      )
+                    else
+                      Text(
+                        '${widget.project.members.length} active team members',
+                        style: WorkspaceTokens.captionStyle(),
+                      ),
+                    if (coLeaders.isNotEmpty) ...[
+                      SizedBox(height: 10.h),
+                      ...coLeaders.map(
+                        (co) => Padding(
+                          padding: EdgeInsets.only(bottom: 8.h),
+                          child: _LeaderRow(
+                            member: co,
+                            badgeLabel: 'Co-leader',
+                            badgeColor: AppColors.primaryColor,
+                            badgeSoft: AppColors.lightPurpleColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _SettingsGroup(
-            title: 'Project safety',
-            items: [
-              _SettingItem(
-                Icons.archive_outlined,
-                'Archive project',
-                'Not available: no safe archive policy is implemented.',
-                null,
               ),
-              _SettingItem(
-                Icons.delete_outline_rounded,
-                'Delete project',
-                'Not available: no safe deletion policy is implemented.',
-                null,
+              SizedBox(height: 14.h),
+              WorkspaceSurface(
+                borderColor: AppColors.redColor.withValues(alpha: 0.2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const WorkspaceSectionHeader(
+                      title: 'Danger Zone',
+                      subtitle: 'Irreversible or restricted workspace actions',
+                    ),
+                    SizedBox(height: 12.h),
+                    if (!_isPrimaryLeader)
+                      WorkspaceDangerButton(
+                        label: 'Request to Leave Project',
+                        icon: Icons.exit_to_app_rounded,
+                        onPressed: () {
+                          Navigator.pop(context);
+                          widget.onOpenHandoffs();
+                        },
+                      )
+                    else ...[
+                      WorkspaceDangerButton(
+                        label: _status == 'archived'
+                            ? 'Restore Project to Published'
+                            : 'Archive Project',
+                        icon: Icons.archive_outlined,
+                        isLoading: state.submitting,
+                        onPressed: _toggleArchiveProject,
+                      ),
+                      SizedBox(height: 10.h),
+                      const _UnavailableActionTile(
+                        icon: Icons.workspace_premium_outlined,
+                        title: 'Transfer leadership',
+                        reason: 'Unavailable: requires a trusted backend policy to reassign project ownership.',
+                      ),
+                      SizedBox(height: 8.h),
+                      const _UnavailableActionTile(
+                        icon: Icons.delete_outline_rounded,
+                        title: 'Delete project permanently',
+                        reason: 'Unavailable: requires a backend cascade policy for subcollections.',
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _addTech() {
+    final value = _techInput.text.trim();
+    if (value.isEmpty) return;
+    if (!_techStack.contains(value)) {
+      setState(() => _techStack.add(value));
+    }
+    _techInput.clear();
+  }
+
+  Future<void> _saveGeneralAndCommitment() async {
+    if (!widget.isLeader) return;
+    if (_name.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Project name is required.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final rawHours = _weeklyHours.text.trim();
+    final parsedHours = rawHours.isEmpty ? null : int.tryParse(rawHours);
+    if (rawHours.isNotEmpty && (parsedHours == null || parsedHours <= 0)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Weekly hours must be a positive number.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final rawWeeks = _durationWeeks.text.trim();
+    final parsedWeeks = rawWeeks.isEmpty ? null : int.tryParse(rawWeeks);
+    if (rawWeeks.isNotEmpty && (parsedWeeks == null || parsedWeeks <= 0)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Duration weeks must be a positive number.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final changes = <String, dynamic>{
+      'projectName': _name.text.trim(),
+      'problemStatement': _statement.text.trim(),
+      'domainId': _domain.text.trim(),
+      'projectUrl': _url.text.trim(),
+      'status': _status,
+      'techStack': _techStack,
+      'commitment.requireExitHandoff': _requireExitHandoff,
+      if (parsedHours != null) 'commitment.weeklyHours': parsedHours,
+      if (parsedWeeks != null) 'commitment.durationWeeks': parsedWeeks,
+    };
+
+    await context.read<WorkspaceManagementCubit>().updateProject(
+      widget.project.id,
+      changes,
+      actorId: _userId,
+    );
+  }
+
+  Future<void> _toggleArchiveProject() async {
+    if (!_isPrimaryLeader) return;
+    final archiving = _status != 'archived';
+    final confirmed = await WorkspaceConfirmationDialog.show(
+      context,
+      title: archiving ? 'Archive Project?' : 'Restore Project?',
+      message: archiving
+          ? 'Archiving changes the project status to archived and hides it from active discovery while keeping all workspace history intact.'
+          : 'Restoring sets the project status back to published.',
+      confirmLabel: archiving ? 'Archive Project' : 'Restore Project',
+      isDestructive: archiving,
+      icon: Icons.archive_outlined,
+    );
+    if (!confirmed || !mounted) return;
+    final nextStatus = archiving ? 'archived' : 'published';
+    final cubit = context.read<WorkspaceManagementCubit>();
+    await cubit.updateProject(widget.project.id, {
+      'status': nextStatus,
+    }, actorId: _userId);
+    if (mounted && cubit.state.error == null) {
+      setState(() => _status = nextStatus);
+    }
+  }
+}
+
+class _SettingsHero extends StatelessWidget {
+  const _SettingsHero({
+    required this.project,
+    required this.status,
+    required this.isLeader,
+  });
+
+  final ProjectWorkspaceModel project;
+  final String status;
+  final bool isLeader;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = project.projectName.trim().isEmpty
+        ? 'Untitled Project'
+        : project.projectName.trim();
+    return Container(
+      padding: EdgeInsets.all(18.w),
+      decoration: BoxDecoration(
+        color: AppColors.primaryColor,
+        borderRadius: BorderRadius.circular(22.r),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48.w,
+            height: 48.w,
+            decoration: BoxDecoration(
+              color: AppColors.whiteColor.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(14.r),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              WorkspaceTokens.initialsFor(name, fallback: 'P'),
+              style: WorkspaceTokens.headingStyle(
+                color: AppColors.whiteColor,
+                fontSize: 16.sp,
+              ),
+            ),
           ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: WorkspaceTokens.headingStyle(
+                    color: AppColors.whiteColor,
+                    fontSize: 17.sp,
+                  ),
+                ),
+                SizedBox(height: 3.h),
+                Text(
+                  isLeader
+                      ? 'Changes apply only to this project workspace.'
+                      : 'Read-only project settings and exit options.',
+                  style: WorkspaceTokens.captionStyle(
+                    color: AppColors.whiteColor.withValues(alpha: 0.85),
+                    fontSize: 11.5.sp,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: 8.w),
+          WorkspaceStatusBadge.projectStatus(status),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({required this.isLeader});
-  final bool isLeader;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: AppColors.primaryColor,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          isLeader ? 'Manage this project' : 'Project information',
-          style: TextStyles.title2.copyWith(color: Colors.white),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          isLeader ? 'Changes are saved to this project only.' : 'Your membership and leave request are handled through project handoffs.',
-          style: TextStyles.caption2.copyWith(
-            color: Colors.white.withValues(alpha: .86),
-            height: 1.4,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _EditorCard extends StatelessWidget {
-  const _EditorCard({
+class _LeaderGeneralSection extends StatelessWidget {
+  const _LeaderGeneralSection({
     required this.name,
     required this.statement,
     required this.domain,
     required this.url,
     required this.status,
+    required this.isPrimaryLeader,
+    required this.techStack,
+    required this.techInput,
     required this.onStatusChanged,
-    required this.saving,
-    required this.onSave,
+    required this.onAddTech,
+    required this.onRemoveTech,
   });
-  final TextEditingController name, statement, domain, url;
+
+  final TextEditingController name;
+  final TextEditingController statement;
+  final TextEditingController domain;
+  final TextEditingController url;
   final String status;
+  final bool isPrimaryLeader;
+  final List<String> techStack;
+  final TextEditingController techInput;
   final ValueChanged<String> onStatusChanged;
-  final bool saving;
-  final VoidCallback onSave;
+  final VoidCallback onAddTech;
+  final ValueChanged<String> onRemoveTech;
+
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: _box,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Project information',
-          style: TextStyles.body.copyWith(color: AppColors.primaryColor),
-        ),
-        const SizedBox(height: 12),
-        _field('Project name', name),
-        _field('Problem statement', statement, maxLines: 4),
-        _field('Domain', domain),
-        _field('Project URL', url),
-        DropdownButtonFormField<String>(
-          initialValue: status,
-          decoration: const InputDecoration(
-            labelText: 'Project status',
-            filled: true,
-            fillColor: AppColors.backgroundColor,
+  Widget build(BuildContext context) {
+    return WorkspaceSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const WorkspaceSectionHeader(title: 'General Information'),
+          SizedBox(height: 12.h),
+          WorkspaceTextField(controller: name, label: 'Project name'),
+          SizedBox(height: 12.h),
+          WorkspaceTextField(
+            controller: statement,
+            label: 'Description / problem statement',
+            maxLines: 4,
+            minLines: 3,
           ),
-          items: const ['draft', 'published', 'completed', 'archived']
-              .map((item) => DropdownMenuItem(value: item, child: Text(item)))
-              .toList(),
-          onChanged: (value) {
-            if (value != null) onStatusChanged(value);
-          },
-        ),
-        const SizedBox(height: 12),
-        const SizedBox(height: 6),
-        FilledButton.icon(
-          onPressed: saving ? null : onSave,
-          icon: saving
-              ? const SizedBox(
-                  width: 15,
-                  height: 15,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
+          SizedBox(height: 12.h),
+          WorkspaceTextField(controller: domain, label: 'Domain / category'),
+          SizedBox(height: 12.h),
+          WorkspaceTextField(
+            controller: url,
+            label: 'Project link',
+            prefixIcon: Icons.link_rounded,
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            'Project status',
+            style: WorkspaceTokens.captionStyle(
+              color: AppColors.textColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 12.sp,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: [
+              'draft',
+              'published',
+              'completed',
+              if (isPrimaryLeader || status == 'archived') 'archived',
+            ]
+                .map(
+                  (item) => _StatusOptionPill(
+                    label: '${item[0].toUpperCase()}${item.substring(1)}',
+                    selected: status == item,
+                    onTap: () => onStatusChanged(item),
                   ),
                 )
-              : const Icon(Icons.save_outlined),
-          label: const Text('Save project information'),
+                .toList(),
+          ),
+          SizedBox(height: 16.h),
+          Text(
+            'Tech stack',
+            style: WorkspaceTokens.captionStyle(
+              color: AppColors.textColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 12.sp,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          if (techStack.isNotEmpty) ...[
+            Wrap(
+              spacing: 6.w,
+              runSpacing: 6.h,
+              children: techStack
+                  .map(
+                    (tag) => WorkspaceTagPill(
+                      label: tag,
+                      onRemove: () => onRemoveTech(tag),
+                    ),
+                  )
+                  .toList(),
+            ),
+            SizedBox(height: 10.h),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: techInput,
+                  onSubmitted: (_) => onAddTech(),
+                  style: WorkspaceTokens.bodyStyle(fontSize: 13.sp),
+                  decoration: InputDecoration(
+                    hintText: 'Add technology (e.g. Flutter)',
+                    hintStyle: WorkspaceTokens.captionStyle(
+                      color: AppColors.blurcl,
+                    ),
+                    filled: true,
+                    fillColor: WorkspaceTokens.softSurfaceTint,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12.w,
+                      vertical: 10.h,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                      borderSide: const BorderSide(color: AppColors.bordercl),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                      borderSide: const BorderSide(color: AppColors.bordercl),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              WorkspaceSecondaryButton(
+                label: 'Add',
+                compact: true,
+                fullWidth: false,
+                tinted: true,
+                onPressed: onAddTech,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReadOnlyGeneralSection extends StatelessWidget {
+  const _ReadOnlyGeneralSection({required this.project});
+
+  final ProjectWorkspaceModel project;
+
+  @override
+  Widget build(BuildContext context) {
+    return WorkspaceSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const WorkspaceSectionHeader(title: 'General Information'),
+          SizedBox(height: 10.h),
+          _InfoRow(label: 'Project name', value: project.projectName),
+          _InfoRow(
+            label: 'Domain',
+            value: WorkspaceTokens.formatLabel(project.domainId),
+          ),
+          if (project.problemStatement.trim().isNotEmpty)
+            _InfoRow(
+              label: 'Description',
+              value: project.problemStatement.trim(),
+            ),
+          if (project.projectUrl.trim().isNotEmpty)
+            InkWell(
+              onTap: () {
+                Clipboard.setData(
+                  ClipboardData(text: project.projectUrl.trim()),
+                );
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Project link copied'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+              child: _InfoRow(
+                label: 'Project link',
+                value: project.projectUrl.trim(),
+                highlight: true,
+              ),
+            ),
+          if (project.techStack.isNotEmpty) ...[
+            SizedBox(height: 8.h),
+            Wrap(
+              spacing: 6.w,
+              runSpacing: 6.h,
+              children: project.techStack
+                  .map((tag) => WorkspaceTagPill(label: tag))
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusOptionPill extends StatelessWidget {
+  const _StatusOptionPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(11.r),
+      child: AnimatedContainer(
+        duration: WorkspaceTokens.fastDuration,
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.primaryColor
+              : WorkspaceTokens.softSurfaceTint,
+          borderRadius: BorderRadius.circular(11.r),
+          border: Border.all(
+            color: selected ? AppColors.primaryColor : AppColors.bordercl,
+          ),
         ),
-      ],
-    ),
-  );
-  Widget _field(
-    String label,
-    TextEditingController controller, {
-    int maxLines = 1,
-  }) => Padding(
-    padding: const EdgeInsets.only(bottom: 11),
-    child: TextField(
-      controller: controller,
-      maxLines: maxLines,
-      decoration: InputDecoration(
-        labelText: label,
-        filled: true,
-        fillColor: AppColors.backgroundColor,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+        child: Text(
+          label,
+          style: WorkspaceTokens.captionStyle(
+            color: selected ? AppColors.whiteColor : AppColors.textColor,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.project});
-  final ProjectWorkspaceModel project;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: _box,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Project information',
-          style: TextStyles.body.copyWith(color: AppColors.primaryColor),
-        ),
-        const SizedBox(height: 10),
-        _row('Name', project.projectName),
-        _row('Status', project.status),
-        _row('Domain', project.domainId),
-        if (project.projectUrl.isNotEmpty)
-          _row('Project URL', project.projectUrl),
-        if (project.problemStatement.isNotEmpty)
-          _row('Description', project.problemStatement),
-      ],
-    ),
-  );
-  Widget _row(String label, String value) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 94,
-          child: Text(
-            label,
-            style: TextStyles.caption2.copyWith(color: AppColors.greyColor),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value.isEmpty ? 'Not provided' : value,
-            style: TextStyles.caption2.copyWith(color: AppColors.primaryColor),
-          ),
-        ),
-      ],
-    ),
-  );
-}
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.label,
+    required this.value,
+    this.highlight = false,
+  });
 
-class _SettingsGroup extends StatelessWidget {
-  const _SettingsGroup({required this.title, required this.items});
-  final String title;
-  final List<_SettingItem> items;
+  final String label;
+  final String value;
+  final bool highlight;
+
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 5),
-    decoration: _box,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-          child: Text(
-            title,
-            style: TextStyles.body.copyWith(color: AppColors.primaryColor),
-          ),
-        ),
-        ...items.map(
-          (item) => ListTile(
-            leading: Icon(
-              item.icon,
-              color: item.onTap == null
-                  ? AppColors.blurcl
-                  : AppColors.primaryColor,
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 9.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 105.w,
+            child: Text(
+              label,
+              style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
             ),
-            title: Text(item.title),
-            subtitle: Text(item.subtitle),
-            trailing: item.onTap == null
-                ? const Icon(Icons.lock_outline_rounded, size: 18)
-                : const Icon(Icons.chevron_right_rounded),
-            onTap: item.onTap,
           ),
-        ),
-      ],
-    ),
-  );
+          Expanded(
+            child: Text(
+              value.isEmpty ? 'Not provided' : value,
+              textAlign: TextAlign.end,
+              style: WorkspaceTokens.captionStyle(
+                color: highlight ? AppColors.primaryColor : AppColors.textColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 12.sp,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _SettingItem {
-  const _SettingItem(this.icon, this.title, this.subtitle, this.onTap);
+class _LeaderRow extends StatelessWidget {
+  const _LeaderRow({
+    required this.member,
+    required this.badgeLabel,
+    required this.badgeColor,
+    required this.badgeSoft,
+  });
+
+  final ProjectMemberProfile member;
+  final String badgeLabel;
+  final Color badgeColor;
+  final Color badgeSoft;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: WorkspaceTokens.softSurfaceTint,
+        borderRadius: BorderRadius.circular(13.r),
+      ),
+      child: Row(
+        children: [
+          WorkspaceAvatar(
+            name: member.displayName,
+            initials: member.profile?.initials,
+            photoUrl: member.profile?.photoUrl,
+            size: 36.w,
+          ),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  member.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: WorkspaceTokens.cardTitleStyle(fontSize: 13.5.sp),
+                ),
+                Text(
+                  member.subtitle.isEmpty ? 'Team member' : member.subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                ),
+              ],
+            ),
+          ),
+          WorkspaceStatusBadge(
+            label: badgeLabel,
+            color: badgeColor,
+            backgroundColor: badgeSoft,
+            compact: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UnavailableActionTile extends StatelessWidget {
+  const _UnavailableActionTile({
+    required this.icon,
+    required this.title,
+    required this.reason,
+  });
+
   final IconData icon;
-  final String title, subtitle;
-  final VoidCallback? onTap;
-}
+  final String title;
+  final String reason;
 
-final _box = BoxDecoration(
-  color: Colors.white,
-  borderRadius: BorderRadius.circular(16),
-  border: Border.all(color: AppColors.primaryColor.withValues(alpha: .08)),
-);
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: WorkspaceTokens.softSlate.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(13.r),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18.sp, color: AppColors.greyColor),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: WorkspaceTokens.cardTitleStyle(
+                    fontSize: 13.sp,
+                    color: AppColors.greyColor,
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  reason,
+                  style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.lock_outline_rounded,
+            size: 16.sp,
+            color: AppColors.blurcl,
+          ),
+        ],
+      ),
+    );
+  }
+}

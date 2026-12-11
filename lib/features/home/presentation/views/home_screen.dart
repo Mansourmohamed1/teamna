@@ -6,14 +6,18 @@ import 'package:t2mna/features/home/presentation/widgets/home_view.dart';
 
 class HomeScreen extends StatelessWidget {
   final VoidCallback? onActiveProjectsTap;
+  final VoidCallback? onExploreTap;
 
-  const HomeScreen({super.key, this.onActiveProjectsTap});
+  const HomeScreen({super.key, this.onActiveProjectsTap, this.onExploreTap});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => getIt<HomeCubit>()..loadHomeData(),
-      child: const HomeView(),
+      child: HomeView(
+        onNavigateToWorkspace: onActiveProjectsTap,
+        onNavigateToExplore: onExploreTap,
+      ),
     );
   }
 }

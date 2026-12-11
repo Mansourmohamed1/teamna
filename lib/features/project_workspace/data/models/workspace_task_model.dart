@@ -86,9 +86,10 @@ class WorkspaceTaskModel extends Equatable {
         .trim()
         .toLowerCase();
     final isArchived =
-        (data['isArchived'] as bool?) ??
-        (data['archived'] as bool?) ??
-        (rawStatus == 'archived');
+        (data['isArchived'] as bool?) == true ||
+        (data['archived'] as bool?) == true ||
+        data['archivedAt'] != null ||
+        rawStatus == 'archived';
 
     final primaryAssignee =
         (data['assigneeId'] ?? data['assignedTo'] ?? data['ownerId'] ?? '')
@@ -116,9 +117,13 @@ class WorkspaceTaskModel extends Equatable {
       assigneeName: (data['assigneeName'] ?? data['ownerName'] ?? '')
           .toString()
           .trim(),
-      createdBy: (data['createdBy'] ?? data['createdByUserId'] ?? '')
-          .toString()
-          .trim(),
+      createdBy:
+          (data['createdBy'] ??
+                  data['createdByUserId'] ??
+                  data['reporterId'] ??
+                  '')
+              .toString()
+              .trim(),
       updatedBy: (data['updatedBy'] ?? data['actorId'] ?? '').toString().trim(),
       updatedByName: (data['updatedByName'] ?? data['actorName'] ?? '')
           .toString()

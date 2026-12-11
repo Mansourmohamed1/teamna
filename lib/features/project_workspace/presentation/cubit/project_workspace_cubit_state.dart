@@ -9,8 +9,14 @@ class ProjectWorkspaceCubitLoading extends ProjectWorkspaceCubitState {}
 
 class ProjectWorkspaceCubitSuccess extends ProjectWorkspaceCubitState {
   final List<ProjectWorkspaceModel> projects;
+  final Map<String, UserProfileModel> memberProfiles;
+  final Map<String, WorkspaceProjectTaskStats> taskStats;
 
-  ProjectWorkspaceCubitSuccess(this.projects);
+  ProjectWorkspaceCubitSuccess(
+    this.projects, {
+    this.memberProfiles = const {},
+    this.taskStats = const {},
+  });
 }
 
 class ProjectWorkspaceCubitError extends ProjectWorkspaceCubitState {
