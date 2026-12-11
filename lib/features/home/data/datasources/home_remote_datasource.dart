@@ -161,6 +161,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       List<String> userStack = const [];
 
       List<HomeProjectEntity> publishedProjects = const [];
+      List<HomePersonRecommendation> peopleRecommendations = const [];
       List<HomeApplicationItem> rawApplications = const [];
       final projectPreviewCache = <String, HomeProjectPreview?>{};
       Map<String, HomeProjectPreview> resolvedPreviews = const {};
@@ -206,6 +207,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         userPhotoUrl = null;
         userStack = const [];
         publishedProjects = const [];
+        peopleRecommendations = const [];
         rawApplications = const [];
         projectPreviewCache.clear();
         resolvedPreviews = const {};
@@ -328,6 +330,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
             ),
             draftProjects: drafts,
             publishedProjects: publishedProjects,
+            peopleRecommendations: peopleRecommendations,
             userStack: userStack,
             sectionErrors: HomeSectionErrors(
               featuredProjectsError: featuredProjectsError,
@@ -578,6 +581,94 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
                   emitIfReady();
                 },
               ),
+        );
+
+        // 1b. Small bounded public-profile projection for people discovery.
+        // This is intentionally not a full-collection download. The UI only ever
+        // receives public presentation fields and filters private profiles locally
+        // for backwards compatibility with profiles created before visibility.
+        rootSubs.add(
+          _firestore.collection('users').limit(24).snapshots().listen(
+            (snapshot) {
+              if (isCancelled || activeUid != uid) return;
+              final ownSkills = userStack
+                  .map((skill) => skill.trim().toLowerCase())
+                  .where((skill) => skill.isNotEmpty)
+                  .toSet();
+              final candidates = <HomePersonRecommendation>[];
+              for (final doc in snapshot.docs) {
+                if (doc.id == uid) continue;
+                final data = doc.data();
+                final visibility =
+                    (data['profileVisibility'] ??
+                            data['visibility'] ??
+                            'public')
+                        .toString()
+                        .trim()
+                        .toLowerCase();
+                if (visibility == 'private' || data['discoverable'] == false) {
+                  continue;
+                }
+                final name =
+                    (data['fullName'] ??
+                            data['name'] ??
+                            data['displayName'] ??
+                            '')
+                        .toString()
+                        .trim();
+                if (name.isEmpty) {
+                  continue;
+                }
+                final skills = parseStringList(
+                  data['skills'] ?? data['techStack'],
+                );
+                final shared = skills
+                    .where((skill) => ownSkills.contains(skill.toLowerCase()))
+                    .toList();
+                final reason = shared.isNotEmpty
+                    ? 'Suggested because you share ${shared.take(2).join(' and ')}.'
+                    : skills.isNotEmpty && ownSkills.isNotEmpty
+                    ? 'Suggested for complementary ${skills.take(2).join(' and ')} skills.'
+                    : '';
+                candidates.add(
+                  HomePersonRecommendation(
+                    userId: doc.id,
+                    displayName: name,
+                    initials: buildInitials(name),
+                    photoUrl:
+                        (data['photoUrl'] ?? data['profileImage'] ?? '')
+                            .toString()
+                            .trim()
+                            .isEmpty
+                        ? null
+                        : (data['photoUrl'] ?? data['profileImage'])
+                              .toString()
+                              .trim(),
+                    primaryRole: (data['role'] ?? data['discipline'] ?? '')
+                        .toString()
+                        .trim(),
+                    skills: skills.take(4).toList(),
+                    bio: (data['bio'] ?? '').toString().trim(),
+                    experienceLevel: (data['level'] ?? '').toString().trim(),
+                    reason: reason,
+                  ),
+                );
+              }
+              candidates.sort((a, b) {
+                final aShared = a.skills
+                    .where((s) => ownSkills.contains(s.toLowerCase()))
+                    .length;
+                final bShared = b.skills
+                    .where((s) => ownSkills.contains(s.toLowerCase()))
+                    .length;
+                return bShared.compareTo(aShared);
+              });
+              peopleRecommendations = candidates.take(6).toList();
+              emitIfReady();
+            },
+            onError: (Object error) =>
+                debugPrint('Home people stream error: $error'),
+          ),
         );
 
         // 2. Live applications listener scoped strictly to applicantId == uid.

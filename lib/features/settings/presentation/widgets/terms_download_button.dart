@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'terms_colors.dart';
 
 class TermsDownloadButton extends StatelessWidget {
@@ -9,9 +10,7 @@ class TermsDownloadButton extends StatelessWidget {
     return InkWell(
       onTap: () {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('PDF download is not connected yet.'),
-          ),
+          const SnackBar(content: Text('PDF download is not connected yet.')),
         );
       },
       borderRadius: BorderRadius.circular(10),

@@ -14,21 +14,12 @@ class AboutTeamnaScreen extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 20,
-              ),
-              child: AboutHeader(
-                onBack: () => Navigator.pop(context),
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: AboutHeader(onBack: () => Navigator.pop(context)),
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  8,
-                  20,
-                  20,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 child: Column(
                   children: [
                     const TeamnaBrand(),
@@ -62,9 +53,7 @@ class AboutTeamnaScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AboutColors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AboutColors.border,
-        ),
+        border: Border.all(color: AboutColors.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),

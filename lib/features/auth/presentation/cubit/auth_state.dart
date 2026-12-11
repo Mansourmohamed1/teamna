@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:t2mna/features/auth/domain/entities/user_entity.dart';
 
-
 sealed class AuthState extends Equatable {
   const AuthState();
 

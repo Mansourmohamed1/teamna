@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../theme/appearance_colors.dart';
@@ -34,9 +33,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     if (theme == AppearanceTheme.dark) {
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => const DarkModePreviewScreen(),
-        ),
+        MaterialPageRoute(builder: (_) => const DarkModePreviewScreen()),
       );
       return;
     }
@@ -53,8 +50,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     return Theme(
       data: ThemeData(
         brightness: isDark ? Brightness.dark : Brightness.light,
-        scaffoldBackgroundColor:
-            AppearanceColors.background(isDark),
+        scaffoldBackgroundColor: AppearanceColors.background(isDark),
         fontFamily: 'Poppins',
         useMaterial3: true,
       ),
@@ -144,9 +140,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
       decoration: BoxDecoration(
         color: AppearanceColors.surface(isDark),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppearanceColors.border(isDark),
-        ),
+        border: Border.all(color: AppearanceColors.border(isDark)),
       ),
       child: IconButton(
         padding: EdgeInsets.zero,

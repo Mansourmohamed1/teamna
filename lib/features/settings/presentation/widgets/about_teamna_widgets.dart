@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import 'about_teamna_colors.dart';
 
 class AboutHeader extends StatelessWidget {
@@ -54,10 +54,7 @@ class TeamnaBrand extends StatelessWidget {
         children: [
           ShaderMask(
             shaderCallback: (bounds) => const LinearGradient(
-              colors: [
-                AboutColors.purple,
-                AboutColors.orange,
-              ],
+              colors: [AboutColors.purple, AboutColors.orange],
             ).createShader(bounds),
             child: const Text(
               'TEAMNA',
@@ -82,10 +79,7 @@ class TeamnaBrand extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 4,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: AboutColors.lightPurple,
               borderRadius: BorderRadius.circular(20),
@@ -182,9 +176,7 @@ class AboutActionTile extends StatelessWidget {
         decoration: BoxDecoration(
           border: isLast
               ? null
-              : const Border(
-                  bottom: BorderSide(color: AboutColors.border),
-                ),
+              : const Border(bottom: BorderSide(color: AboutColors.border)),
         ),
         child: Row(
           children: [

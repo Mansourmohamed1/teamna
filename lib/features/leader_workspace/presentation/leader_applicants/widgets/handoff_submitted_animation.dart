@@ -6,10 +6,7 @@ import 'package:t2mna/core/theme/app_colors.dart';
 class HandoffSubmittedAnimation extends StatelessWidget {
   final String lottieAssetPath;
 
-  const HandoffSubmittedAnimation({
-    super.key,
-    required this.lottieAssetPath,
-  });
+  const HandoffSubmittedAnimation({super.key, required this.lottieAssetPath});
 
   @override
   Widget build(BuildContext context) {

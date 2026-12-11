@@ -26,10 +26,7 @@ class InitiativeLogo extends StatelessWidget {
         color: backgroundColor,
         borderRadius: BorderRadius.circular(AppSizes.radiusLg),
       ),
-      child: Image.asset(
-        path,
-        fit: BoxFit.contain,
-      ),
+      child: Image.asset(path, fit: BoxFit.contain),
     );
   }
 }

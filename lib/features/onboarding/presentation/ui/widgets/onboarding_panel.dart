@@ -9,7 +9,6 @@ import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/onboarding/presentation/ui/widgets/onboarding_dots.dart';
 
-
 class OnboardingBottomPanel extends StatelessWidget {
   final double height;
   final String title;

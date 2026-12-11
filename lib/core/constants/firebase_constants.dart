@@ -1,5 +1,4 @@
 class FirebaseConstants {
-
   static const String usersCollection = 'users';
 
   static String profileImagePath(String uid, String fileName) =>

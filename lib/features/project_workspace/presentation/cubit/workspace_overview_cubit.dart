@@ -213,7 +213,10 @@ class WorkspaceOverviewCubit extends Cubit<WorkspaceOverviewState> {
       emit(WorkspaceOverviewError(message: _projectErrorMessage!));
       return;
     }
-    if (!_hasReceivedTasks && state is WorkspaceOverviewLoading) return;
+    if ((!_hasReceivedTasks || !_hasReceivedProfiles) &&
+        state is WorkspaceOverviewLoading) {
+      return;
+    }
     if (_projectErrorMessage != null && _tasksErrorMessage != null) {
       emit(WorkspaceOverviewError(message: _projectErrorMessage!));
       return;

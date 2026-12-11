@@ -32,9 +32,9 @@ class _AppTextFieldState extends State<AppTextField> {
   late bool _obscure = widget.isPassword;
 
   OutlineInputBorder get _border => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-        borderSide: const BorderSide(color: AppColors.bordercl),
-      );
+    borderRadius: BorderRadius.circular(AppSizes.radiusLg),
+    borderSide: const BorderSide(color: AppColors.bordercl),
+  );
 
   @override
   Widget build(BuildContext context) {

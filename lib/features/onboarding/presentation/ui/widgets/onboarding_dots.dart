@@ -22,8 +22,10 @@ class OnboardingDots extends StatelessWidget {
         color: AppColors.whiteColor.withValues(alpha: 0.5),
         activeColor: AppColors.whiteColor,
         size: Size.square(AppSizes.indicatorInactiveWidth),
-        activeSize:
-            Size(AppSizes.indicatorActiveWidth, AppSizes.indicatorHeight),
+        activeSize: Size(
+          AppSizes.indicatorActiveWidth,
+          AppSizes.indicatorHeight,
+        ),
         spacing: const EdgeInsets.symmetric(horizontal: AppSizes.xs / 2),
         activeShape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSizes.radiusRound),

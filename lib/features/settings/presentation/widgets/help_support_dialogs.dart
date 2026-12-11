@@ -3,18 +3,13 @@ import 'package:flutter/material.dart';
 import 'help_support_colors.dart';
 import 'help_support_data.dart';
 
-void showHelpTopicDetails(
-  BuildContext context,
-  HelpTopic topic,
-) {
+void showHelpTopicDetails(BuildContext context, HelpTopic topic) {
   showModalBottomSheet(
     context: context,
     backgroundColor: HelpColors.white,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(22),
-      ),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
     builder: (context) {
       return Padding(
@@ -81,13 +76,8 @@ void showHelpReportDialog(BuildContext context) {
           maxLines: 4,
           decoration: InputDecoration(
             hintText: 'Describe the problem...',
-            hintStyle: const TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 12,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+            hintStyle: const TextStyle(fontFamily: 'Poppins', fontSize: 12),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           ),
         ),
         actions: [
@@ -106,9 +96,7 @@ void showHelpReportDialog(BuildContext context) {
 
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text(
-                    'Report copied. You can send it to support.',
-                  ),
+                  content: Text('Report copied. You can send it to support.'),
                 ),
               );
             },

@@ -186,9 +186,12 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                                   fontWeight: FontWeight.w700,
                                 ),
                                 items: domains,
-                                selectedItems: matchedDomain.trim().isEmpty ? const {} : {matchedDomain},
+                                selectedItems: matchedDomain.trim().isEmpty
+                                    ? const {}
+                                    : {matchedDomain},
                                 singleSelect: true,
-                                otherHintText: 'Enter custom domain (e.g. AgriTech)...',
+                                otherHintText:
+                                    'Enter custom domain (e.g. AgriTech)...',
                                 onItemToggle: cubit.selectDomain,
                               ),
                             ],

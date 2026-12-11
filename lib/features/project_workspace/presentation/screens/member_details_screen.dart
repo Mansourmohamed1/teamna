@@ -777,8 +777,7 @@ class _CoLeaderAccessSheetState extends State<CoLeaderAccessSheet> {
       'Assign and reassign tasks across team members.',
     WorkspacePermission.manageTasks =>
       'Edit, update status, and archive project tasks.',
-    WorkspacePermission.manageMembers =>
-      'View member management details (promoting or removing members remains primary-leader only).',
+    WorkspacePermission.manageMembers => 'View member management details (promoting or removing members remains primary-leader only).',
     WorkspacePermission.editProject =>
       'Edit project details and workspace settings.',
   };

@@ -8,19 +8,13 @@ import 'package:t2mna/core/theme/app_text_style.dart';
 class TotalSeatsCard extends StatelessWidget {
   final int totalSeats;
 
-  const TotalSeatsCard({
-    super.key,
-    required this.totalSeats,
-  });
+  const TotalSeatsCard({super.key, required this.totalSeats});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSizes.lg.w,
-        vertical: 16.h,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: AppSizes.lg.w, vertical: 16.h),
       decoration: BoxDecoration(
         color: AppColors.purple500.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(AppSizes.radiusLg),

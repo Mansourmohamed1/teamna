@@ -6,13 +6,10 @@ class LeaderWorkspaceUsecases {
 
   LeaderWorkspaceUsecases(this.repository);
 
-  Stream<List<ProjectApplicationModel>> call({
-    required String projectId,
-  }) {
-    return repository.getApplications(
-      projectId: projectId,
-    );
+  Stream<List<ProjectApplicationModel>> call({required String projectId}) {
+    return repository.getApplications(projectId: projectId);
   }
+
   Future<void> decideApplication({
     required String applicationId,
     required bool accepted,

@@ -89,11 +89,7 @@ class LeaderMemberSelectionCard extends StatelessWidget {
                 ),
               ),
               child: isSelected
-                  ? Icon(
-                      Icons.check,
-                      size: 14.sp,
-                      color: AppColors.whiteColor,
-                    )
+                  ? Icon(Icons.check, size: 14.sp, color: AppColors.whiteColor)
                   : null,
             ),
           ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'terms_colors.dart';
 
 class TermsTabSwitcher extends StatelessWidget {
@@ -21,10 +22,7 @@ class TermsTabSwitcher extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
-        children: [
-          _tab('Terms of use', 0),
-          _tab('Privacy policy', 1),
-        ],
+        children: [_tab('Terms of use', 0), _tab('Privacy policy', 1)],
       ),
     );
   }
@@ -48,9 +46,7 @@ class TermsTabSwitcher extends StatelessWidget {
               fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: selected
-                  ? TermsColors.white
-                  : TermsColors.secondary,
+              color: selected ? TermsColors.white : TermsColors.secondary,
             ),
           ),
         ),

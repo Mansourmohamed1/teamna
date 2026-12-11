@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
@@ -13,17 +12,13 @@ class LeaderWorkspaceApplicationCubit
     extends Cubit<LeaderWorkspaceApplicationState> {
   final LeaderWorkspaceUsecases _usecases;
 
-  StreamSubscription<List<ProjectApplicationModel>>?
-      _applicationsSubscription;
+  StreamSubscription<List<ProjectApplicationModel>>? _applicationsSubscription;
 
-  LeaderWorkspaceApplicationCubit({
-    required LeaderWorkspaceUsecases usecases,
-  })  : _usecases = usecases,
-        super(const LeaderWorkspaceApplicationInitial());
+  LeaderWorkspaceApplicationCubit({required LeaderWorkspaceUsecases usecases})
+    : _usecases = usecases,
+      super(const LeaderWorkspaceApplicationInitial());
 
-  Future<void> getApplications({
-    required String projectId,
-  }) async {
+  Future<void> getApplications({required String projectId}) async {
     await _applicationsSubscription?.cancel();
 
     if (isClosed) return;
@@ -34,43 +29,32 @@ class LeaderWorkspaceApplicationCubit
       _applicationsSubscription = _usecases
           .call(projectId: projectId)
           .listen(
-        (applications) {
-          if (isClosed) return;
+            (applications) {
+              if (isClosed) return;
 
-          emit(
-            LeaderWorkspaceApplicationSuccess(
-              applications: applications,
-            ),
-          );
-        },
-        onError: (error) {
-          if (isClosed) return;
+              emit(
+                LeaderWorkspaceApplicationSuccess(applications: applications),
+              );
+            },
+            onError: (error) {
+              if (isClosed) return;
 
-          emit(
-            LeaderWorkspaceApplicationError(
-              message: error.toString(),
-            ),
+              emit(LeaderWorkspaceApplicationError(message: error.toString()));
+            },
           );
-        },
-      );
     } catch (error) {
       if (isClosed) return;
 
-      emit(
-        LeaderWorkspaceApplicationError(
-          message: error.toString(),
-        ),
-      );
+      emit(LeaderWorkspaceApplicationError(message: error.toString()));
     }
   }
-
-  
 
   @override
   Future<void> close() async {
     await _applicationsSubscription?.cancel();
     await super.close();
   }
+
   Future<void> decideApplication({
     required String applicationId,
     required bool accepted,

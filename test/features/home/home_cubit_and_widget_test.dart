@@ -362,7 +362,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Welcome back, Maya Ali.'), findsOneWidget);
+      expect(find.text('Maya Ali'), findsOneWidget);
       expect(find.text('You are all caught up.'), findsOneWidget);
       expect(find.text('No new recommendations right now'), findsOneWidget);
       expect(find.text('Your journey starts here.'), findsOneWidget);
@@ -595,7 +595,7 @@ void main() {
       repo.homeController.add(_sampleSummary());
       await tester.pumpAndSettle();
 
-      expect(find.text('Welcome back, Maya Ali.'), findsOneWidget);
+      expect(find.text('Maya Ali'), findsOneWidget);
       expect(find.text('My Applications'), findsOneWidget);
       expect(find.text('Continue Your Journey'), findsOneWidget);
       expect(tester.takeException(), isNull);

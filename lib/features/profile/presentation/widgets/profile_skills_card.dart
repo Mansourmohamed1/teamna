@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -72,8 +71,7 @@ class ProfileSkillsCard extends StatelessWidget {
                     color: isPrimary
                         ? AppColors.primaryColor
                         : AppColors.whiteColor,
-                    borderRadius:
-                        BorderRadius.circular(AppSizes.radiusRound),
+                    borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                     border: Border.all(
                       color: isPrimary
                           ? AppColors.primaryColor

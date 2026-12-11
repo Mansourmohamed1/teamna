@@ -9,7 +9,11 @@ class InitiativeStep extends StatelessWidget {
   final ProfileWizardData data;
   final VoidCallback onChanged;
 
-  const InitiativeStep({super.key, required this.data, required this.onChanged});
+  const InitiativeStep({
+    super.key,
+    required this.data,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {

@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
+
 import 'terms_colors.dart';
 import 'terms_section.dart';
 
 class TermsContentCard extends StatelessWidget {
   final bool isPrivacy;
 
-  const TermsContentCard({
-    super.key,
-    required this.isPrivacy,
-  });
+  const TermsContentCard({super.key, required this.isPrivacy});
 
   static const terms = [
     [

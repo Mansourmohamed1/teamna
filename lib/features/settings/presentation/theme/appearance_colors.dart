@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class AppearanceColors {
@@ -28,18 +27,14 @@ class AppearanceColors {
   static Color background(bool isDark) =>
       isDark ? darkBackground : lightBackground;
 
-  static Color surface(bool isDark) =>
-      isDark ? darkSurface : lightSurface;
+  static Color surface(bool isDark) => isDark ? darkSurface : lightSurface;
 
-  static Color primary(bool isDark) =>
-      isDark ? darkPrimary : lightPrimary;
+  static Color primary(bool isDark) => isDark ? darkPrimary : lightPrimary;
 
   static Color secondary(bool isDark) =>
       isDark ? darkSecondary : lightSecondary;
 
-  static Color border(bool isDark) =>
-      isDark ? darkBorder : lightBorder;
+  static Color border(bool isDark) => isDark ? darkBorder : lightBorder;
 
-  static Color selected(bool isDark) =>
-      isDark ? darkSelected : lightSelected;
+  static Color selected(bool isDark) => isDark ? darkSelected : lightSelected;
 }

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'notification_settings_card.dart';
@@ -12,8 +11,7 @@ class NotificationChannelsCard extends StatefulWidget {
       _NotificationChannelsCardState();
 }
 
-class _NotificationChannelsCardState
-    extends State<NotificationChannelsCard> {
+class _NotificationChannelsCardState extends State<NotificationChannelsCard> {
   bool pushEnabled = true;
   bool emailEnabled = false;
 

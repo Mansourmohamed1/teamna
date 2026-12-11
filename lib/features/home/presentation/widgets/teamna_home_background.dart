@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:t2mna/core/constants/app_assets.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
@@ -22,15 +23,16 @@ class TeamnaHomeBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Stack(
-      fit: StackFit.expand,
+      // fit: StackFit.expand,
       children: [
-        const Positioned.fill(
-          child: IgnorePointer(
-            child: RepaintBoundary(
-              child: CustomPaint(painter: _TeamnaAtmospherePainter()),
-            ),
-          ),
-        ),
+        // const Positioned.fill(
+        //   child: IgnorePointer(
+        //     child: RepaintBoundary(
+        //       child: CustomPaint(painter: _TeamnaAtmospherePainter()),
+        //     ),
+        //   ),
+        // ),
+        Image.asset(AppAssets.homeBackground, fit: BoxFit.cover),
         child,
       ],
     );

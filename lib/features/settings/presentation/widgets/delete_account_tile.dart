@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import 'account_colors.dart';
 
 class DeleteAccountTile extends StatelessWidget {
@@ -8,10 +8,7 @@ class DeleteAccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AccountColors.white,
         border: Border.all(color: AccountColors.border),

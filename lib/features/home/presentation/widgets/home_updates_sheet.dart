@@ -35,7 +35,10 @@ class HomeUpdatesSheet extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [const Color(0xFFFDF5EE), AppColors.backgroundColor],
+                    colors: [
+                      const Color(0xFFFDF5EE),
+                      AppColors.backgroundColor,
+                    ],
                   ),
                 ),
               ),
@@ -50,138 +53,143 @@ class HomeUpdatesSheet extends StatelessWidget {
             ),
           ),
           SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: AppColors.blurcl.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(AppSizes.radiusRound),
-                ),
-              ),
-            ),
-            SizedBox(height: 16.h),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Personal Updates',
-                        style: TextStyles.title2.copyWith(
-                          fontFamily: AppFonts.Poppins,
-                          color: AppColors.textColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 18.sp,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40.w,
+                      height: 4.h,
+                      decoration: BoxDecoration(
+                        color: AppColors.blurcl.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(
+                          AppSizes.radiusRound,
                         ),
                       ),
-                      SizedBox(height: 2.h),
-                      Text(
-                        summary.contextualSubtitle,
-                        style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Personal Updates',
+                              style: TextStyles.title2.copyWith(
+                                fontFamily: AppFonts.Poppins,
+                                color: AppColors.textColor,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 18.sp,
+                              ),
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              summary.contextualSubtitle,
+                              style: WorkspaceTokens.captionStyle(
+                                fontSize: 12.sp,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Notification settings',
+                        onPressed: () {
+                          Navigator.pop(context);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const NotificationsScreen(),
+                            ),
+                          );
+                        },
+                        icon: Icon(
+                          Icons.tune_rounded,
+                          color: AppColors.primaryColor,
+                          size: 21.sp,
+                        ),
                       ),
                     ],
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Notification settings',
-                  onPressed: () {
-                    Navigator.pop(context);
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const NotificationsScreen(),
-                      ),
-                    );
-                  },
-                  icon: Icon(
-                    Icons.tune_rounded,
-                    color: AppColors.primaryColor,
-                    size: 21.sp,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 14.h),
-            if (items.isEmpty)
-              const WorkspaceEmptyState(
-                icon: Icons.notifications_none_rounded,
-                title: 'All caught up',
-                subtitle: 'No urgent alerts, pending handoffs, or overdue deadlines right now.',
-              )
-            else
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: 360.h),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => SizedBox(height: 8.h),
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    return HomeGlassSurface(
-                      onTap: () {
-                        Navigator.pop(context);
-                        onActionTap(item);
-                      },
-                      elevated: false,
-                      radius: 18.r,
-                      padding: EdgeInsets.all(12.w),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                  SizedBox(height: 14.h),
+                  if (items.isEmpty)
+                    const WorkspaceEmptyState(
+                      icon: Icons.notifications_none_rounded,
+                      title: 'All caught up',
+                      subtitle: 'No urgent alerts, pending handoffs, or overdue deadlines right now.',
+                    )
+                  else
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: 360.h),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) => SizedBox(height: 8.h),
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          return HomeGlassSurface(
+                            onTap: () {
+                              Navigator.pop(context);
+                              onActionTap(item);
+                            },
+                            elevated: false,
+                            radius: 18.r,
+                            padding: EdgeInsets.all(12.w),
+                            child: Row(
                               children: [
-                                Text(
-                                  item.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: WorkspaceTokens.cardTitleStyle(
-                                    fontSize: 13.5.sp,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: WorkspaceTokens.cardTitleStyle(
+                                          fontSize: 13.5.sp,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2.h),
+                                      Text(
+                                        item.subtitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: WorkspaceTokens.captionStyle(
+                                          fontSize: 11.5.sp,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                SizedBox(height: 2.h),
+                                SizedBox(width: 8.w),
                                 Text(
-                                  item.subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  item.badgeLabel,
                                   style: WorkspaceTokens.captionStyle(
-                                    fontSize: 11.5.sp,
+                                    color: AppColors.primaryColor,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 11.sp,
                                   ),
+                                ),
+                                SizedBox(width: 4.w),
+                                Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  size: 11.sp,
+                                  color: AppColors.greyColor,
                                 ),
                               ],
                             ),
-                          ),
-                          SizedBox(width: 8.w),
-                          Text(
-                            item.badgeLabel,
-                            style: WorkspaceTokens.captionStyle(
-                              color: AppColors.primaryColor,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 11.sp,
-                            ),
-                          ),
-                          SizedBox(width: 4.w),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 11.sp,
-                            color: AppColors.greyColor,
-                          ),
-                        ],
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
+                    ),
+                ],
               ),
-          ],
-        ),
-      ),
+            ),
           ),
         ],
       ),

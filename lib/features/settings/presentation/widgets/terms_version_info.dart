@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'terms_colors.dart';
 
 class TermsVersionInfo extends StatelessWidget {
@@ -18,10 +19,7 @@ class TermsVersionInfo extends StatelessWidget {
           ),
         ),
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 4,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
             color: TermsColors.lightPurple,
             borderRadius: BorderRadius.circular(30),

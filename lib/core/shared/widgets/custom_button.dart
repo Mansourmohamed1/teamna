@@ -51,11 +51,13 @@ class AppButton extends StatelessWidget {
           children: [
             Text(
               text,
-              style: textStyle ?? TextStyles.body.copyWith(
-                fontFamily: AppFonts.Poppins,
-                fontWeight: FontWeight.w500,
-                color: foregroundColor ?? AppColors.whiteColor,
-              ),
+              style:
+                  textStyle ??
+                  TextStyles.body.copyWith(
+                    fontFamily: AppFonts.Poppins,
+                    fontWeight: FontWeight.w500,
+                    color: foregroundColor ?? AppColors.whiteColor,
+                  ),
             ),
           ],
         ),

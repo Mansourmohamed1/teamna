@@ -66,11 +66,17 @@ class InitiativeCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: isSelected ? AppColors.orangeColor : Colors.transparent,
                 border: Border.all(
-                  color: isSelected ? AppColors.orangeColor : AppColors.bordercl,
+                  color: isSelected
+                      ? AppColors.orangeColor
+                      : AppColors.bordercl,
                 ),
               ),
               child: isSelected
-                  ? const Icon(Icons.check, size: 14, color: AppColors.whiteColor)
+                  ? const Icon(
+                      Icons.check,
+                      size: 14,
+                      color: AppColors.whiteColor,
+                    )
                   : null,
             ),
           ],

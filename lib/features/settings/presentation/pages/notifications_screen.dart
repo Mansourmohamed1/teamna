@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../widgets/notification_header.dart';
@@ -21,18 +20,11 @@ class NotificationsScreen extends StatelessWidget {
 
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  7,
-                  20,
-                  20,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 7, 20, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const NotificationSectionLabel(
-                      title: 'Channels',
-                    ),
+                    const NotificationSectionLabel(title: 'Channels'),
 
                     const SizedBox(height: 8),
 

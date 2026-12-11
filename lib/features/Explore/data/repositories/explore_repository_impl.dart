@@ -5,7 +5,6 @@ import 'package:t2mna/features/Explore/domain/entities/explore_project_entity.da
 import 'package:t2mna/features/Explore/domain/entities/pplication_entity.dart';
 import 'package:t2mna/features/Explore/domain/repositories/explore_repository.dart';
 
-
 @LazySingleton(as: ExploreRepositoryInterface)
 class ExploreRepositoryImpl implements ExploreRepositoryInterface {
   final ExploreRemoteDataSource remoteDataSource;

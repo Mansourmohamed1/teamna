@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../widgets/account_colors.dart';
@@ -24,12 +23,7 @@ class AccountScreen extends StatelessWidget {
 
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  7,
-                  20,
-                  40,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 7, 20, 40),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

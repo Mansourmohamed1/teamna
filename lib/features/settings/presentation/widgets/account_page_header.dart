@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import 'account_colors.dart';
 
 class AccountPageHeader extends StatelessWidget {
