@@ -5,7 +5,7 @@ import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
 class WizardHeader extends StatelessWidget {
-  final int currentStep; // 1-based
+  final int currentStep; 
   final int totalSteps;
   final VoidCallback onBack;
   final VoidCallback onSkip;
