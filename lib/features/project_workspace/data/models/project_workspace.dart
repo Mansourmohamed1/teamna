@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:t2mna/core/shared/project_image_resolver.dart';
 
 class ProjectWorkspaceModel {
   final String id;
@@ -7,6 +8,7 @@ class ProjectWorkspaceModel {
   final String problemStatement;
   final String domainId;
   final String status;
+  final String? coverImageUrl;
   final String createdByUserId;
   final DateTime? createdAt;
 
@@ -27,6 +29,7 @@ class ProjectWorkspaceModel {
     required this.problemStatement,
     required this.domainId,
     required this.status,
+    this.coverImageUrl,
     required this.createdByUserId,
     this.createdAt,
     required this.techStack,
@@ -47,6 +50,10 @@ class ProjectWorkspaceModel {
       problemStatement: map['problemStatement'] ?? '',
       domainId: map['domainId'] ?? '',
       status: map['status'] ?? '',
+      coverImageUrl: ProjectImageResolver.sanitizeNetworkUrl(
+        (map['coverImage'] ?? map['projectImage'] ?? map['imageUrl'])
+            ?.toString(),
+      ),
       createdByUserId: map['createdByUserId'] ?? '',
 
       createdAt: _parseDate(map['createdAt']),
@@ -90,6 +97,7 @@ class ProjectWorkspaceModel {
       'problemStatement': problemStatement,
       'domainId': domainId,
       'status': status,
+      if (coverImageUrl != null) 'coverImage': coverImageUrl,
       'createdByUserId': createdByUserId,
       'createdAt': createdAt == null ? null : Timestamp.fromDate(createdAt!),
       'techStack': techStack,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
+import 'package:t2mna/core/shared/project_image_resolver.dart';
+import 'package:t2mna/core/shared/widgets/project_cover_image.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
@@ -70,87 +72,111 @@ class WorkspaceCard extends StatelessWidget {
     final taskPct = (taskRatio * 100).round();
 
     final compact = MediaQuery.sizeOf(context).width < 360;
+    final domainVisual = ProjectImageResolver.domainVisual(project.domainId);
+    final statusLabel = project.status.trim().isNotEmpty
+        ? WorkspaceTokens.formatLabel(project.status)
+        : '';
 
     return WorkspaceSurface(
       onTap: onTap,
-      padding: EdgeInsets.all(compact ? 14.w : 18.w),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44.w,
-                height: 44.w,
-                decoration: BoxDecoration(
-                  color: isLeader || isCoLeader
-                      ? AppColors.primaryColor
-                      : AppColors.lightPurpleColor,
-                  borderRadius: BorderRadius.circular(14.r),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  WorkspaceTokens.initialsFor(projectName, fallback: 'P'),
-                  style: TextStyles.body.copyWith(
-                    fontFamily: AppFonts.Poppins,
-                    color: isLeader || isCoLeader
-                        ? AppColors.whiteColor
-                        : AppColors.primaryColor,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15.sp,
-                  ),
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      projectName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: WorkspaceTokens.cardTitleStyle(fontSize: 16.sp),
+          ClipRRect(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(18.r)),
+            child: SizedBox(
+              height: compact ? 116.h : 132.h,
+              width: double.infinity,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ProjectCoverImage(
+                    imageUrl: project.coverImageUrl,
+                    domain: project.domainId,
+                    projectTitle: projectName,
+                    fit: BoxFit.cover,
+                    overlayGradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.25),
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.55),
+                      ],
                     ),
-                    SizedBox(height: 4.h),
-                    Wrap(
-                      spacing: 6.w,
-                      runSpacing: 4.h,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                  ),
+                  Positioned(
+                    top: 10.h,
+                    left: 12.w,
+                    right: 12.w,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         if (domainLabel.isNotEmpty)
-                          WorkspaceTagPill(
-                            label: domainLabel,
-                            color: WorkspaceTokens.slateText,
-                            backgroundColor: WorkspaceTokens.softSlate,
-                          ),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 10.w,
+                              vertical: 4.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.5),
+                              borderRadius: BorderRadius.circular(20.r),
+                            ),
+                            child: Text(
+                              domainLabel,
+                              style: TextStyles.caption.copyWith(
+                                fontFamily: AppFonts.Poppins,
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 11.sp,
+                              ),
+                            ),
+                          )
+                        else
+                          const SizedBox.shrink(),
                         WorkspaceStatusBadge(
                           label: roleLabel,
                           color: isLeader
-                              ? AppColors.orangeColor
-                              : isCoLeader
                               ? AppColors.primaryColor
-                              : AppColors.greenColor,
-                          backgroundColor: isLeader
-                              ? WorkspaceTokens.softOrange
                               : isCoLeader
-                              ? AppColors.lightPurpleColor
-                              : AppColors.lightGreenColor,
-                          icon: isLeader || isCoLeader
-                              ? Icons.workspace_premium_rounded
-                              : Icons.code_rounded,
-                          compact: true,
+                              ? AppColors.orangeColor
+                              : domainVisual.accentColor,
+                          backgroundColor: Colors.white.withValues(alpha: 0.92),
                         ),
                       ],
                     ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(compact ? 14.w : 18.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        projectName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WorkspaceTokens.cardTitleStyle(fontSize: 16.sp),
+                      ),
+                    ),
+                    if (statusLabel.isNotEmpty) ...[
+                      SizedBox(width: 8.w),
+                      WorkspaceTagPill(
+                        label: statusLabel,
+                        color: WorkspaceTokens.slateText,
+                        backgroundColor: WorkspaceTokens.softSlate,
+                      ),
+                    ],
                   ],
                 ),
-              ),
-              SizedBox(width: 8.w),
-              WorkspaceStatusBadge.projectStatus(project.status),
-            ],
-          ),
           if (description.isNotEmpty) ...[
             SizedBox(height: 12.h),
             Text(
@@ -321,6 +347,9 @@ class WorkspaceCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+              ],
+            ),
           ),
         ],
       ),

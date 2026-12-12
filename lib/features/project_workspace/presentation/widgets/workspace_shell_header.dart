@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
+import 'package:t2mna/core/shared/widgets/project_cover_image.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
@@ -28,107 +29,165 @@ class WorkspaceShellHeader extends StatelessWidget {
         ? 'Project Workspace'
         : project.projectName.trim();
     final domain = WorkspaceTokens.formatLabel(project.domainId);
+    final status = project.status.trim().isNotEmpty
+        ? WorkspaceTokens.formatLabel(project.status)
+        : '';
 
-    return Container(
-      color: AppColors.whiteColor,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsetsDirectional.fromSTEB(14.w, 8.h, 14.w, 10.h),
-          child: Row(
-            children: [
-              _HeaderIconButton(
-                icon: Icons.arrow_back_rounded,
-                tooltip: 'Back',
-                onTap: onBackTap ?? () => Navigator.maybePop(context),
+    final compact = MediaQuery.sizeOf(context).width < 360;
+    const curveHeight = 22.0;
+
+    return SizedBox(
+      width: double.infinity,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ProjectCoverImage(
+              imageUrl: project.coverImageUrl,
+              domain: project.domainId,
+              projectTitle: projectName,
+              fit: BoxFit.cover,
+              overlayGradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0.0, 0.4, 1.0],
+                colors: [
+                  Colors.black.withValues(alpha: 0.45),
+                  Colors.black.withValues(alpha: 0.15),
+                  Colors.black.withValues(alpha: 0.78),
+                ],
               ),
-              SizedBox(width: 10.w),
-              Container(
-                width: 38.w,
-                height: 38.w,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryColor,
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  WorkspaceTokens.initialsFor(projectName, fallback: 'P'),
-                  style: TextStyles.caption.copyWith(
-                    fontFamily: AppFonts.Poppins,
-                    color: AppColors.whiteColor,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.sp,
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                14.w,
+                8.h,
+                14.w,
+                curveHeight + 12.h,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _HeaderIconButton(
+                        icon: Icons.arrow_back_rounded,
+                        tooltip: 'Back',
+                        onTap: onBackTap ?? () => Navigator.maybePop(context),
+                      ),
+                      _HeaderIconButton(
+                        icon: Icons.settings_outlined,
+                        tooltip: 'Project Settings',
+                        onTap: onSettingsTap,
+                      ),
+                    ],
                   ),
-                ),
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      projectName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: WorkspaceTokens.cardTitleStyle(fontSize: 15.5.sp),
-                    ),
-                    SizedBox(height: 2.h),
-                    Row(
-                      children: [
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 7.w,
-                            vertical: 1.5.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isLeaderRole
-                                ? WorkspaceTokens.softOrange
-                                : AppColors.lightPurpleColor,
-                            borderRadius: BorderRadius.circular(
-                              WorkspaceTokens.pillRadius,
+                  SizedBox(height: compact ? 28.h : 40.h),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Wrap(
+                        spacing: 6.w,
+                        runSpacing: 4.h,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 9.w,
+                              vertical: 3.h,
                             ),
-                          ),
-                          child: Text(
-                            roleLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyles.caption2.copyWith(
-                              fontFamily: AppFonts.Poppins,
+                            decoration: BoxDecoration(
                               color: isLeaderRole
                                   ? AppColors.orangeColor
                                   : AppColors.primaryColor,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 10.sp,
+                              borderRadius: BorderRadius.circular(
+                                WorkspaceTokens.pillRadius,
+                              ),
                             ),
-                          ),
-                        ),
-                        if (domain.isNotEmpty) ...[
-                          SizedBox(width: 6.w),
-                          Flexible(
                             child: Text(
-                              '· $domain',
+                              roleLabel,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: WorkspaceTokens.captionStyle(
-                                fontSize: 11.sp,
+                              style: TextStyles.caption2.copyWith(
+                                fontFamily: AppFonts.Poppins,
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 10.5.sp,
                               ),
                             ),
                           ),
+                          if (domain.isNotEmpty)
+                            _TranslucentBadge(label: domain),
+                          if (status.isNotEmpty)
+                            _TranslucentBadge(label: status),
                         ],
-                      ],
-                    ),
-                  ],
+                      ),
+                      SizedBox(height: 6.h),
+                      Text(
+                        projectName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: WorkspaceTokens.cardTitleStyle(
+                          fontSize: compact ? 18.sp : 20.sp,
+                          color: Colors.white,
+                        ).copyWith(height: 1.2),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: curveHeight,
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.backgroundColor,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(24.r),
                 ),
               ),
-              SizedBox(width: 8.w),
-              _HeaderIconButton(
-                icon: Icons.settings_outlined,
-                tooltip: 'Project settings',
-                onTap: onSettingsTap,
-              ),
-            ],
+            ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TranslucentBadge extends StatelessWidget {
+  const _TranslucentBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.h),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(WorkspaceTokens.pillRadius),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.28),
+        ),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyles.caption2.copyWith(
+          fontFamily: AppFonts.Poppins,
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+          fontSize: 10.5.sp,
         ),
       ),
     );
@@ -151,15 +210,21 @@ class _HeaderIconButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppColors.backgroundColor.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(12.r),
+        color: Colors.black.withValues(alpha: 0.36),
+        shape: const CircleBorder(
+          side: BorderSide(color: Colors.white24),
+        ),
         child: InkWell(
+          customBorder: const CircleBorder(),
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12.r),
           child: SizedBox(
             width: 38.w,
             height: 38.w,
-            child: Icon(icon, size: 19.sp, color: AppColors.textColor),
+            child: Icon(
+              icon,
+              size: 19.sp,
+              color: Colors.white,
+            ),
           ),
         ),
       ),
