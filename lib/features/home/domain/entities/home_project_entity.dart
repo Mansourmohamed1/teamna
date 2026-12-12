@@ -69,6 +69,7 @@ class HomeProjectEntity {
       terms: terms,
       requireExitHandoff: requireExitHandoff,
       status: status,
+      coverImageUrl: imageUrl,
     );
   }
 

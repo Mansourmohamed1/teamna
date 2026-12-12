@@ -1,19 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
-import 'package:t2mna/core/shared/widgets/custom_button.dart';
+import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
+import 'package:t2mna/core/shared/widgets/project_shared_components.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
-import '../../domain/entities/explore_project_entity.dart';
-import '../cubit/explore_cubit.dart';
-import '../cubit/explore_state.dart';
-import '../widgets/apply_availability_section.dart';
-import '../widgets/apply_leader_notification_card.dart';
-import '../widgets/apply_portfolio_links_section.dart';
-import '../widgets/apply_project_header_card.dart';
-import '../widgets/apply_section_header.dart';
+import 'package:t2mna/features/Explore/domain/entities/explore_project_entity.dart';
+import 'package:t2mna/features/Explore/presentation/cubit/explore_cubit.dart';
+import 'package:t2mna/features/Explore/presentation/cubit/explore_state.dart';
+import 'package:t2mna/features/Explore/presentation/widgets/apply_availability_section.dart';
+import 'package:t2mna/features/Explore/presentation/widgets/apply_leader_notification_card.dart';
+import 'package:t2mna/features/Explore/presentation/widgets/apply_portfolio_links_section.dart';
+import 'package:t2mna/features/Explore/presentation/widgets/apply_project_header_card.dart';
+import 'package:t2mna/features/Explore/presentation/widgets/apply_section_header.dart';
 
 class ApplyProjectScreen extends StatefulWidget {
   final ExploreProjectEntity project;
@@ -63,7 +66,7 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
               context: context,
               builder: (_) => AlertDialog(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(18.r),
                 ),
                 title: const Text('Application sent'),
                 content: Text(state.applicationSuccessMessage!),
@@ -80,7 +83,13 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
             );
           } else if (state.errorMessage != null) {
             ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+              ..clearSnackBars()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(state.errorMessage!),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
           }
         }
       },
@@ -91,92 +100,96 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
           appBar: const MainAppBar(title: 'Apply to join', showAction: false),
-          body: SingleChildScrollView(
-            padding: EdgeInsets.all(AppDesign.padding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ApplyProjectHeaderCard(
-                  project: widget.project,
-                  role: widget.role,
-                ),
-                const SizedBox(height: 26),
-                const ApplySectionHeader(
-                  title: 'Your pitch',
-                  subtitle:
-                      'Introduce yourself and explain how you can contribute.',
-                  icon: Icons.edit_note_rounded,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: pitchController,
-                  maxLines: 5,
-                  maxLength: 500,
-                  style: TextStyles.caption.copyWith(
-                    color: AppColors.blackColor,
-                    height: 1.6,
+          body: TeamnaHomeBackground(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(AppDesign.padding),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ApplyProjectHeaderCard(
+                    project: widget.project,
+                    role: widget.role,
                   ),
-                  decoration:
-                      fieldDecoration('Tell the team why you are a good fit')
-                          .copyWith(
-                            alignLabelWithHint: true,
-                            counterStyle: TextStyles.caption2.copyWith(
-                              color: AppColors.greyColor,
+                  SizedBox(height: 22.h),
+                  const ApplySectionHeader(
+                    title: 'Your pitch',
+                    subtitle: 'Introduce yourself and explain how you can contribute.',
+                    icon: Icons.edit_note_rounded,
+                  ),
+                  SizedBox(height: 10.h),
+                  TextField(
+                    controller: pitchController,
+                    maxLines: 5,
+                    maxLength: 500,
+                    style: TextStyles.caption.copyWith(
+                      fontFamily: AppFonts.Poppins,
+                      color: AppColors.blackColor,
+                      height: 1.6,
+                    ),
+                    decoration:
+                        fieldDecoration('Tell the team why you are a good fit')
+                            .copyWith(
+                              alignLabelWithHint: true,
+                              counterStyle: TextStyles.caption2.copyWith(
+                                color: AppColors.greyColor,
+                              ),
                             ),
-                          ),
-                ),
-                const SizedBox(height: 22),
-                ApplyPortfolioLinksSection(
-                  linkController: linkController,
-                  links: links,
-                  onAddLink: addLink,
-                  onRemoveLink: (link) => setState(() => links.remove(link)),
-                  fieldDecoration: fieldDecoration,
-                ),
-                const SizedBox(height: 26),
-                ApplyAvailabilitySection(
-                  selectedHours: hours,
-                  selectedDays: days,
-                  weekDays: weekDays,
-                  onHoursChanged: (val) => setState(() => hours = val),
-                  onDayToggled: (day) {
-                    setState(() {
-                      days.contains(day) ? days.remove(day) : days.add(day);
-                    });
-                  },
-                ),
-                const SizedBox(height: 26),
-                ApplyLeaderNotificationCard(leaderName: widget.project.leader),
-                const SizedBox(height: 15),
-              ],
+                  ),
+                  SizedBox(height: 18.h),
+                  ApplyPortfolioLinksSection(
+                    linkController: linkController,
+                    links: links,
+                    onAddLink: addLink,
+                    onRemoveLink: (link) => setState(() => links.remove(link)),
+                    fieldDecoration: fieldDecoration,
+                  ),
+                  SizedBox(height: 22.h),
+                  ApplyAvailabilitySection(
+                    selectedHours: hours,
+                    selectedDays: days,
+                    weekDays: weekDays,
+                    onHoursChanged: (val) => setState(() => hours = val),
+                    onDayToggled: (day) {
+                      setState(() {
+                        days.contains(day) ? days.remove(day) : days.add(day);
+                      });
+                    },
+                  ),
+                  SizedBox(height: 22.h),
+                  ApplyLeaderNotificationCard(
+                    leaderName: widget.project.leader,
+                  ),
+                  SizedBox(height: 15.h),
+                ],
+              ),
             ),
           ),
-          bottomNavigationBar: SafeArea(
-            top: false,
-            child: Container(
-              padding: EdgeInsets.fromLTRB(
-                AppDesign.padding,
-                12,
-                AppDesign.padding,
-                12,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.backgroundColor,
-                border: Border(
-                  top: BorderSide(
-                    color: AppColors.primaryColor.withValues(alpha: .08),
-                  ),
+          bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+              color: AppColors.whiteColor.withValues(alpha: 0.96),
+              border: Border(
+                top: BorderSide(
+                  color: AppColors.primaryColor.withValues(alpha: .08),
                 ),
               ),
-              child: AppButton(
-                backgroundColor: AppColors.orangeColor,
-                foregroundColor: AppColors.whiteColor,
-                textStyle: TextStyles.body.copyWith(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppDesign.padding,
+                  12.h,
+                  AppDesign.padding,
+                  12.h,
                 ),
-                text: isSubmitting ? 'Sending...' : 'Send application',
-                onPressed: isSubmitting ? () {} : submitApplication,
+                child: PrimaryProjectActionButton(
+                  label: isSubmitting ? 'Sending...' : 'Send Application',
+                  icon: Icons.send_rounded,
+                  isLoading: isSubmitting,
+                  backgroundColor: AppColors.orangeColor,
+                  foregroundColor: AppColors.whiteColor,
+                  onPressed: isSubmitting ? null : submitApplication,
+                ),
               ),
             ),
           ),
@@ -191,19 +204,19 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
       hintStyle: TextStyles.caption2.copyWith(color: AppColors.blurcl),
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.all(15),
+      contentPadding: EdgeInsets.all(15.w),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         borderSide: BorderSide(
           color: AppColors.primaryColor.withValues(alpha: .10),
         ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         borderSide: const BorderSide(color: AppColors.primaryColor, width: 1.3),
       ),
     );

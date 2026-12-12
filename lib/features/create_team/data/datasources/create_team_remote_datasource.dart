@@ -1,19 +1,47 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
+import 'package:t2mna/core/constants/firebase_constants.dart';
 import 'package:t2mna/features/create_team/data/models/project_model.dart';
 import 'package:t2mna/features/create_team/data/models/team_role_model.dart';
 import 'package:t2mna/features/create_team/domain/entities/team_option_data_entity.dart';
 
 abstract class CreateTeamRemoteDataSource {
   Future<TeamOptionsDataEntity> getTeamOptions();
-  Future<ProjectModel> saveProject(ProjectModel project);
+  Future<ProjectModel> saveProject(
+    ProjectModel project, {
+    String? localCoverImagePath,
+    bool removeCoverImage = false,
+    void Function(double progress)? onUploadProgress,
+  });
 }
 
 @Injectable(as: CreateTeamRemoteDataSource)
 class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  CreateTeamRemoteDataSourceImpl({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+    FirebaseStorage? storage,
+  }) : _firestore = firestore ?? FirebaseFirestore.instance,
+       _auth = auth ?? FirebaseAuth.instance,
+       _storage = storage ?? FirebaseStorage.instance;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+  final FirebaseStorage _storage;
+
+  static const int maxCoverImageBytes = 5 * 1024 * 1024;
+  static const Set<String> allowedCoverExtensions = {
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+  };
 
   @override
   Future<TeamOptionsDataEntity> getTeamOptions() async {
@@ -57,23 +85,138 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     );
   }
 
+  static String? validateCoverImageFile(File file) {
+    if (!file.existsSync()) {
+      return 'Selected cover image file could not be found.';
+    }
+    final name = file.path.split(RegExp(r'[/\\]')).last;
+    final dotIndex = name.lastIndexOf('.');
+    final ext = dotIndex >= 0 ? name.substring(dotIndex + 1).toLowerCase() : '';
+    if (!allowedCoverExtensions.contains(ext)) {
+      return 'Unsupported image format. Please choose a JPG, PNG, or WebP image.';
+    }
+    final length = file.lengthSync();
+    if (length <= 0) {
+      return 'Selected cover image is empty.';
+    }
+    if (length > maxCoverImageBytes) {
+      return 'Cover image must be 5 MB or smaller.';
+    }
+    return null;
+  }
+
+  static String _contentTypeForExtension(String ext) {
+    switch (ext.toLowerCase()) {
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+      default:
+        return 'image/jpeg';
+    }
+  }
+
+  Future<void> _bestEffortDeleteStorageUrl(String? url) async {
+    final clean = url?.trim() ?? '';
+    if (clean.isEmpty) return;
+    if (!clean.contains('firebasestorage') && !clean.startsWith('gs://')) {
+      return;
+    }
+    try {
+      await _storage.refFromURL(clean).delete();
+    } catch (e) {
+      debugPrint('Cover image cleanup skipped: $e');
+    }
+  }
+
   @override
-  Future<ProjectModel> saveProject(ProjectModel project) async {
+  Future<ProjectModel> saveProject(
+    ProjectModel project, {
+    String? localCoverImagePath,
+    bool removeCoverImage = false,
+    void Function(double progress)? onUploadProgress,
+  }) async {
     final user = _auth.currentUser;
     if (user == null) {
       throw Exception('User must be logged in to create a project.');
     }
 
-    final batch = _firestore.batch();
-    final docRef = project.id != null
+    final isExistingProject =
+        project.id != null && project.id!.trim().isNotEmpty;
+    final docRef = isExistingProject
         ? _firestore.collection('projects').doc(project.id)
         : _firestore.collection('projects').doc();
+
+    final cleanLocalPath = localCoverImagePath?.trim() ?? '';
+    String? resolvedCoverUrl = removeCoverImage ? null : project.coverImageUrl;
+    String? previousCoverUrl;
+    Reference? newlyUploadedRef;
+
+    if (isExistingProject && (cleanLocalPath.isNotEmpty || removeCoverImage)) {
+      try {
+        final existingSnap = await docRef.get();
+        final data = existingSnap.data();
+        if (data != null) {
+          previousCoverUrl =
+              (data['coverImage'] ??
+                      data['projectImage'] ??
+                      data['imageUrl'] ??
+                      data['logoUrl'])
+                  ?.toString();
+        }
+      } catch (_) {}
+    }
+
+    if (cleanLocalPath.isNotEmpty) {
+      final file = File(cleanLocalPath);
+      final validationError = validateCoverImageFile(file);
+      if (validationError != null) {
+        throw Exception(validationError);
+      }
+
+      final ext = cleanLocalPath.split('.').last.toLowerCase();
+      final fileName = 'cover_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final storagePath = FirebaseConstants.projectCoverImagePath(
+        user.uid,
+        docRef.id,
+        fileName,
+      );
+      final ref = _storage.ref().child(storagePath);
+      newlyUploadedRef = ref;
+
+      final uploadTask = ref.putFile(
+        file,
+        SettableMetadata(contentType: _contentTypeForExtension(ext)),
+      );
+      final progressSub = uploadTask.snapshotEvents.listen((snapshot) {
+        final total = snapshot.totalBytes;
+        if (total > 0 && onUploadProgress != null) {
+          onUploadProgress((snapshot.bytesTransferred / total).clamp(0.0, 1.0));
+        }
+      });
+
+      try {
+        await uploadTask;
+        resolvedCoverUrl = await ref.getDownloadURL();
+      } catch (e) {
+        await _bestEffortDeleteStorageUrl(resolvedCoverUrl);
+        rethrow;
+      } finally {
+        await progressSub.cancel();
+      }
+    }
 
     final slug = project.projectName.trim().toLowerCase().replaceAll(
       RegExp(r'[^a-z0-9]+'),
       '-',
     );
-    final generatedUrl = 't2mna.app/p/$slug-${docRef.id.substring(0, 5)}';
+    final shortId = docRef.id.length >= 5
+        ? docRef.id.substring(0, 5)
+        : docRef.id;
+    final generatedUrl =
+        (project.projectUrl != null && project.projectUrl!.trim().isNotEmpty)
+        ? project.projectUrl!.trim()
+        : 't2mna.app/p/$slug-$shortId';
 
     final modelWithUser = ProjectModel(
       id: docRef.id,
@@ -89,21 +232,33 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
       requireExitHandoff: project.requireExitHandoff,
       status: project.status,
       projectUrl: generatedUrl,
-    );
-    batch.set(
-      docRef,
-      modelWithUser.toFirestore(docId: docRef.id, url: generatedUrl),
-      SetOptions(merge: true),
+      coverImageUrl: resolvedCoverUrl,
     );
 
-    final memberRef = docRef.collection('members').doc(user.uid);
-    batch.set(memberRef, {
-      'userId': user.uid,
-      'role': 'leader',
-      'leadershipRole': 'leader',
-      'permissions': const <String, bool>{},
-      'joinedAt': FieldValue.serverTimestamp(),
-    });
+    final batch = _firestore.batch();
+    final firestoreData = modelWithUser.toFirestore(
+      docId: docRef.id,
+      url: generatedUrl,
+      clearLegacyImageFields: removeCoverImage,
+    );
+    if (isExistingProject) {
+      firestoreData.remove('createdAt');
+      firestoreData['updatedAt'] = FieldValue.serverTimestamp();
+    }
+    batch.set(docRef, firestoreData, SetOptions(merge: true));
+
+    // Only write the initial leader membership when creating a new project;
+    // updating the primary leader's member doc is disallowed by firestore.rules.
+    if (!isExistingProject) {
+      final memberRef = docRef.collection('members').doc(user.uid);
+      batch.set(memberRef, {
+        'userId': user.uid,
+        'role': 'leader',
+        'leadershipRole': 'leader',
+        'permissions': const <String, bool>{},
+        'joinedAt': FieldValue.serverTimestamp(),
+      });
+    }
 
     for (final role in project.roles.where((r) => r.count > 0)) {
       final roleId = role.title.toLowerCase().replaceAll(
@@ -125,7 +280,23 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
       'createdProjects': FieldValue.arrayUnion([docRef.id]),
     }, SetOptions(merge: true));
 
-    await batch.commit();
+    try {
+      await batch.commit();
+    } catch (_) {
+      if (newlyUploadedRef != null) {
+        try {
+          await newlyUploadedRef.delete();
+        } catch (_) {}
+      }
+      rethrow;
+    }
+
+    if (previousCoverUrl != null &&
+        previousCoverUrl.trim().isNotEmpty &&
+        previousCoverUrl.trim() != (resolvedCoverUrl ?? '').trim()) {
+      unawaited(_bestEffortDeleteStorageUrl(previousCoverUrl));
+    }
+
     return modelWithUser;
   }
 }

@@ -1,86 +1,156 @@
 import 'package:flutter/material.dart';
-import 'package:t2mna/core/constants/app_design.dart';
-import 'package:t2mna/core/shared/widgets/custom_button.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:t2mna/core/constants/app_fonts.dart';
+import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
 import '../../domain/entities/explore_project_entity.dart';
-import 'project_details_tag.dart';
 
 class ProjectOpenRoleCard extends StatelessWidget {
   final ExploreRoleEntity role;
-  final VoidCallback onApplyTap;
+  final VoidCallback? onApplyTap;
+  final bool canApply;
 
   const ProjectOpenRoleCard({
     super.key,
     required this.role,
-    required this.onApplyTap,
+    this.onApplyTap,
+    this.canApply = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final seatsRemaining = role.remainingSeats;
+    final seatLabel = role.filled
+        ? 'Filled'
+        : role.totalSeats > 1
+        ? '$seatsRemaining of ${role.totalSeats} seats open'
+        : 'Open';
+
     return Container(
-      padding: EdgeInsets.all(AppDesign.padding),
+      padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.whiteColor,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: role.filled
+              ? AppColors.bordercl
+              : AppColors.primaryColor.withValues(alpha: 0.10),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withValues(alpha: 0.035),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 42.w,
+            height: 42.w,
             decoration: BoxDecoration(
               color: role.filled
                   ? AppColors.lightGreenColor
-                  : const Color(0xFFFFE8D6),
-              borderRadius: BorderRadius.circular(11),
+                  : AppColors.lightPurpleColor,
+              borderRadius: BorderRadius.circular(12.r),
             ),
             child: Icon(
-              role.filled ? Icons.check : Icons.code,
-              color: role.filled ? AppColors.greenColor : AppColors.orangeColor,
+              role.filled ? Icons.check_rounded : Icons.code_rounded,
+              color: role.filled
+                  ? AppColors.greenColor
+                  : AppColors.primaryColor,
+              size: 20.sp,
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 12.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   role.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyles.body.copyWith(
-                    color: AppColors.blackColor,
-                    fontWeight: FontWeight.w500,
+                    fontFamily: AppFonts.Poppins,
+                    color: AppColors.textColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14.sp,
                   ),
                 ),
-                const SizedBox(height: 3),
+                if (role.subtitle.trim().isNotEmpty) ...[
+                  SizedBox(height: 1.h),
+                  Text(
+                    role.subtitle.trim(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyles.caption2.copyWith(
+                      fontFamily: AppFonts.Poppins,
+                      color: AppColors.lightPrimaryColor,
+                      fontSize: 11.sp,
+                    ),
+                  ),
+                ],
+                SizedBox(height: 2.h),
                 Text(
-                  '${role.commitment}${role.filled ? ' · Active' : ' · Open'}',
-                  style: TextStyles.caption.copyWith(color: AppColors.blurcl),
+                  '${role.commitment} · $seatLabel',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.caption2.copyWith(
+                    fontFamily: AppFonts.Poppins,
+                    color: role.filled
+                        ? AppColors.greenColor
+                        : AppColors.greyColor,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 11.sp,
+                  ),
                 ),
               ],
             ),
           ),
+          SizedBox(width: 8.w),
           if (role.filled)
-            const ProjectDetailsTag(
-              text: 'Filled',
-              backgroundColor: AppColors.lightGreenColor,
-              foregroundColor: AppColors.greenColor,
-            )
-          else
-            SizedBox(
-              height: 36,
-              child: AppButton(
-                text: 'Apply',
-                width: 80,
-                height: 35,
-                textStyle: TextStyles.caption.copyWith(
-                  fontSize: 16,
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+              decoration: BoxDecoration(
+                color: AppColors.lightGreenColor,
+                borderRadius: BorderRadius.circular(AppSizes.radiusRound),
+              ),
+              child: Text(
+                'Filled',
+                style: TextStyles.caption2.copyWith(
+                  fontFamily: AppFonts.Poppins,
+                  color: AppColors.greenColor,
                   fontWeight: FontWeight.w600,
+                  fontSize: 11.sp,
                 ),
+              ),
+            )
+          else if (canApply && onApplyTap != null)
+            ElevatedButton(
+              onPressed: onApplyTap,
+              style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.orangeColor,
                 foregroundColor: AppColors.whiteColor,
-                onPressed: onApplyTap,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11.r),
+                ),
+              ),
+              child: Text(
+                'Apply',
+                style: TextStyles.caption2.copyWith(
+                  fontFamily: AppFonts.Poppins,
+                  color: AppColors.whiteColor,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12.sp,
+                ),
               ),
             ),
         ],

@@ -7,6 +7,15 @@ class SaveProjectUseCase {
   final CreateTeamRepositoryInterface repository;
   SaveProjectUseCase(this.repository);
 
-  Future<ProjectEntity> call(ProjectEntity project) =>
-      repository.saveProject(project);
+  Future<ProjectEntity> call(
+    ProjectEntity project, {
+    String? localCoverImagePath,
+    bool removeCoverImage = false,
+    void Function(double progress)? onUploadProgress,
+  }) => repository.saveProject(
+    project,
+    localCoverImagePath: localCoverImagePath,
+    removeCoverImage: removeCoverImage,
+    onUploadProgress: onUploadProgress,
+  );
 }

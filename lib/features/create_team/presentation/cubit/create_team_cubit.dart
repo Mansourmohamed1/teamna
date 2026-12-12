@@ -162,6 +162,20 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     emitForm(formData.copyWith(requireExitHandoff: value));
   }
 
+  void setLocalCoverImage(String filePath) {
+    final clean = filePath.trim();
+    if (clean.isEmpty) return;
+    emitForm(
+      formData.copyWith(localCoverImagePath: clean, removeCoverImage: false),
+    );
+  }
+
+  void removeCoverImageSelection() {
+    emitForm(
+      formData.copyWith(clearLocalCoverImagePath: true, removeCoverImage: true),
+    );
+  }
+
   Future<void> submitProject({required bool isDraft}) async {
     emit(CreateTeamLoading());
     try {
@@ -180,10 +194,27 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
         terms: formData.selectedTerm,
         requireExitHandoff: formData.requireExitHandoff,
         status: isDraft ? 'draft' : 'published',
+        projectUrl: formData.savedProject?.projectUrl,
+        coverImageUrl: formData.effectiveCoverImageUrl,
       );
 
-      final result = await saveProjectUseCase(projectEntity);
-      formData = formData.copyWith(savedProject: result);
+      final result = await saveProjectUseCase(
+        projectEntity,
+        localCoverImagePath: formData.localCoverImagePath,
+        removeCoverImage: formData.removeCoverImage,
+        onUploadProgress: (progress) {
+          if (!isClosed) {
+            emit(CreateTeamLoading(uploadProgress: progress));
+          }
+        },
+      );
+      formData = formData.copyWith(
+        savedProject: result,
+        coverImageUrl: result.coverImageUrl,
+        clearCoverImageUrl: result.coverImageUrl == null,
+        clearLocalCoverImagePath: true,
+        removeCoverImage: false,
+      );
       emit(CreateTeamSuccess(project: result, isDraft: isDraft));
     } catch (e, stack) {
       debugPrint('Error saving project: $e\n$stack');
@@ -231,6 +262,10 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
             : formData.selectedTerm,
         requireExitHandoff: draft.requireExitHandoff,
         savedProject: draft,
+        coverImageUrl: draft.coverImageUrl,
+        clearCoverImageUrl: draft.coverImageUrl == null,
+        clearLocalCoverImagePath: true,
+        removeCoverImage: false,
       ),
     );
   }

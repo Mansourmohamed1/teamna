@@ -9,4 +9,10 @@ class FirebaseConstants {
 
   static String certificatePath(String uid, String fileName) =>
       'users/$uid/certificates/$fileName';
+
+  static String projectCoverImagePath(
+    String uid,
+    String projectId,
+    String fileName,
+  ) => 'users/$uid/projects/$projectId/$fileName';
 }

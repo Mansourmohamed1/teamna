@@ -78,7 +78,7 @@ class BuildTeamReviewView extends StatelessWidget {
                   ),
                   Expanded(
                     child: Skeletonizer(
-                      enabled: isLoading,
+                      enabled: isLoading && state.uploadProgress == null,
                       child: SingleChildScrollView(
                         padding: EdgeInsets.only(
                           top: AppSizes.xxl.h,
@@ -114,6 +114,8 @@ class BuildTeamReviewView extends StatelessWidget {
                               exitHandoff: form.requireExitHandoff
                                   ? 'Required'
                                   : 'Not required',
+                              coverImageUrl: form.effectiveCoverImageUrl,
+                              localCoverImagePath: form.localCoverImagePath,
                             ),
                             SizedBox(height: AppSizes.lg.h),
                             TipInfoCard(
@@ -137,7 +139,11 @@ class BuildTeamReviewView extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AppButton(
-                          text: isLoading ? 'Publishing...' : 'Publish project',
+                          text: isLoading
+                              ? (state.uploadProgress != null
+                                    ? 'Uploading cover (${(state.uploadProgress! * 100).round()}%)...'
+                                    : 'Publishing...')
+                              : 'Publish project',
                           width: double.infinity,
                           onPressed: isLoading
                               ? () {}

@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:t2mna/core/constants/app_fonts.dart';
+import 'package:t2mna/core/shared/widgets/project_cover_image.dart';
+import 'package:t2mna/core/shared/widgets/project_shared_components.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
@@ -18,66 +22,79 @@ class ApplyProjectHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(17),
+      padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFECE4FA), Color(0xFFF5F0FC)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
+        color: AppColors.whiteColor,
+        borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
-          color: AppColors.primaryColor.withValues(alpha: .08),
+          color: AppColors.primaryColor.withValues(alpha: .10),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          Container(
-            width: 49,
-            height: 49,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.code_rounded,
-              color: AppColors.primaryColor,
-              size: 25,
-            ),
+          ProjectCoverImage(
+            imageUrl: project.imageUrl,
+            domain: project.category,
+            projectTitle: project.title,
+            width: 66.w,
+            height: 66.w,
+            borderRadius: BorderRadius.circular(14.r),
           ),
-          const SizedBox(width: 13),
+          SizedBox(width: 13.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                ProjectDomainBadge(domain: project.category, compact: true),
+                SizedBox(height: 5.h),
                 Text(
                   role.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyles.caption.copyWith(
+                    fontFamily: AppFonts.Poppins,
                     color: AppColors.primaryColor,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.sp,
                   ),
                 ),
-                const SizedBox(height: 5),
                 Text(
                   project.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyles.body.copyWith(
-                    color: AppColors.blackColor,
+                    fontFamily: AppFonts.Poppins,
+                    color: AppColors.textColor,
                     fontWeight: FontWeight.w700,
+                    fontSize: 14.5.sp,
                   ),
                 ),
-                const SizedBox(height: 5),
+                SizedBox(height: 3.h),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.access_time_rounded,
-                      size: 14,
+                      size: 13.sp,
                       color: AppColors.greyColor,
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      role.commitment,
-                      style: TextStyles.caption2.copyWith(
-                        color: AppColors.greyColor,
+                    SizedBox(width: 4.w),
+                    Flexible(
+                      child: Text(
+                        role.commitment,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyles.caption2.copyWith(
+                          fontFamily: AppFonts.Poppins,
+                          color: AppColors.greyColor,
+                          fontSize: 11.5.sp,
+                        ),
                       ),
                     ),
                   ],
@@ -85,10 +102,10 @@ class ApplyProjectHeaderCard extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(
+          Icon(
             Icons.check_circle_rounded,
             color: AppColors.primaryColor,
-            size: 21,
+            size: 20.sp,
           ),
         ],
       ),

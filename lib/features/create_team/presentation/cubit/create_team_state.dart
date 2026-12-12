@@ -5,7 +5,11 @@ abstract class CreateTeamState {}
 
 class CreateTeamInitial extends CreateTeamState {}
 
-class CreateTeamLoading extends CreateTeamState {}
+class CreateTeamLoading extends CreateTeamState {
+  final double? uploadProgress;
+
+  CreateTeamLoading({this.uploadProgress});
+}
 
 class CreateTeamLoaded extends CreateTeamState {
   final List<String> availableDomains;
@@ -20,6 +24,9 @@ class CreateTeamLoaded extends CreateTeamState {
   final String selectedTerm;
   final bool requireExitHandoff;
   final ProjectEntity? savedProject;
+  final String? coverImageUrl;
+  final String? localCoverImagePath;
+  final bool removeCoverImage;
 
   CreateTeamLoaded({
     this.availableDomains = const [],
@@ -34,7 +41,23 @@ class CreateTeamLoaded extends CreateTeamState {
     this.selectedTerm = 'Learning project',
     this.requireExitHandoff = true,
     this.savedProject,
+    this.coverImageUrl,
+    this.localCoverImagePath,
+    this.removeCoverImage = false,
   });
+
+  bool get hasLocalCoverImage =>
+      localCoverImagePath != null && localCoverImagePath!.trim().isNotEmpty;
+
+  bool get hasRemoteCoverImage =>
+      !removeCoverImage &&
+      coverImageUrl != null &&
+      coverImageUrl!.trim().isNotEmpty;
+
+  bool get hasCustomCoverImage => hasLocalCoverImage || hasRemoteCoverImage;
+
+  String? get effectiveCoverImageUrl =>
+      removeCoverImage ? null : coverImageUrl?.trim();
 
   int totalSeats() => roles.fold(0, (sum, r) => sum + r.count);
 
@@ -63,6 +86,11 @@ class CreateTeamLoaded extends CreateTeamState {
     String? selectedTerm,
     bool? requireExitHandoff,
     ProjectEntity? savedProject,
+    String? coverImageUrl,
+    String? localCoverImagePath,
+    bool? removeCoverImage,
+    bool clearCoverImageUrl = false,
+    bool clearLocalCoverImagePath = false,
   }) {
     return CreateTeamLoaded(
       availableDomains: availableDomains ?? this.availableDomains,
@@ -77,6 +105,13 @@ class CreateTeamLoaded extends CreateTeamState {
       selectedTerm: selectedTerm ?? this.selectedTerm,
       requireExitHandoff: requireExitHandoff ?? this.requireExitHandoff,
       savedProject: savedProject ?? this.savedProject,
+      coverImageUrl: clearCoverImageUrl
+          ? null
+          : (coverImageUrl ?? this.coverImageUrl),
+      localCoverImagePath: clearLocalCoverImagePath
+          ? null
+          : (localCoverImagePath ?? this.localCoverImagePath),
+      removeCoverImage: removeCoverImage ?? this.removeCoverImage,
     );
   }
 }

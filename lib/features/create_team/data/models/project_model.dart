@@ -16,6 +16,7 @@ class ProjectModel extends ProjectEntity {
     required super.requireExitHandoff,
     required super.status,
     super.projectUrl,
+    super.coverImageUrl,
   });
 
   factory ProjectModel.fromEntity(ProjectEntity entity) {
@@ -33,6 +34,7 @@ class ProjectModel extends ProjectEntity {
       requireExitHandoff: entity.requireExitHandoff,
       status: entity.status,
       projectUrl: entity.projectUrl,
+      coverImageUrl: entity.coverImageUrl,
     );
   }
 
@@ -54,6 +56,7 @@ class ProjectModel extends ProjectEntity {
   Map<String, dynamic> toFirestore({
     required String docId,
     required String url,
+    bool clearLegacyImageFields = false,
   }) {
     return {
       'id': docId,
@@ -67,6 +70,8 @@ class ProjectModel extends ProjectEntity {
       'totalOpenSeats': totalOpenSeats,
       'status': status,
       'projectUrl': url,
+      'coverImage': coverImageUrl,
+      if (clearLegacyImageFields) ...{'imageUrl': null, 'projectImage': null},
       'commitment': {
         'durationType': 'preset',
         'durationWeeks': _parseDurationWeeks(),
