@@ -3,5 +3,10 @@ import 'package:t2mna/features/create_team/domain/entities/team_option_data_enti
 
 abstract class CreateTeamRepositoryInterface {
   Future<TeamOptionsDataEntity> getTeamOptions();
-  Future<ProjectEntity> saveProject(ProjectEntity project);
+  Future<ProjectEntity> saveProject(
+    ProjectEntity project, {
+    String? localCoverImagePath,
+    bool removeCoverImage = false,
+    void Function(double progress)? onUploadProgress,
+  });
 }

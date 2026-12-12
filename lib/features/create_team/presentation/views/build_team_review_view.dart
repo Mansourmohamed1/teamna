@@ -13,6 +13,7 @@ import 'package:t2mna/features/create_team/presentation/views/build_team_publish
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/project_review_summary_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 class BuildTeamReviewView extends StatelessWidget {
   const BuildTeamReviewView({super.key});
@@ -57,12 +58,13 @@ class BuildTeamReviewView extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
-          body: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSizes.screenHorizontalPadding.w,
-              ),
-              child: Column(
+          body: TeamnaHomeBackground(
+            child: SafeArea(
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppSizes.screenHorizontalPadding.w,
+                ),
+                child: Column(
                 children: [
                   SizedBox(height: AppSizes.sm.h),
                   BuildTeamAppBar(
@@ -78,7 +80,7 @@ class BuildTeamReviewView extends StatelessWidget {
                   ),
                   Expanded(
                     child: Skeletonizer(
-                      enabled: isLoading,
+                      enabled: isLoading && state.uploadProgress == null,
                       child: SingleChildScrollView(
                         padding: EdgeInsets.only(
                           top: AppSizes.xxl.h,
@@ -114,6 +116,8 @@ class BuildTeamReviewView extends StatelessWidget {
                               exitHandoff: form.requireExitHandoff
                                   ? 'Required'
                                   : 'Not required',
+                              coverImageUrl: form.effectiveCoverImageUrl,
+                              localCoverImagePath: form.localCoverImagePath,
                             ),
                             SizedBox(height: AppSizes.lg.h),
                             TipInfoCard(
@@ -137,7 +141,11 @@ class BuildTeamReviewView extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AppButton(
-                          text: isLoading ? 'Publishing...' : 'Publish project',
+                          text: isLoading
+                              ? (state.uploadProgress != null
+                                    ? 'Uploading cover (${(state.uploadProgress! * 100).round()}%)...'
+                                    : 'Publishing...')
+                              : 'Publish project',
                           width: double.infinity,
                           onPressed: isLoading
                               ? () {}
@@ -160,6 +168,7 @@ class BuildTeamReviewView extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         );

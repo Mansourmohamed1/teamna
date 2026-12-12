@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
@@ -91,7 +92,8 @@ class _DraftProjectDetailsScreenState extends State<DraftProjectDetailsScreen> {
           ),
         ),
       ),
-      body: SafeArea(
+      body: TeamnaHomeBackground(
+        child: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: AppSizes.screenHorizontalPadding.w,
@@ -212,6 +214,7 @@ class _DraftProjectDetailsScreenState extends State<DraftProjectDetailsScreen> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

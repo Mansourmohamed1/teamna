@@ -12,6 +12,7 @@ import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.
 import 'package:t2mna/features/create_team/presentation/views/build_team_roles_view.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/selectable_chip_group.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
 
 class BuildTeamStackView extends StatefulWidget {
@@ -116,7 +117,8 @@ class _BuildTeamStackViewState extends State<BuildTeamStackView> {
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
-          body: SafeArea(
+          body: TeamnaHomeBackground(
+            child: SafeArea(
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: AppSizes.screenHorizontalPadding.w,
@@ -255,6 +257,7 @@ class _BuildTeamStackViewState extends State<BuildTeamStackView> {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         );

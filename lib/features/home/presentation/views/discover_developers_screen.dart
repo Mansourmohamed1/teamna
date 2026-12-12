@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
@@ -260,7 +261,8 @@ class _DiscoverDevelopersScreenState extends State<DiscoverDevelopersScreen> {
           ),
         ),
       ),
-      body: Column(
+      body: TeamnaHomeBackground(
+        child: Column(
         children: [
           Padding(
             padding: EdgeInsets.symmetric(horizontal: AppDesign.padding),
@@ -394,6 +396,7 @@ class _DiscoverDevelopersScreenState extends State<DiscoverDevelopersScreen> {
                   ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -550,7 +553,7 @@ class _DeveloperListCard extends StatelessWidget {
             color: AppColors.primaryColor,
           ),
         ],
-      ),
+        ),
     );
   }
 }

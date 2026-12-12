@@ -32,8 +32,12 @@ import 'package:t2mna/features/Explore/domain/repositories/explore_repository.da
     as _i281;
 import 'package:t2mna/features/Explore/domain/usecases/get_explore_projects_usecase.dart'
     as _i861;
+import 'package:t2mna/features/Explore/domain/usecases/resolve_explore_workspace_usecase.dart'
+    as _i862;
 import 'package:t2mna/features/Explore/domain/usecases/submit_application_usecase.dart'
     as _i352;
+import 'package:t2mna/features/Explore/domain/usecases/watch_project_details_usecase.dart'
+    as _i863;
 import 'package:t2mna/features/Explore/presentation/cubit/explore_cubit.dart'
     as _i141;
 import 'package:t2mna/features/home/data/datasources/home_remote_datasource.dart'
@@ -134,10 +138,23 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i281.ExploreRepositoryInterface>(),
       ),
     );
+    gh.lazySingleton<_i863.WatchProjectDetailsUseCase>(
+      () => _i863.WatchProjectDetailsUseCase(
+        gh<_i281.ExploreRepositoryInterface>(),
+      ),
+    );
+    gh.lazySingleton<_i862.ResolveExploreWorkspaceUseCase>(
+      () => _i862.ResolveExploreWorkspaceUseCase(
+        gh<_i281.ExploreRepositoryInterface>(),
+      ),
+    );
     gh.factory<_i141.ExploreCubit>(
       () => _i141.ExploreCubit(
         getExploreProjectsUseCase: gh<_i861.GetExploreProjectsUseCase>(),
         submitApplicationUseCase: gh<_i352.SubmitApplicationUseCase>(),
+        watchProjectDetailsUseCase: gh<_i863.WatchProjectDetailsUseCase>(),
+        resolveExploreWorkspaceUseCase:
+            gh<_i862.ResolveExploreWorkspaceUseCase>(),
       ),
     );
 

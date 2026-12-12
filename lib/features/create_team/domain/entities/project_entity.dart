@@ -14,6 +14,7 @@ class ProjectEntity {
   final bool requireExitHandoff;
   final String status; // 'published' or 'draft'
   final String? projectUrl;
+  final String? coverImageUrl;
 
   const ProjectEntity({
     this.id,
@@ -29,6 +30,7 @@ class ProjectEntity {
     required this.requireExitHandoff,
     required this.status,
     this.projectUrl,
+    this.coverImageUrl,
   });
 
   int get totalOpenSeats => roles.fold(0, (sum, role) => sum + role.count);

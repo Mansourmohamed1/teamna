@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
@@ -143,7 +144,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
                     : 'Task Board',
                 showAction: false,
               ),
-              body: _buildBoard(context),
+              body: TeamnaHomeBackground(child: _buildBoard(context)),
             ),
     );
   }

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:t2mna/core/constants/app_fonts.dart';
+import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
@@ -7,11 +10,20 @@ import '../cubit/explore_state.dart';
 class ProjectFiltersSheet extends StatefulWidget {
   final ExploreFilterState initialFilters;
   final int totalMatchingCount;
+  final List<String> availableDomains;
 
   const ProjectFiltersSheet({
     super.key,
     required this.initialFilters,
     required this.totalMatchingCount,
+    this.availableDomains = const [
+      'EdTech',
+      'Health',
+      'Transport',
+      'E-commerce',
+      'Social',
+      'FinTech',
+    ],
   });
 
   @override
@@ -21,126 +33,240 @@ class ProjectFiltersSheet extends StatefulWidget {
 class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
   late Set<String> selectedRoles;
   late Set<String> selectedDomains;
+  late Set<String> selectedSkills;
   late String commitment;
   late String stage;
+  late String availability;
+
+  static const _roleOptions = [
+    'Flutter',
+    'Front-End',
+    'Back-End',
+    'UI/UX',
+    'QA',
+  ];
+
+  static const _skillOptions = [
+    'Flutter',
+    'Firebase',
+    'BLoC',
+    'Node.js',
+    'React',
+    'Figma',
+    'Django',
+    'Docker',
+  ];
 
   @override
   void initState() {
     super.initState();
     selectedRoles = Set<String>.from(widget.initialFilters.roles);
     selectedDomains = Set<String>.from(widget.initialFilters.domains);
+    selectedSkills = Set<String>.from(widget.initialFilters.skills);
     commitment = widget.initialFilters.commitment;
     stage = widget.initialFilters.stage;
+    availability = widget.initialFilters.availability;
+  }
+
+  void _reset() {
+    setState(() {
+      selectedRoles.clear();
+      selectedDomains.clear();
+      selectedSkills.clear();
+      commitment = 'Any';
+      stage = 'Any';
+      availability = 'All';
+    });
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFD8C9FF),
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
+  Widget build(BuildContext context) {
+    final domainChoices = widget.availableDomains
+        .where((d) => d.trim().toLowerCase() != 'all')
+        .toList();
+
+    final currentFilterCount = ExploreFilterState(
+      roles: selectedRoles,
+      domains: selectedDomains,
+      skills: selectedSkills,
+      commitment: commitment,
+      stage: stage,
+      availability: availability,
+    ).activeFilterCount;
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Filters',
-                style: TextStyles.title2.copyWith(
-                  color: AppColors.primaryColor,
+              Center(
+                child: Container(
+                  width: 40.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: AppColors.blurcl.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(AppSizes.radiusRound),
+                  ),
                 ),
               ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => setState(() {
-                  selectedRoles.clear();
-                  selectedDomains.clear();
-                  commitment = 'Any';
-                  stage = 'Any';
-                }),
-                child: const Text(
-                  'Reset',
-                  style: TextStyle(color: AppColors.orangeColor),
+              SizedBox(height: 14.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Filter Projects',
+                          style: TextStyles.title2.copyWith(
+                            fontFamily: AppFonts.Poppins,
+                            color: AppColors.textColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          currentFilterCount == 0
+                              ? '${widget.totalMatchingCount} projects currently shown'
+                              : '$currentFilterCount filter group(s) selected',
+                          style: TextStyles.caption2.copyWith(
+                            fontFamily: AppFonts.Poppins,
+                            color: AppColors.lightPrimaryColor,
+                            fontSize: 11.5.sp,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _reset,
+                    child: Text(
+                      'Reset Filters',
+                      style: TextStyles.caption2.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: AppColors.orangeColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 6.h),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _heading('Domain'),
+                      _multi(
+                        domainChoices.isEmpty
+                            ? const [
+                                'EdTech',
+                                'Health',
+                                'Transport',
+                                'E-commerce',
+                                'Social',
+                                'FinTech',
+                              ]
+                            : domainChoices,
+                        selectedDomains,
+                      ),
+                      _heading('Open positions'),
+                      _multi(_roleOptions, selectedRoles),
+                      _heading('Skills & technologies'),
+                      _multi(_skillOptions, selectedSkills),
+                      _heading('Weekly commitment'),
+                      _single(
+                        const ['Any', 'Under 5h', '5–10h', '10h+'],
+                        commitment,
+                        (v) => setState(() => commitment = v),
+                      ),
+                      _heading('Availability'),
+                      _single(
+                        const [
+                          'All',
+                          'Open for applications',
+                          'Has open seats',
+                        ],
+                        availability,
+                        (v) => setState(() => availability = v),
+                      ),
+                      _heading('Project stage'),
+                      _single(
+                        const ['Any', 'Idea', 'MVP', 'Building'],
+                        stage,
+                        (v) => setState(() => stage = v),
+                      ),
+                      SizedBox(height: 10.h),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 12.h),
+              SizedBox(
+                width: double.infinity,
+                height: 50.h,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(
+                    context,
+                    ExploreFilterState(
+                      roles: selectedRoles,
+                      domains: selectedDomains,
+                      skills: selectedSkills,
+                      commitment: commitment,
+                      stage: stage,
+                      availability: availability,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryColor,
+                    foregroundColor: AppColors.whiteColor,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14.r),
+                    ),
+                  ),
+                  child: Text(
+                    currentFilterCount > 0
+                        ? 'Apply Filters ($currentFilterCount)'
+                        : 'Apply Filters',
+                    style: TextStyles.body.copyWith(
+                      fontFamily: AppFonts.Poppins,
+                      color: AppColors.whiteColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14.5.sp,
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-          heading('Missing role'),
-          multi([
-            'Flutter',
-            'Front-End',
-            'Back-End',
-            'UI/UX',
-            'QA',
-          ], selectedRoles),
-          heading('Domain'),
-          multi(['Transport', 'EdTech', 'Health', 'FinTech'], selectedDomains),
-          heading('Commitment'),
-          single(
-            ['Any', '5h', '10h', '15h'],
-            commitment,
-            (v) => setState(() => commitment = v),
-          ),
-          heading('Stage'),
-          single(
-            ['Any', 'Idea', 'MVP', 'Building'],
-            stage,
-            (v) => setState(() => stage = v),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: ElevatedButton(
-              onPressed: () => Navigator.pop(
-                context,
-                ExploreFilterState(
-                  roles: selectedRoles,
-                  domains: selectedDomains,
-                  commitment: commitment,
-                  stage: stage,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.orangeColor,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(13),
-                ),
-              ),
-              child: Text('Apply filters (${widget.totalMatchingCount})'),
-            ),
-          ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget heading(String s) => Padding(
-    padding: const EdgeInsets.only(top: 14, bottom: 9),
+  Widget _heading(String title) => Padding(
+    padding: EdgeInsets.only(top: 14.h, bottom: 8.h),
     child: Text(
-      s,
+      title,
       style: TextStyles.body.copyWith(
-        color: AppColors.primaryColor,
-        fontSize: 14,
+        fontFamily: AppFonts.Poppins,
+        color: AppColors.textColor,
+        fontWeight: FontWeight.w700,
+        fontSize: 13.5.sp,
       ),
     ),
   );
 
-  Widget multi(List<String> options, Set<String> values) => Wrap(
-    spacing: 7,
-    runSpacing: 8,
+  Widget _multi(List<String> options, Set<String> values) => Wrap(
+    spacing: 7.w,
+    runSpacing: 8.h,
     children: options
         .map(
           (s) => FilterChip(
@@ -149,12 +275,17 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
             onSelected: (v) =>
                 setState(() => v ? values.add(s) : values.remove(s)),
             selectedColor: AppColors.primaryColor,
-            backgroundColor: Colors.white,
+            backgroundColor: AppColors.whiteColor,
             labelStyle: TextStyles.caption2.copyWith(
-              color: values.contains(s) ? Colors.white : AppColors.primaryColor,
+              fontFamily: AppFonts.Poppins,
+              color: values.contains(s)
+                  ? AppColors.whiteColor
+                  : AppColors.primaryColor,
+              fontWeight: FontWeight.w500,
+              fontSize: 11.5.sp,
             ),
             side: BorderSide(
-              color: AppColors.primaryColor.withValues(alpha: .15),
+              color: AppColors.primaryColor.withValues(alpha: .16),
             ),
             showCheckmark: false,
             shape: const StadiumBorder(),
@@ -163,16 +294,17 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
         .toList(),
   );
 
-  Widget single(
+  Widget _single(
     List<String> options,
     String value,
     ValueChanged<String> change,
   ) {
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(13),
+        color: AppColors.whiteColor,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: AppColors.bordercl),
       ),
       child: Row(
         children: options.map((option) {
@@ -180,17 +312,26 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
           return Expanded(
             child: GestureDetector(
               onTap: () => change(option),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: EdgeInsets.symmetric(vertical: 9.h, horizontal: 4.w),
                 decoration: BoxDecoration(
                   color: selected ? AppColors.primaryColor : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Center(
                   child: Text(
                     option,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
                     style: TextStyles.caption2.copyWith(
-                      color: selected ? Colors.white : AppColors.greyColor,
+                      fontFamily: AppFonts.Poppins,
+                      color: selected
+                          ? AppColors.whiteColor
+                          : AppColors.greyColor,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      fontSize: 11.sp,
                     ),
                   ),
                 ),

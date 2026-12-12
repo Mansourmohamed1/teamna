@@ -88,10 +88,14 @@ class ApplyPortfolioLinksSection extends StatelessWidget {
                       color: AppColors.primaryColor,
                     ),
                     const SizedBox(width: 5),
-                    Text(
-                      link,
-                      style: TextStyles.caption2.copyWith(
-                        color: AppColors.primaryColor,
+                    Flexible(
+                      child: Text(
+                        link,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyles.caption2.copyWith(
+                          color: AppColors.primaryColor,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 5),

@@ -13,7 +13,9 @@ import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.
 import 'package:t2mna/features/create_team/presentation/views/build_team_stack_view.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/custom_labeled_text_field.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/project_cover_upload_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/selectable_chip_group.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 class BuildTeamProblemView extends StatefulWidget {
   const BuildTeamProblemView({super.key});
@@ -111,7 +113,8 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
-          body: SafeArea(
+          body: TeamnaHomeBackground(
+            child: SafeArea(
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: AppSizes.screenHorizontalPadding.w,
@@ -128,7 +131,7 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                   ),
                   Expanded(
                     child: Skeletonizer(
-                      enabled: isLoading,
+                      enabled: isLoading && form.availableDomains.isEmpty,
                       child: SingleChildScrollView(
                         padding: EdgeInsets.only(
                           top: AppSizes.xxl.h,
@@ -194,6 +197,23 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                                     'Enter custom domain (e.g. AgriTech)...',
                                 onItemToggle: cubit.selectDomain,
                               ),
+                              SizedBox(height: AppSizes.xxl.h),
+                              ProjectCoverUploadCard(
+                                domain: form.selectedDomain,
+                                projectName:
+                                    projectNameController.text.trim().isNotEmpty
+                                    ? projectNameController.text.trim()
+                                    : form.projectName,
+                                remoteImageUrl: form.coverImageUrl,
+                                localImagePath: form.localCoverImagePath,
+                                removeCoverImage: form.removeCoverImage,
+                                uploadProgress: state is CreateTeamLoading
+                                    ? state.uploadProgress
+                                    : null,
+                                isBusy: isLoading,
+                                onImageSelected: cubit.setLocalCoverImage,
+                                onRemoveImage: cubit.removeCoverImageSelection,
+                              ),
                             ],
                           ),
                         ),
@@ -213,6 +233,7 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         );

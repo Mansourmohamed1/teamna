@@ -1,18 +1,24 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:http/http.dart' as http;
+import 'package:t2mna/core/services/upload/cloudinary_upload_service.dart';
+import 'package:t2mna/core/services/upload/media_upload_service.dart';
 
 import '../models/user_profile_model.dart';
 
 class ProfileFirebaseDataSource {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  ProfileFirebaseDataSource({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+    MediaUploadService? uploadService,
+  }) : _firestore = firestore ?? FirebaseFirestore.instance,
+       _auth = auth ?? FirebaseAuth.instance,
+       _uploadService = uploadService ?? CloudinaryUploadService();
 
-  static const String _cloudName = 'iqlawknc';
-  static const String _uploadPreset = 't2mna_profile_images';
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+  final MediaUploadService _uploadService;
 
   DocumentReference<Map<String, dynamic>> get _userDocument {
     final user = _auth.currentUser;
@@ -34,31 +40,13 @@ class ProfileFirebaseDataSource {
     return snapshot.data();
   }
 
-  // Upload profile image to Cloudinary and return its URL.
-  Future<String> uploadProfileImage(File image) async {
-    final uri = Uri.parse(
-      'https://api.cloudinary.com/v1_1/$_cloudName/image/upload',
+  // Upload profile image via shared MediaUploadService (Cloudinary) and return its URL.
+  Future<String> uploadProfileImage(File image) {
+    return _uploadService.uploadFile(
+      file: image,
+      fileType: UploadFileType.image,
+      folder: 'profile_images',
     );
-
-    final request = http.MultipartRequest('POST', uri)
-      ..fields['upload_preset'] = _uploadPreset
-      ..files.add(await http.MultipartFile.fromPath('file', image.path));
-
-    final streamedResponse = await request.send();
-    final response = await http.Response.fromStream(streamedResponse);
-
-    if (response.statusCode != 200) {
-      throw Exception('Image upload failed: ${response.body}');
-    }
-
-    final responseData = jsonDecode(response.body);
-    final imageUrl = responseData['secure_url'] as String?;
-
-    if (imageUrl == null || imageUrl.isEmpty) {
-      throw Exception('Cloudinary did not return an image URL');
-    }
-
-    return imageUrl;
   }
 
   Future<void> saveProfile(UserProfileModel profile) async {

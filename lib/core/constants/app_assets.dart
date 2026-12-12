@@ -31,4 +31,20 @@ abstract final class AppAssets {
   static const String successJson = 'assets/translations/Success.json';
   static const String homeBackground = 'assets/images/backgraund.jpeg';
   static const String background = 'assets/images/back.jpeg';
+
+  // Project domain default cover artwork
+  static const String projectDomainEdtech =
+      'assets/images/project_domains/edtech.png';
+  static const String projectDomainHealth =
+      'assets/images/project_domains/health.png';
+  static const String projectDomainFintech =
+      'assets/images/project_domains/fintech.png';
+  static const String projectDomainTransport =
+      'assets/images/project_domains/transport.png';
+  static const String projectDomainEcommerce =
+      'assets/images/project_domains/ecommerce.png';
+  static const String projectDomainSocial =
+      'assets/images/project_domains/social.png';
+  static const String projectDomainDefault =
+      'assets/images/project_domains/default.png';
 }

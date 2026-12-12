@@ -17,7 +17,17 @@ class CreateTeamRepositoryImpl implements CreateTeamRepositoryInterface {
   }
 
   @override
-  Future<ProjectEntity> saveProject(ProjectEntity project) {
-    return remoteDataSource.saveProject(ProjectModel.fromEntity(project));
+  Future<ProjectEntity> saveProject(
+    ProjectEntity project, {
+    String? localCoverImagePath,
+    bool removeCoverImage = false,
+    void Function(double progress)? onUploadProgress,
+  }) {
+    return remoteDataSource.saveProject(
+      ProjectModel.fromEntity(project),
+      localCoverImagePath: localCoverImagePath,
+      removeCoverImage: removeCoverImage,
+      onUploadProgress: onUploadProgress,
+    );
   }
 }

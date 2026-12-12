@@ -23,16 +23,18 @@ class TeamnaHomeBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Stack(
-      // fit: StackFit.expand,
+      fit: StackFit.expand,
       children: [
-        // const Positioned.fill(
-        //   child: IgnorePointer(
-        //     child: RepaintBoundary(
-        //       child: CustomPaint(painter: _TeamnaAtmospherePainter()),
-        //     ),
-        //   ),
-        // ),
-        Image.asset(AppAssets.homeBackground, fit: BoxFit.cover),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Image.asset(
+              AppAssets.homeBackground,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              excludeFromSemantics: true,
+            ),
+          ),
+        ),
         child,
       ],
     );

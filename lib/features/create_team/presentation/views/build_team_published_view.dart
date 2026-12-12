@@ -7,6 +7,8 @@ import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
+
 import '../widgets/project_live_animation.dart';
 import '../widgets/project_share_link_card.dart';
 
@@ -24,7 +26,8 @@ class BuildTeamPublishedView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
-      body: SafeArea(
+      body: TeamnaHomeBackground(
+        child: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: AppSizes.screenHorizontalPadding.w,
@@ -86,6 +89,7 @@ class BuildTeamPublishedView extends StatelessWidget {
               SizedBox(height: AppSizes.lg.h),
             ],
           ),
+        ),
         ),
       ),
     );

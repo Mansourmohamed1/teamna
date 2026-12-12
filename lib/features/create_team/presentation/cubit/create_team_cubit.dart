@@ -20,6 +20,7 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
   String? pendingDraftDuration;
   String? pendingDraftTerm;
   String? pendingDraftDomain;
+  bool _isSubmitting = false;
 
   CreateTeamCubit({
     required this.getTeamOptionsUseCase,
@@ -162,7 +163,23 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     emitForm(formData.copyWith(requireExitHandoff: value));
   }
 
+  void setLocalCoverImage(String filePath) {
+    final clean = filePath.trim();
+    if (clean.isEmpty) return;
+    emitForm(
+      formData.copyWith(localCoverImagePath: clean, removeCoverImage: false),
+    );
+  }
+
+  void removeCoverImageSelection() {
+    emitForm(
+      formData.copyWith(clearLocalCoverImagePath: true, removeCoverImage: true),
+    );
+  }
+
   Future<void> submitProject({required bool isDraft}) async {
+    if (_isSubmitting || isClosed) return;
+    _isSubmitting = true;
     emit(CreateTeamLoading());
     try {
       final projectEntity = ProjectEntity(
@@ -180,15 +197,45 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
         terms: formData.selectedTerm,
         requireExitHandoff: formData.requireExitHandoff,
         status: isDraft ? 'draft' : 'published',
+        projectUrl: formData.savedProject?.projectUrl,
+        coverImageUrl: formData.effectiveCoverImageUrl,
       );
 
-      final result = await saveProjectUseCase(projectEntity);
-      formData = formData.copyWith(savedProject: result);
+      final result = await saveProjectUseCase(
+        projectEntity,
+        localCoverImagePath: formData.localCoverImagePath,
+        removeCoverImage: formData.removeCoverImage,
+        onUploadProgress: (progress) {
+          if (!isClosed) {
+            emit(CreateTeamLoading(uploadProgress: progress));
+          }
+        },
+      );
+      if (isClosed) return;
+      formData = formData.copyWith(
+        savedProject: result,
+        coverImageUrl: result.coverImageUrl,
+        clearCoverImageUrl: result.coverImageUrl == null,
+        clearLocalCoverImagePath: true,
+        removeCoverImage: false,
+      );
       emit(CreateTeamSuccess(project: result, isDraft: isDraft));
     } catch (e, stack) {
       debugPrint('Error saving project: $e\n$stack');
-      emit(CreateTeamError(e.toString()));
+      if (!isClosed) {
+        emit(CreateTeamError(_formatSaveError(e)));
+      }
+    } finally {
+      _isSubmitting = false;
     }
+  }
+
+  String _formatSaveError(Object error) {
+    final raw = error.toString();
+    if (raw.startsWith('Exception: ')) {
+      return raw.substring('Exception: '.length);
+    }
+    return raw;
   }
 
   void loadDraft(ProjectEntity draft) {
@@ -231,6 +278,10 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
             : formData.selectedTerm,
         requireExitHandoff: draft.requireExitHandoff,
         savedProject: draft,
+        coverImageUrl: draft.coverImageUrl,
+        clearCoverImageUrl: draft.coverImageUrl == null,
+        clearLocalCoverImagePath: true,
+        removeCoverImage: false,
       ),
     );
   }
