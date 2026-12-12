@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../widgets/privacy_header.dart';
@@ -12,13 +11,10 @@ class PrivacySecurityScreen extends StatefulWidget {
   const PrivacySecurityScreen({super.key});
 
   @override
-  State<PrivacySecurityScreen> createState() =>
-      _PrivacySecurityScreenState();
+  State<PrivacySecurityScreen> createState() => _PrivacySecurityScreenState();
 }
 
-class _PrivacySecurityScreenState
-    extends State<PrivacySecurityScreen> {
-
+class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
   String visibility = 'Everyone';
 
   bool showVerifiedBadge = true;
@@ -38,9 +34,7 @@ class _PrivacySecurityScreenState
             const PrivacyHeader(),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20, 7, 20, 20,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 7, 20, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

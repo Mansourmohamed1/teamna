@@ -177,7 +177,9 @@ class WorkspaceManagementRemoteDataSourceImpl
     }
 
     final projectRef = _project(projectId);
-    final actorMemberRef = projectRef.collection('members').doc(resolvedActorId);
+    final actorMemberRef = projectRef
+        .collection('members')
+        .doc(resolvedActorId);
 
     await _firestore.runTransaction((transaction) async {
       final projectSnap = await transaction.get(projectRef);
@@ -286,7 +288,8 @@ class WorkspaceManagementRemoteDataSourceImpl
       transaction.delete(member);
 
       final projectData = projectSnapshot.data()!;
-      final currentActive = (projectData['activeMembers'] as num?)?.toInt() ?? 1;
+      final currentActive =
+          (projectData['activeMembers'] as num?)?.toInt() ?? 1;
       final projectUpdates = <String, dynamic>{
         'activeMembers': currentActive > 1 ? currentActive - 1 : 1,
         'updatedAt': FieldValue.serverTimestamp(),
@@ -302,7 +305,8 @@ class WorkspaceManagementRemoteDataSourceImpl
             'filledSeats': nextFilled,
             'filled': total > 0 ? nextFilled >= total : false,
           });
-          final openSeats = (projectData['totalOpenSeats'] as num?)?.toInt() ?? 0;
+          final openSeats =
+              (projectData['totalOpenSeats'] as num?)?.toInt() ?? 0;
           projectUpdates['totalOpenSeats'] = openSeats + 1;
         }
       }
@@ -320,8 +324,12 @@ class WorkspaceManagementRemoteDataSourceImpl
     if (title.isEmpty || description.isEmpty) {
       throw Exception('Handoff title and context are required.');
     }
-    if (initiatorId.isEmpty || receiverId.isEmpty || initiatorId == receiverId) {
-      throw Exception('Select a valid project member as the handoff recipient.');
+    if (initiatorId.isEmpty ||
+        receiverId.isEmpty ||
+        initiatorId == receiverId) {
+      throw Exception(
+        'Select a valid project member as the handoff recipient.',
+      );
     }
 
     final projectRef = _project(handoff.projectId);
@@ -356,10 +364,12 @@ class WorkspaceManagementRemoteDataSourceImpl
       }
       final receiverSnap = await transaction.get(receiverRef);
       if (!receiverSnap.exists) {
-        throw Exception('The selected recipient is not an active project member.');
+        throw Exception(
+          'The selected recipient is not an active project member.',
+        );
       }
-      final primaryLeaderId =
-          (projectSnap.data()!['createdByUserId'] ?? '').toString();
+      final primaryLeaderId = (projectSnap.data()!['createdByUserId'] ?? '')
+          .toString();
       if (handoff.type == WorkspaceHandoffType.leaveProject) {
         if (initiatorId == primaryLeaderId) {
           throw Exception(
@@ -424,8 +434,8 @@ class WorkspaceManagementRemoteDataSourceImpl
     final project = _project(projectId);
     final handoff = project.collection('handoffs').doc(handoffId);
     final initialHandoffSnap = await handoff.get();
-    final initialInitiatorId =
-        (initialHandoffSnap.data()?['initiatorId'] ?? '').toString();
+    final initialInitiatorId = (initialHandoffSnap.data()?['initiatorId'] ?? '')
+        .toString();
 
     final assignedTasksSnap = initialInitiatorId.isNotEmpty
         ? await project
@@ -436,8 +446,8 @@ class WorkspaceManagementRemoteDataSourceImpl
     final initialMemberSnap = initialInitiatorId.isNotEmpty
         ? await project.collection('members').doc(initialInitiatorId).get()
         : null;
-    final memberRoleTitle =
-        (initialMemberSnap?.data()?['role'] ?? '').toString();
+    final memberRoleTitle = (initialMemberSnap?.data()?['role'] ?? '')
+        .toString();
     final roleRef = await _findMatchingRoleRef(project, memberRoleTitle);
 
     await _firestore.runTransaction((transaction) async {
@@ -495,7 +505,8 @@ class WorkspaceManagementRemoteDataSourceImpl
       });
 
       final projectData = projectSnapshot.data()!;
-      final currentActive = (projectData['activeMembers'] as num?)?.toInt() ?? 1;
+      final currentActive =
+          (projectData['activeMembers'] as num?)?.toInt() ?? 1;
       final projectUpdates = <String, dynamic>{
         'activeMembers': currentActive > 1 ? currentActive - 1 : 1,
         'updatedAt': FieldValue.serverTimestamp(),
@@ -511,7 +522,8 @@ class WorkspaceManagementRemoteDataSourceImpl
             'filledSeats': nextFilled,
             'filled': total > 0 ? nextFilled >= total : false,
           });
-          final openSeats = (projectData['totalOpenSeats'] as num?)?.toInt() ?? 0;
+          final openSeats =
+              (projectData['totalOpenSeats'] as num?)?.toInt() ?? 0;
           projectUpdates['totalOpenSeats'] = openSeats + 1;
         }
       }

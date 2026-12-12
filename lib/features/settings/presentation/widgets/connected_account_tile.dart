@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import 'account_colors.dart';
 
 class ConnectedAccountTile extends StatelessWidget {
@@ -22,10 +22,7 @@ class ConnectedAccountTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
           Container(
@@ -63,9 +60,7 @@ class ConnectedAccountTile extends StatelessWidget {
               ],
             ),
           ),
-          connected
-              ? _connectedBadge()
-              : _connectButton(),
+          connected ? _connectedBadge() : _connectButton(),
         ],
       ),
     );
@@ -73,10 +68,7 @@ class ConnectedAccountTile extends StatelessWidget {
 
   Widget _connectedBadge() {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 5,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: AccountColors.green,
         borderRadius: BorderRadius.circular(20),
@@ -94,10 +86,7 @@ class ConnectedAccountTile extends StatelessWidget {
 
   Widget _connectButton() {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 6,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
         color: AccountColors.lightPurple,
         borderRadius: BorderRadius.circular(8),

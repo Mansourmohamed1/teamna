@@ -26,15 +26,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   void copySupportEmail() {
-    Clipboard.setData(
-      const ClipboardData(text: 'support@teamna.app'),
-    );
+    Clipboard.setData(const ClipboardData(text: 'support@teamna.app'));
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Support email copied'),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Support email copied')));
   }
 
   @override

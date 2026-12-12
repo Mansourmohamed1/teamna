@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+
 import 'apply_section_header.dart';
 
 class ApplyPortfolioLinksSection extends StatelessWidget {
@@ -36,9 +37,7 @@ class ApplyPortfolioLinksSection extends StatelessWidget {
               child: TextField(
                 controller: linkController,
                 keyboardType: TextInputType.url,
-                style: TextStyles.caption.copyWith(
-                  color: AppColors.blackColor,
-                ),
+                style: TextStyles.caption.copyWith(color: AppColors.blackColor),
                 decoration: fieldDecoration('Paste your link').copyWith(
                   prefixIcon: const Icon(
                     Icons.link_rounded,
@@ -59,11 +58,7 @@ class ApplyPortfolioLinksSection extends StatelessWidget {
                 child: const SizedBox(
                   width: 52,
                   height: 52,
-                  child: Icon(
-                    Icons.add_rounded,
-                    color: Colors.white,
-                    size: 25,
-                  ),
+                  child: Icon(Icons.add_rounded, color: Colors.white, size: 25),
                 ),
               ),
             ),

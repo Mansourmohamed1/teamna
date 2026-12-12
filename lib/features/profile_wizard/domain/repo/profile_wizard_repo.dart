@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:t2mna/core/Errors/failures.dart';
+
 import '../../data/model/profile_wizard_data.dart';
 
 abstract class ProfileWizardRepository {

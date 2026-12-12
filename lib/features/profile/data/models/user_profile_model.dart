@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class ProfileActivityItem {
@@ -16,7 +15,6 @@ class ProfileActivityItem {
     required this.iconBgColor,
   });
 }
-
 
 class UserProfileModel {
   final String initials;
@@ -67,9 +65,7 @@ class UserProfileModel {
   // FROM JSON
   // -------------------------
 
-  factory UserProfileModel.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory UserProfileModel.fromJson(Map<String, dynamic> json) {
     final fullName = _string(json['fullName']).isNotEmpty
         ? _string(json['fullName'])
         : _string(json['name']);
@@ -81,13 +77,9 @@ class UserProfileModel {
 
     final roleAndCity = _string(json['roleAndCity']).isNotEmpty
         ? _string(json['roleAndCity'])
-        : [
-            role,
-            city,
-          ].where((e) => e.isNotEmpty).join(' · ');
+        : [role, city].where((e) => e.isNotEmpty).join(' · ');
 
-    final verificationStatus =
-        _string(json['verificationStatus']);
+    final verificationStatus = _string(json['verificationStatus']);
 
     return UserProfileModel(
       initials: _generateInitials(fullName),
@@ -131,9 +123,7 @@ class UserProfileModel {
       // Activities are loaded separately.
       recentActivities: const [],
 
-      photoUrl: _normalizePhotoUrl(
-        json['photoUrl'] ?? json['profileImage'],
-      ),
+      photoUrl: _normalizePhotoUrl(json['photoUrl'] ?? json['profileImage']),
 
       githubUrl: _string(json['githubUrl']),
     );
@@ -153,8 +143,7 @@ class UserProfileModel {
       'status': status,
       'level': level,
       'bio': bio,
-      'verificationStatus':
-          isVerified ? 'verified' : 'unverified',
+      'verificationStatus': isVerified ? 'verified' : 'unverified',
       'skills': skills,
       'photoUrl': photoUrl,
       'githubUrl': githubUrl,
@@ -199,9 +188,7 @@ class UserProfileModel {
     if (url.isEmpty) return null;
 
     // Handle accidentally stored Markdown links.
-    final markdownMatch = RegExp(
-      r'\]\((https?://[^)]+)\)',
-    ).firstMatch(url);
+    final markdownMatch = RegExp(r'\]\((https?://[^)]+)\)').firstMatch(url);
 
     if (markdownMatch != null) {
       url = markdownMatch.group(1)!;

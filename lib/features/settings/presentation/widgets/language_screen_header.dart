@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class LanguageScreenHeader extends StatelessWidget {
@@ -22,20 +21,14 @@ class LanguageScreenHeader extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
-                  Icons.arrow_back,
-                  size: 20,
-                ),
+                child: const Icon(Icons.arrow_back, size: 20),
               ),
             ),
             const Expanded(
               child: Center(
                 child: Text(
                   'Language',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 ),
               ),
             ),

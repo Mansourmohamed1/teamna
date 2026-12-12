@@ -1,13 +1,9 @@
-
 import 'package:flutter/material.dart';
 
 class NotificationSectionLabel extends StatelessWidget {
   final String title;
 
-  const NotificationSectionLabel({
-    super.key,
-    required this.title,
-  });
+  const NotificationSectionLabel({super.key, required this.title});
 
   @override
   Widget build(BuildContext context) {

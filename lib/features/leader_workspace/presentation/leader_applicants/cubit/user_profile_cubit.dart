@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
@@ -14,14 +13,11 @@ class UserProfileCubit extends Cubit<UserProfileState> {
 
   StreamSubscription<UserProfileModel>? _subscription;
 
-  UserProfileCubit({
-    required GetUserProfileUseCase useCase,
-  })  : _useCase = useCase,
-        super(const UserProfileInitial());
+  UserProfileCubit({required GetUserProfileUseCase useCase})
+    : _useCase = useCase,
+      super(const UserProfileInitial());
 
-  Future<void> getUserProfile({
-    required String userId,
-  }) async {
+  Future<void> getUserProfile({required String userId}) async {
     await _subscription?.cancel();
 
     if (isClosed) return;
@@ -29,34 +25,22 @@ class UserProfileCubit extends Cubit<UserProfileState> {
     emit(const UserProfileLoading());
 
     try {
-      _subscription = _useCase(
-        userId: userId,
-      ).listen(
+      _subscription = _useCase(userId: userId).listen(
         (profile) {
           if (isClosed) return;
 
-          emit(
-            UserProfileSuccess(profile: profile),
-          );
+          emit(UserProfileSuccess(profile: profile));
         },
         onError: (error) {
           if (isClosed) return;
 
-          emit(
-            UserProfileError(
-              message: error.toString(),
-            ),
-          );
+          emit(UserProfileError(message: error.toString()));
         },
       );
     } catch (error) {
       if (isClosed) return;
 
-      emit(
-        UserProfileError(
-          message: error.toString(),
-        ),
-      );
+      emit(UserProfileError(message: error.toString()));
     }
   }
 

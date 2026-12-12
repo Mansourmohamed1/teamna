@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 
 class LanguageOptionTile extends StatelessWidget {
@@ -30,9 +30,7 @@ class LanguageOptionTile extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected
-                ? AppColors.primaryColor
-                : Colors.transparent,
+            color: selected ? AppColors.primaryColor : Colors.transparent,
             width: 1.5,
           ),
         ),
@@ -45,10 +43,7 @@ class LanguageOptionTile extends StatelessWidget {
                 color: AppColors.lightPurpleColor,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(
-                icon,
-                color: AppColors.primaryColor,
-              ),
+              child: Icon(icon, color: AppColors.primaryColor),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -66,21 +61,14 @@ class LanguageOptionTile extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ],
               ),
             ),
             Icon(
-              selected
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_off,
-              color: selected
-                  ? AppColors.primaryColor
-                  : Colors.grey,
+              selected ? Icons.radio_button_checked : Icons.radio_button_off,
+              color: selected ? AppColors.primaryColor : Colors.grey,
               size: 23,
             ),
           ],

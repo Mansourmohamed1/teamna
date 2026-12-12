@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -14,7 +15,8 @@ abstract class ProfileWizardRemoteDataSource {
   Future<void> skipProfile();
 }
 
-class ProfileWizardRemoteDataSourceImpl implements ProfileWizardRemoteDataSource {
+class ProfileWizardRemoteDataSourceImpl
+    implements ProfileWizardRemoteDataSource {
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
   final FirebaseStorage _storage;
@@ -34,7 +36,9 @@ class ProfileWizardRemoteDataSourceImpl implements ProfileWizardRemoteDataSource
   }) async {
     String? docUrl;
 
-    if (withVerification && data.filePath != null && data.filePath!.isNotEmpty) {
+    if (withVerification &&
+        data.filePath != null &&
+        data.filePath!.isNotEmpty) {
       final file = File(data.filePath!);
       final ext = data.fileName?.split('.').last ?? 'jpg';
       final ref = _storage

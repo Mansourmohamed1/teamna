@@ -29,9 +29,11 @@ class UploadBox extends StatelessWidget {
           ),
           child: Column(
             children: [
-              
-              const Icon(Icons.file_upload_outlined,
-                  size: AppSizes.iconXLarge, color: AppColors.primaryColor),
+              const Icon(
+                Icons.file_upload_outlined,
+                size: AppSizes.iconXLarge,
+                color: AppColors.primaryColor,
+              ),
               const SizedBox(height: AppSizes.sm),
               Text(
                 'Upload certificate or student ID',
@@ -69,10 +71,9 @@ class _DashedBorderPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        Offset.zero & size,
-        Radius.circular(radius),
-      ));
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+      );
     for (final metric in path.computeMetrics()) {
       double distance = 0;
       while (distance < metric.length) {

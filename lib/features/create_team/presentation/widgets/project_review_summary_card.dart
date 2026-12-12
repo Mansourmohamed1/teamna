@@ -60,10 +60,7 @@ class ProjectReviewSummaryCard extends StatelessWidget {
               ),
               SizedBox(width: AppSizes.sm.w),
               Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 12.w,
-                  vertical: 4.h,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
                 decoration: BoxDecoration(
                   color: AppColors.purple500.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(AppSizes.radiusRound),
@@ -100,10 +97,7 @@ class _ReviewDetailRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _ReviewDetailRow({
-    required this.label,
-    required this.value,
-  });
+  const _ReviewDetailRow({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {

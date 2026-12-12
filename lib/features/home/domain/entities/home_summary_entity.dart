@@ -7,6 +7,85 @@ import 'package:t2mna/features/task_management/data/models/project_task_model.da
 
 enum HomeApplicationStatus { pending, accepted, rejected, other }
 
+/// A deliberately small, public-only profile projection used on Home.
+/// It must never contain contact details or any field a profile owner marks private.
+class HomePersonRecommendation extends Equatable {
+  const HomePersonRecommendation({
+    required this.userId,
+    required this.displayName,
+    required this.initials,
+    this.photoUrl,
+    this.primaryRole = '',
+    this.skills = const [],
+    this.bio = '',
+    this.experienceLevel = '',
+    this.reason = '',
+  });
+
+  final String userId;
+  final String displayName;
+  final String initials;
+  final String? photoUrl;
+  final String primaryRole;
+  final List<String> skills;
+  final String bio;
+  final String experienceLevel;
+  final String reason;
+
+  /// Returns the stored bio when present, or a local role-based fallback
+  /// for display only (never persisted to the database).
+  String get effectiveBio {
+    final trimmed = bio.trim();
+    if (trimmed.isNotEmpty) return trimmed;
+    return bioFallbackForRole(primaryRole);
+  }
+
+  static String bioFallbackForRole(String role) {
+    final normalized = role.trim().toLowerCase();
+    if (normalized.contains('backend') || normalized.contains('back-end')) {
+      return 'Builds powerful server-side solutions.';
+    }
+    if (normalized.contains('flutter') || normalized.contains('mobile')) {
+      return 'Creates beautiful cross-platform applications.';
+    }
+    if (normalized.contains('ui') ||
+        normalized.contains('ux') ||
+        normalized.contains('design')) {
+      return 'Designs intuitive digital experiences.';
+    }
+    if (normalized.contains('frontend') ||
+        normalized.contains('front-end') ||
+        normalized.contains('web')) {
+      return 'Builds engaging user interfaces.';
+    }
+    if (normalized.contains('data') ||
+        normalized.contains('ai') ||
+        normalized.contains('ml')) {
+      return 'Turns data into intelligent insights.';
+    }
+    if (normalized.contains('qa') || normalized.contains('test')) {
+      return 'Ensures reliable, high-quality software.';
+    }
+    if (normalized.contains('devops') || normalized.contains('cloud')) {
+      return 'Automates scalable cloud infrastructure.';
+    }
+    return 'Passionate about collaborating on meaningful projects.';
+  }
+
+  @override
+  List<Object?> get props => [
+    userId,
+    displayName,
+    initials,
+    photoUrl,
+    primaryRole,
+    skills,
+    bio,
+    experienceLevel,
+    reason,
+  ];
+}
+
 class HomeProjectPreview extends Equatable {
   const HomeProjectPreview({
     required this.id,
@@ -521,6 +600,7 @@ class HomeSummaryEntity extends Equatable {
     required this.workspacePulse,
     required this.whatsNextItems,
     required this.recentActivities,
+    this.peopleRecommendations = const [],
     this.continueProject,
     this.activeProjects = const [],
     required this.draftProjects,
@@ -538,6 +618,7 @@ class HomeSummaryEntity extends Equatable {
   final HomeWorkspacePulse workspacePulse;
   final List<HomeNextActionItem> whatsNextItems;
   final List<HomeActivityEvent> recentActivities;
+  final List<HomePersonRecommendation> peopleRecommendations;
   final HomeContinueProject? continueProject;
   final List<HomeContinueProject> activeProjects;
   final List<HomeProjectEntity> draftProjects;
@@ -574,6 +655,7 @@ class HomeSummaryEntity extends Equatable {
     required List<HomeProjectEntity> draftProjects,
     List<HomeProjectEntity> publishedProjects = const [],
     List<String> userStack = const [],
+    List<HomePersonRecommendation> peopleRecommendations = const [],
     HomeSectionErrors sectionErrors = const HomeSectionErrors(),
     DateTime? now,
   }) {
@@ -1046,6 +1128,7 @@ class HomeSummaryEntity extends Equatable {
       workspacePulse: pulse,
       whatsNextItems: nextActions,
       recentActivities: activities,
+      peopleRecommendations: peopleRecommendations,
       continueProject: continueCandidates.isNotEmpty
           ? continueCandidates.first
           : null,

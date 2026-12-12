@@ -33,8 +33,11 @@ class UploadedFileTile extends StatelessWidget {
               color: AppColors.orangeColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(AppSizes.radiusSm),
             ),
-            child: const Icon(Icons.description_outlined,
-                size: AppSizes.iconMedium, color: AppColors.orangeColor),
+            child: const Icon(
+              Icons.description_outlined,
+              size: AppSizes.iconMedium,
+              color: AppColors.orangeColor,
+            ),
           ),
           const SizedBox(width: AppSizes.md),
           Expanded(
@@ -61,8 +64,11 @@ class UploadedFileTile extends StatelessWidget {
           ),
           GestureDetector(
             onTap: onRemove,
-            child: const Icon(Icons.close,
-                size: AppSizes.iconMedium, color: AppColors.greyColor),
+            child: const Icon(
+              Icons.close,
+              size: AppSizes.iconMedium,
+              color: AppColors.greyColor,
+            ),
           ),
         ],
       ),

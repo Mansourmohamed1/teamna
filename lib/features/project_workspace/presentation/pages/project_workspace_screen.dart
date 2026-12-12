@@ -9,6 +9,7 @@ import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/repo/project_workspace_repo_imp.dart';
 import 'package:t2mna/features/project_workspace/domain/usecase/project_workspace_usecase.dart';
@@ -87,84 +88,87 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
       value: _cubit,
       child: Scaffold(
         backgroundColor: AppColors.backgroundColor,
-        body: SafeArea(
-          bottom: false,
-          child: _userId == null || _userId!.isEmpty
-              ? Padding(
-                  padding: EdgeInsets.all(AppDesign.padding),
-                  child: const Center(
-                    child: WorkspaceEmptyState(
-                      icon: Icons.lock_outline_rounded,
-                      title: 'Sign in to open your workspace',
-                      subtitle: 'Log in to view the projects you lead or collaborate on.',
-                    ),
-                  ),
-                )
-              : BlocBuilder<
-                  ProjectWorkspaceCubitCubit,
-                  ProjectWorkspaceCubitState
-                >(
-                  builder: (context, state) {
-                    final allProjects = state is ProjectWorkspaceCubitSuccess
-                        ? state.projects
-                        : const <ProjectWorkspaceModel>[];
-
-                    return Column(
-                      children: [
-                        _WorkspaceHubHeader(
-                          projectCount: allProjects.length,
-                          isLoaded: state is ProjectWorkspaceCubitSuccess,
-                          onRefresh: _onRefresh,
+        body: TeamnaHomeBackground(
+          child:
+            SafeArea(
+              bottom: false,
+              child: _userId == null || _userId!.isEmpty
+                  ? Padding(
+                      padding: EdgeInsets.all(AppDesign.padding),
+                      child: const Center(
+                        child: WorkspaceEmptyState(
+                          icon: Icons.lock_outline_rounded,
+                          title: 'Sign in to open your workspace',
+                          subtitle: 'Log in to view the projects you lead or collaborate on.',
                         ),
-                        if (state is ProjectWorkspaceCubitSuccess &&
-                            allProjects.isNotEmpty) ...[
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: AppDesign.padding,
+                      ),
+                    )
+                  : BlocBuilder<
+                      ProjectWorkspaceCubitCubit,
+                      ProjectWorkspaceCubitState
+                    >(
+                      builder: (context, state) {
+                        final allProjects = state is ProjectWorkspaceCubitSuccess
+                            ? state.projects
+                            : const <ProjectWorkspaceModel>[];
+            
+                        return Column(
+                          children: [
+                            _WorkspaceHubHeader(
+                              projectCount: allProjects.length,
+                              isLoaded: state is ProjectWorkspaceCubitSuccess,
+                              onRefresh: _onRefresh,
                             ),
-                            child: WorkspaceSearchField(
-                              controller: _searchController,
-                              query: _query,
-                              hintText: 'Search projects, domain, or stack...',
-                              onChanged: (value) =>
-                                  setState(() => _query = value),
-                            ),
-                          ),
-                          SizedBox(height: 10.h),
-                          WorkspaceFilterPillBar<_WorkspaceListFilter>(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: AppDesign.padding,
-                            ),
-                            selectedValue: _filter,
-                            onSelected: (value) =>
-                                setState(() => _filter = value),
-                            items: [
-                              WorkspaceFilterItem(
-                                value: _WorkspaceListFilter.all,
-                                label: 'All',
-                                count: allProjects.length,
+                            if (state is ProjectWorkspaceCubitSuccess &&
+                                allProjects.isNotEmpty) ...[
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: AppDesign.padding,
+                                ),
+                                child: WorkspaceSearchField(
+                                  controller: _searchController,
+                                  query: _query,
+                                  hintText: 'Search projects, domain, or stack...',
+                                  onChanged: (value) =>
+                                      setState(() => _query = value),
+                                ),
                               ),
-                              WorkspaceFilterItem(
-                                value: _WorkspaceListFilter.leading,
-                                label: 'Leading',
-                                count: allProjects.where(_isLeaderFor).length,
+                              SizedBox(height: 10.h),
+                              WorkspaceFilterPillBar<_WorkspaceListFilter>(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: AppDesign.padding,
+                                ),
+                                selectedValue: _filter,
+                                onSelected: (value) =>
+                                    setState(() => _filter = value),
+                                items: [
+                                  WorkspaceFilterItem(
+                                    value: _WorkspaceListFilter.all,
+                                    label: 'All',
+                                    count: allProjects.length,
+                                  ),
+                                  WorkspaceFilterItem(
+                                    value: _WorkspaceListFilter.leading,
+                                    label: 'Leading',
+                                    count: allProjects.where(_isLeaderFor).length,
+                                  ),
+                                  WorkspaceFilterItem(
+                                    value: _WorkspaceListFilter.member,
+                                    label: 'Member',
+                                    count: allProjects
+                                        .where((p) => !_isLeaderFor(p))
+                                        .length,
+                                  ),
+                                ],
                               ),
-                              WorkspaceFilterItem(
-                                value: _WorkspaceListFilter.member,
-                                label: 'Member',
-                                count: allProjects
-                                    .where((p) => !_isLeaderFor(p))
-                                    .length,
-                              ),
+                              SizedBox(height: 10.h),
                             ],
-                          ),
-                          SizedBox(height: 10.h),
-                        ],
-                        Expanded(child: _buildBody(context, state)),
-                      ],
-                    );
-                  },
-                ),
+                            Expanded(child: _buildBody(context, state)),
+                          ],
+                        );
+                      },
+                    ),
+            ),
         ),
       ),
     );

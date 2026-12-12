@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:t2mna/core/constants/app_assets.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
@@ -15,6 +14,7 @@ import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_state.dart';
 import 'package:t2mna/features/home/presentation/views/application_details_screen.dart';
+import 'package:t2mna/features/home/presentation/views/discover_developers_screen.dart';
 import 'package:t2mna/features/home/presentation/views/draft_projects_screen.dart';
 import 'package:t2mna/features/home/presentation/views/my_applications_screen.dart';
 import 'package:t2mna/features/home/presentation/widgets/continue_journey_section.dart';
@@ -23,14 +23,15 @@ import 'package:t2mna/features/home/presentation/widgets/home_applications_secti
 import 'package:t2mna/features/home/presentation/widgets/home_design_tokens.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_drafts_strip.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_header.dart';
-import 'package:t2mna/features/home/presentation/widgets/home_recent_activity_section.dart';
+import 'package:t2mna/features/home/presentation/widgets/home_hero_banner.dart';
+import 'package:t2mna/features/home/presentation/widgets/home_scaffold.dart';
+import 'package:t2mna/features/home/presentation/widgets/people_recommendations_section.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_skeleton.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_updates_sheet.dart';
-import 'package:t2mna/features/home/presentation/widgets/next_move_section.dart';
-import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_states.dart';
+import 'package:t2mna/features/profile/presentation/views/public_profile_view.dart';
 import 'package:t2mna/features/task_management/presentation/screens/task_detail_screen.dart';
 
 class HomeView extends StatelessWidget {
@@ -73,10 +74,20 @@ class HomeView extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => BlocProvider(
           create: (_) => getIt<ExploreCubit>(),
-          child: ProjectDetailsScreen(
-            project: project.toExploreProjectEntity(),
-          ),
+          child: ExploreProjectDetailsLoader(projectId: project.id),
         ),
+      ),
+    );
+  }
+
+  void _openPublicProfile(
+    BuildContext context,
+    HomePersonRecommendation person,
+  ) {
+    if (person.userId.trim().isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PublicProfileView(userId: person.userId),
       ),
     );
   }
@@ -143,32 +154,6 @@ class HomeView extends StatelessWidget {
     }
   }
 
-  void _openActivityEvent(BuildContext context, HomeActivityEvent event) {
-    if (event.applicationItem != null) {
-      _openApplicationDetails(context, event.applicationItem!);
-      return;
-    }
-    if (event.task != null && event.projectWorkspace != null) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => TaskDetailScreen(
-            project: event.projectWorkspace!,
-            task: event.task!,
-            canManage: event.isLeaderForProject,
-          ),
-        ),
-      );
-      return;
-    }
-    if (event.projectWorkspace != null) {
-      _openProjectWorkspace(
-        context,
-        event.projectWorkspace!,
-        event.isLeaderForProject,
-      );
-    }
-  }
-
   void _openUpdatesSheet(BuildContext context, HomeSummaryEntity summary) {
     showModalBottomSheet<void>(
       context: context,
@@ -188,220 +173,200 @@ class HomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final horizontalPad = AppDesign.padding;
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
-      body: Stack(
-        children: [
-          Image.asset(
-            AppAssets.background,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-          ),
-          SafeArea(
-            bottom: false,
-            child: BlocBuilder<HomeCubit, HomeState>(
-              builder: (context, state) {
-                final cubit = context.read<HomeCubit>();
-          
-                if (state is HomeInitial || state is HomeLoading) {
-                  return const HomeSkeleton();
-                }
-          
-                if (state is HomeError && state.previousSummary == null) {
-                  return RefreshIndicator(
-                    color: AppColors.primaryColor,
-                    onRefresh: cubit.refresh,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.all(horizontalPad),
-                      children: [
-                        SizedBox(height: 60.h),
-                        WorkspaceErrorState(
-                          title: 'Could Not Load Home',
-                          message: state.message,
-                          onRetry: () => cubit.loadHomeData(),
-                        ),
-                      ],
+    return HomeScaffold(
+      body: SafeArea(
+        bottom: false,
+        child: BlocBuilder<HomeCubit, HomeState>(
+          builder: (context, state) {
+            final cubit = context.read<HomeCubit>();
+
+            if (state is HomeInitial || state is HomeLoading) {
+              return const HomeSkeleton();
+            }
+
+            if (state is HomeError && state.previousSummary == null) {
+              return RefreshIndicator(
+                color: AppColors.primaryColor,
+                onRefresh: cubit.refresh,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.all(horizontalPad),
+                  children: [
+                    SizedBox(height: 60.h),
+                    WorkspaceErrorState(
+                      title: 'Could Not Load Home',
+                      message: state.message,
+                      onRetry: () => cubit.loadHomeData(),
                     ),
-                  );
-                }
-          
-                final loadedState = state is HomeLoaded ? state : null;
-                final summary = loadedState != null
-                    ? loadedState.summary
-                    : (state as HomeError).previousSummary!;
-                final selectedFilter = loadedState != null
-                    ? loadedState.applicationFilter
-                    : HomeApplicationFilter.all;
-                final filteredApps = loadedState != null
-                    ? loadedState.filteredApplications
-                    : summary.applications;
-                final activityLimit = loadedState?.activityLimit ?? 5;
-                final inlineErrorBanner = state is HomeError
-                    ? state.message
-                    : null;
-          
-                if (!summary.isSignedIn) {
-                  return Padding(
-                    padding: EdgeInsets.all(horizontalPad),
-                    child: Center(
-                      child: WorkspaceEmptyState(
-                        icon: Icons.lock_outline_rounded,
-                        title: 'Sign in to view your Home',
-                        subtitle: 'Log in to discover opportunities, track your applications, and continue working.',
-                        actionLabel: 'Go to Login',
-                        onAction: () =>
-                            Navigator.of(context)
-                                .pushReplacementNamed(RouteNames.login),
+                  ],
+                ),
+              );
+            }
+
+            final loadedState = state is HomeLoaded ? state : null;
+            final summary = loadedState != null
+                ? loadedState.summary
+                : (state as HomeError).previousSummary!;
+            final selectedFilter = loadedState != null
+                ? loadedState.applicationFilter
+                : HomeApplicationFilter.all;
+            final filteredApps = loadedState != null
+                ? loadedState.filteredApplications
+                : summary.applications;
+            final inlineErrorBanner = state is HomeError ? state.message : null;
+
+            if (!summary.isSignedIn) {
+              return Padding(
+                padding: EdgeInsets.all(horizontalPad),
+                child: Center(
+                  child: WorkspaceEmptyState(
+                    icon: Icons.lock_outline_rounded,
+                    title: 'Sign in to view your Home',
+                    subtitle: 'Log in to discover opportunities, track your applications, and continue working.',
+                    actionLabel: 'Go to Login',
+                    onAction: () =>
+                        Navigator.of(context)
+                            .pushReplacementNamed(RouteNames.login),
+                  ),
+                ),
+              );
+            }
+
+            return RefreshIndicator(
+              color: AppColors.primaryColor,
+              backgroundColor: AppColors.whiteColor,
+              onRefresh: cubit.refresh,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.only(top: 12.h, bottom: 118.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                      child: HomeHeader(
+                        userName: summary.userName,
+                        initials: summary.userInitials,
+                        photoUrl: summary.userPhotoUrl,
+                        contextualSubtitle: summary.contextualSubtitle,
+                        attentionCount: summary.whatsNextItems.length,
+                        onNotificationTap: () =>
+                            _openUpdatesSheet(context, summary),
                       ),
                     ),
-                  );
-                }
-          
-                return RefreshIndicator(
-                  color: AppColors.primaryColor,
-                  backgroundColor: AppColors.whiteColor,
-                  onRefresh: cubit.refresh,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.only(top: 12.h, bottom: 118.h),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: horizontalPad,
-                          ),
-                          child: HomeHeader(
-                            userName: summary.userName,
-                            initials: summary.userInitials,
-                            photoUrl: summary.userPhotoUrl,
-                            contextualSubtitle: summary.contextualSubtitle,
-                            attentionCount: summary.whatsNextItems.length,
-                            onNotificationTap: () =>
-                                _openUpdatesSheet(context, summary),
-                          ),
+                    if (inlineErrorBanner != null) ...[
+                      SizedBox(height: 12.h),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: horizontalPad,
                         ),
-                        if (inlineErrorBanner != null) ...[
-                          SizedBox(height: 12.h),
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: horizontalPad,
-                            ),
-                            child: _InlineRetryBanner(
-                              message: inlineErrorBanner,
-                              onRetry: () =>
-                                  cubit.loadHomeData(showLoadingIfEmpty: false),
-                            ),
-                          ),
-                        ],
-                        SizedBox(height: 22.h),
-                        FeaturedProjectsSection(
-                              projects: summary.featuredProjects,
-                              errorMessage:
-                                  summary.sectionErrors.featuredProjectsError,
-                              onRetry: () =>
-                                  cubit.loadHomeData(showLoadingIfEmpty: false),
-                              onExploreAll: () => _openExplore(context),
-                              onViewProject: (project) =>
-                                  _openFeaturedProject(context, project),
-                            )
-                            .animate()
-                            .fadeIn(duration: 260.ms)
-                            .slideY(begin: 0.02, end: 0),
-                        SizedBox(height: 26.h),
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: horizontalPad,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              HomeApplicationsSection(
-                                stats: summary.applicationStats,
-                                applications: filteredApps,
-                                selectedFilter: selectedFilter,
-                                onSelectFilter: cubit.selectApplicationFilter,
-                                errorMessage:
-                                    summary.sectionErrors.applicationsError,
-                                onRetry: () =>
-                                    cubit.loadHomeData(showLoadingIfEmpty: false),
-                                onExploreTap: () => _openExplore(context),
-                                onApplicationTap: (app) =>
-                                    _openApplicationDetails(context, app),
-                                onViewAllTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => BlocProvider.value(
-                                      value: cubit,
-                                      child: MyApplicationsScreen(
-                                        initialFilter: selectedFilter,
-                                        onApplicationTap: (app) =>
-                                            _openApplicationDetails(context, app),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ).animate().fadeIn(delay: 50.ms, duration: 240.ms),
-                              SizedBox(height: 26.h),
-                              ContinueJourneySection(
-                                activeProjects: summary.activeProjects,
-                                errorMessage: summary.sectionErrors.projectsError,
-                                onRetry: () =>
-                                    cubit.loadHomeData(showLoadingIfEmpty: false),
-                                onExploreProjects: () => _openExplore(context),
-                                onViewAllWorkspaces: () =>
-                                    _openWorkspaces(context),
-                                onOpenWorkspace: (item) => _openProjectWorkspace(
-                                  context,
-                                  item.workspace,
-                                  item.isLeader,
-                                ),
-                              ).animate().fadeIn(delay: 90.ms, duration: 240.ms),
-                              SizedBox(height: 26.h),
-                              NextMoveSection(
-                                items: summary.whatsNextItems,
-                                onActionTap: (item) =>
-                                    _openNextAction(context, item),
-                              ).animate().fadeIn(delay: 120.ms, duration: 240.ms),
-                              if (summary.recentActivities.isNotEmpty) ...[
-                                SizedBox(height: 26.h),
-                                HomeRecentActivitySection(
-                                  activities: summary.recentActivities,
-                                  activityLimit: activityLimit,
-                                  onShowMore: cubit.showMoreActivities,
-                                  onEventTap: (event) =>
-                                      _openActivityEvent(context, event),
-                                ).animate().fadeIn(
-                                  delay: 150.ms,
-                                  duration: 240.ms,
-                                ),
-                              ],
-                              if (summary.draftProjects.isNotEmpty) ...[
-                                SizedBox(height: 22.h),
-                                HomeDraftsStrip(
-                                  draftCount: summary.draftProjects.length,
-                                  onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => BlocProvider.value(
-                                        value: cubit,
-                                        child: const DraftProjectsScreen(),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
+                        child: _InlineRetryBanner(
+                          message: inlineErrorBanner,
+                          onRetry: () =>
+                              cubit.loadHomeData(showLoadingIfEmpty: false),
                         ),
-                      ],
+                      ),
+                    ],
+                    SizedBox(height: 18.h),
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(start: horizontalPad),
+                      child: HomeHeroBanner(
+                        slides: HomeHeroSlide.defaultCampaignSlides(
+                          onSlideTap: () => _openExplore(context),
+                        ),
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+                    SizedBox(height: 24.h),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          HomeApplicationsSection(
+                            stats: summary.applicationStats,
+                            applications: filteredApps,
+                            selectedFilter: selectedFilter,
+                            onSelectFilter: cubit.selectApplicationFilter,
+                            errorMessage:
+                                summary.sectionErrors.applicationsError,
+                            onRetry: () =>
+                                cubit.loadHomeData(showLoadingIfEmpty: false),
+                            onExploreTap: () => _openExplore(context),
+                            onApplicationTap: (app) =>
+                                _openApplicationDetails(context, app),
+                            onViewAllTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => BlocProvider.value(
+                                  value: cubit,
+                                  child: MyApplicationsScreen(
+                                    initialFilter: selectedFilter,
+                                    onApplicationTap: (app) =>
+                                        _openApplicationDetails(context, app),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ).animate().fadeIn(delay: 50.ms, duration: 240.ms),
+                          SizedBox(height: 26.h),
+                          ContinueJourneySection(
+                            activeProjects: summary.activeProjects,
+                            errorMessage: summary.sectionErrors.projectsError,
+                            onRetry: () =>
+                                cubit.loadHomeData(showLoadingIfEmpty: false),
+                            onExploreProjects: () => _openExplore(context),
+                            onViewAllWorkspaces: () => _openWorkspaces(context),
+                            onOpenWorkspace: (item) => _openProjectWorkspace(
+                              context,
+                              item.workspace,
+                              item.isLeader,
+                            ),
+                          ).animate().fadeIn(delay: 90.ms, duration: 240.ms),
+                          SizedBox(height: 26.h),
+                          FeaturedProjectsSection(
+                            projects: summary.featuredProjects,
+                            errorMessage:
+                                summary.sectionErrors.featuredProjectsError,
+                            onRetry: () =>
+                                cubit.loadHomeData(showLoadingIfEmpty: false),
+                            onExploreAll: () => _openExplore(context),
+                            onViewProject: (project) =>
+                                _openFeaturedProject(context, project),
+                          ).animate().fadeIn(delay: 120.ms, duration: 240.ms),
+                          SizedBox(height: 26.h),
+                          PeopleRecommendationsSection(
+                            people: summary.peopleRecommendations,
+                            onPersonTap: (person) =>
+                                _openPublicProfile(context, person),
+                            onViewAllTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const DiscoverDevelopersScreen(),
+                              ),
+                            ),
+                          ).animate().fadeIn(delay: 150.ms, duration: 240.ms),
+                          if (summary.draftProjects.isNotEmpty) ...[
+                            SizedBox(height: 22.h),
+                            HomeDraftsStrip(
+                              draftCount: summary.draftProjects.length,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => BlocProvider.value(
+                                    value: cubit,
+                                    child: const DraftProjectsScreen(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

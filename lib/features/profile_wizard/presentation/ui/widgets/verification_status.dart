@@ -8,10 +8,7 @@ import 'package:t2mna/core/theme/app_text_style.dart';
 class VerificationStatusCard extends StatelessWidget {
   final String profileSummary;
 
-  const VerificationStatusCard({
-    super.key,
-    required this.profileSummary,
-  });
+  const VerificationStatusCard({super.key, required this.profileSummary});
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +102,10 @@ class _VerificationItem extends StatelessWidget {
           Container(
             width: 28.r,
             height: 28.r,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: background),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: background,
+            ),
             child: Icon(icon, size: 16, color: color),
           ),
           const SizedBox(width: AppSizes.md),

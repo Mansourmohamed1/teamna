@@ -5,7 +5,7 @@ import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 
 class WizardProgressBar extends StatelessWidget {
-  final int currentStep; 
+  final int currentStep;
   final int totalSteps;
 
   const WizardProgressBar({
@@ -27,9 +27,13 @@ class WizardProgressBar extends StatelessWidget {
             child: AnimatedContainer(
               duration: AppDurations.normal,
               height: 4.h,
-              margin: EdgeInsets.only(right: i == totalSteps - 1 ? 0 : AppSizes.xs),
+              margin: EdgeInsets.only(
+                right: i == totalSteps - 1 ? 0 : AppSizes.xs,
+              ),
               decoration: BoxDecoration(
-                color: AppColors.orangeColor.withValues(alpha: isDone ? 1 : 0.25),
+                color: AppColors.orangeColor.withValues(
+                  alpha: isDone ? 1 : 0.25,
+                ),
                 borderRadius: BorderRadius.circular(AppSizes.radiusRound),
               ),
             ),

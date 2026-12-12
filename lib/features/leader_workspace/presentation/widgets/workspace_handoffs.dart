@@ -24,21 +24,29 @@ class WorkspaceHandoffs extends StatelessWidget {
             children: [
               const Icon(Icons.sync, color: AppColors.primaryColor, size: 20),
               const SizedBox(width: 10),
-              Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Nothing gets lost', style: TextStyles.caption2.copyWith(
-                    color: AppColors.primaryColor, fontWeight: FontWeight.w700,
-                  )),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Every member who leaves files a handoff, and their seat goes back to the marketplace.',
-                    style: TextStyles.caption2.copyWith(
-                      color: AppColors.greyColor, height: 1.4, fontSize: 10,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Nothing gets lost',
+                      style: TextStyles.caption2.copyWith(
+                        color: AppColors.primaryColor,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
-              )),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Every member who leaves files a handoff, and their seat goes back to the marketplace.',
+                      style: TextStyles.caption2.copyWith(
+                        color: AppColors.greyColor,
+                        height: 1.4,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

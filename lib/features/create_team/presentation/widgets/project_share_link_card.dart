@@ -9,10 +9,7 @@ import 'package:t2mna/core/theme/app_text_style.dart';
 class ProjectShareLinkCard extends StatefulWidget {
   final String projectUrl;
 
-  const ProjectShareLinkCard({
-    super.key,
-    required this.projectUrl,
-  });
+  const ProjectShareLinkCard({super.key, required this.projectUrl});
 
   @override
   State<ProjectShareLinkCard> createState() => _ProjectShareLinkCardState();
@@ -35,10 +32,7 @@ class _ProjectShareLinkCardState extends State<ProjectShareLinkCard> {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSizes.lg.w,
-        vertical: 12.h,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: AppSizes.lg.w, vertical: 12.h),
       decoration: BoxDecoration(
         color: AppColors.whiteColor,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
@@ -69,10 +63,7 @@ class _ProjectShareLinkCardState extends State<ProjectShareLinkCard> {
             borderRadius: BorderRadius.circular(AppSizes.radiusSm),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              padding: EdgeInsets.symmetric(
-                horizontal: 12.w,
-                vertical: 6.h,
-              ),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
               decoration: BoxDecoration(
                 color: _isCopied
                     ? AppColors.lightGreenColor

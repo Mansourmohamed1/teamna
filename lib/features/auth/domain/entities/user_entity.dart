@@ -39,21 +39,21 @@ class UserEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        uid,
-        fullName,
-        email,
-        bio,
-        profileImage,
-        phoneNumber,
-        location,
-        trainingSource,
-        discipline,
-        graduationStatus,
-        skills,
-        links,
-        cvUrl,
-        cvParsedData,
-        certificateUrls,
-        profileCompleted,
-      ];
+    uid,
+    fullName,
+    email,
+    bio,
+    profileImage,
+    phoneNumber,
+    location,
+    trainingSource,
+    discipline,
+    graduationStatus,
+    skills,
+    links,
+    cvUrl,
+    cvParsedData,
+    certificateUrls,
+    profileCompleted,
+  ];
 }

@@ -39,7 +39,7 @@ class ProjectModel extends ProjectEntity {
   int _parseWeeklyHours() {
     if (hoursPerWeek.contains('Under')) return 4;
     if (hoursPerWeek.contains('10h+')) return 12;
-    return 8; 
+    return 8;
   }
 
   int _parseDurationWeeks() {

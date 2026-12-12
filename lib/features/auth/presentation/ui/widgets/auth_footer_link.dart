@@ -4,8 +4,8 @@ import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
 class AuthFooterLink extends StatelessWidget {
-  final String text;      
-  final String linkText;  
+  final String text;
+  final String linkText;
   final VoidCallback onTap;
 
   const AuthFooterLink({

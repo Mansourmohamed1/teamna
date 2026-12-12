@@ -32,11 +32,19 @@ class ProjectWorkspaceCubitCubit extends Cubit<ProjectWorkspaceCubitState> {
     _projectsSubscription = _projectWorkspaceUsecase
         .call(userId)
         .listen(
-          (projects) {
+          (projects) async {
             if (isClosed) return;
             _latestProjects = projects;
-            _emitSuccess();
-            unawaited(_enrichProjects(projects));
+            final isInitialLoading =
+                state is ProjectWorkspaceCubitLoading ||
+                state is ProjectWorkspaceCubitInitial;
+            if (isInitialLoading && projects.isNotEmpty) {
+              await _enrichProjects(projects);
+              if (!isClosed) _emitSuccess();
+            } else {
+              _emitSuccess();
+              unawaited(_enrichProjects(projects));
+            }
           },
           onError: (error, stackTrace) {
             if (isClosed) return;

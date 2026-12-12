@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../widgets/language_screen_header.dart';
@@ -9,8 +8,7 @@ class LanguageScreen extends StatefulWidget {
   const LanguageScreen({super.key});
 
   @override
-  State<LanguageScreen> createState() =>
-      _LanguageScreenState();
+  State<LanguageScreen> createState() => _LanguageScreenState();
 }
 
 class _LanguageScreenState extends State<LanguageScreen> {
@@ -27,9 +25,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
             const LanguageScreenHeader(),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20, 8, 20, 20,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -43,10 +39,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                     const SizedBox(height: 5),
                     const Text(
                       'Select the language you prefer.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey,
-                      ),
+                      style: TextStyle(fontSize: 13, color: Colors.grey),
                     ),
                     const SizedBox(height: 12),
                     LanguageOptionTile(
@@ -80,9 +73,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
             ),
             Container(
               height: 94,
-              padding: const EdgeInsets.fromLTRB(
-                20, 12, 20, 30,
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
               child: SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -100,10 +91,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                   ),
                   child: const Text(
                     'Apply language',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),

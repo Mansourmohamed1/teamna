@@ -40,9 +40,7 @@ class _TermsScreenState extends State<TermsScreen> {
                     const TermsVersionInfo(),
                     const SizedBox(height: 14),
                     Expanded(
-                      child: TermsContentCard(
-                        isPrivacy: selectedTab == 1,
-                      ),
+                      child: TermsContentCard(isPrivacy: selectedTab == 1),
                     ),
                   ],
                 ),

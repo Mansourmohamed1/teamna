@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class PrivacyHeader extends StatelessWidget {
@@ -25,11 +24,7 @@ class PrivacyHeader extends StatelessWidget {
               ),
               child: IconButton(
                 padding: EdgeInsets.zero,
-                icon: const Icon(
-                  Icons.arrow_back,
-                  size: 20,
-                  color: dark,
-                ),
+                icon: const Icon(Icons.arrow_back, size: 20, color: dark),
                 onPressed: () => Navigator.pop(context),
               ),
             ),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../theme/appearance_colors.dart';
@@ -10,12 +9,10 @@ class DarkModePreviewScreen extends StatefulWidget {
   const DarkModePreviewScreen({super.key});
 
   @override
-  State<DarkModePreviewScreen> createState() =>
-      _DarkModePreviewScreenState();
+  State<DarkModePreviewScreen> createState() => _DarkModePreviewScreenState();
 }
 
-class _DarkModePreviewScreenState
-    extends State<DarkModePreviewScreen> {
+class _DarkModePreviewScreenState extends State<DarkModePreviewScreen> {
   double _textScale = 1.15;
 
   bool _enhancedContrast = false;
@@ -104,9 +101,7 @@ class _DarkModePreviewScreenState
               decoration: BoxDecoration(
                 color: AppearanceColors.darkSurface,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: AppearanceColors.darkBorder,
-                ),
+                border: Border.all(color: AppearanceColors.darkBorder),
               ),
               child: IconButton(
                 padding: EdgeInsets.zero,
@@ -145,9 +140,7 @@ class _DarkModePreviewScreenState
       decoration: BoxDecoration(
         color: AppearanceColors.darkSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppearanceColors.darkBorder,
-        ),
+        border: Border.all(color: AppearanceColors.darkBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
