@@ -13,7 +13,7 @@ class TeamnaApp extends StatelessWidget {
       builder: (context, child) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
-          initialRoute: RouteNames.splash,
+          initialRoute: RouteNames.profileWizard,
           onGenerateRoute: AppRoutes.onGenerateRoute,
         );
       },
