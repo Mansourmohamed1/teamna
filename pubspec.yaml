@@ -57,6 +57,7 @@ dependencies:
   skeletonizer: ^3.0.0
   cached_network_image: ^4.1.1
   http: ^1.6.0
+  flutter_launcher_icons: ^0.14.3
 
 dev_dependencies:
   flutter_test:
@@ -137,6 +138,13 @@ flutter_native_splash:
   android_12:
     color: "#FBF0E6"
     image: assets/images/native.png
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/native.png"
+  adaptive_icon_background: "#FBF0E6" 
+  adaptive_icon_foreground: "assets/images/native.png"
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package

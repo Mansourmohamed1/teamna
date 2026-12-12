@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:t2mna/core/di/injection.dart';
+import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:t2mna/features/auth/presentation/ui/forget_pass.dart';
 import 'package:t2mna/features/auth/presentation/ui/login_screen.dart';
 import 'package:t2mna/features/auth/presentation/ui/register_screen.dart';
+import 'package:t2mna/features/auth/presentation/ui/verify_email_screen.dart';
 import 'package:t2mna/features/developer_workspace/presentation/screens/developer_workspace_screen.dart';
 import 'package:t2mna/features/home/presentation/cubit/application_detail_cubit.dart';
 import 'package:t2mna/features/home/presentation/views/application_details_screen.dart';
@@ -67,6 +70,13 @@ abstract final class AppRoutes {
           ),
           settings: settings,
         );
+      case RouteNames.forgotPassword:
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider(
+            create: (_) => sl<AuthCubit>(),
+            child: const ForgotPasswordScreen(),
+          ),
+        );
       case RouteNames.mainApp:
         return MaterialPageRoute(
           builder: (_) => const MainScreen(),
@@ -114,6 +124,14 @@ abstract final class AppRoutes {
             project: settings.arguments as ProjectWorkspaceModel,
           ),
           settings: settings,
+        );
+      case RouteNames.verifyEmail:
+        final email = settings.arguments as String;
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider(
+            create: (_) => sl<AuthCubit>(),
+            child: VerifyEmailScreen(email: email),
+          ),
         );
 
       case RouteNames.taskBoard:

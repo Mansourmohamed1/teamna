@@ -42,20 +42,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _onForgotPassword(BuildContext context) {
-    final emailError = AppValidators.email(_emailController.text.trim());
-
-    if (emailError != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(emailError)));
-      return;
-    }
-
-    context.read<AuthCubit>().resetPassword(
-      email: _emailController.text.trim(),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -65,11 +51,17 @@ class _LoginScreenState extends State<LoginScreen> {
           if (state is AuthError) {
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(state.message)));
-          } else if (state is AuthPasswordResetSent) {
+          } else if (state is AuthEmailNotVerified) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('Password reset link sent to your email.'),
+                content: Text('Please verify your email first.'),
               ),
+            );
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              RouteNames.verifyEmail,
+              (route) => false,
+              arguments: _emailController.text.trim(),
             );
           } else if (state is AuthLoginSuccess) {
             final targetRoute = state.user.profileCompleted
@@ -146,7 +138,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: GestureDetector(
                             onTap: isLoading
                                 ? null
-                                : () => _onForgotPassword(context),
+                                : () => Navigator.pushNamed(
+                                      context,
+                                      RouteNames.forgotPassword,
+                                    ),
                             child: Text(
                               'Forgot password?',
                               style: TextStyles.caption2.copyWith(

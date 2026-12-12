@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:t2mna/features/auth/domain/repositories/auth_repository.dart';
+
 import 'auth_state.dart';
 
 class AuthCubit extends Cubit<AuthState> {
@@ -24,19 +25,23 @@ class AuthCubit extends Cubit<AuthState> {
     );
   }
 
-  Future<void> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> login({required String email, required String password}) async {
     emit(const AuthLoading());
     final result = await _authRepository.login(
       email: email,
       password: password,
     );
-    result.fold(
-      (failure) => emit(AuthError(failure.messageKey)),
-      (user) => emit(AuthLoginSuccess(user)),
-    );
+    await result.fold((failure) async => emit(AuthError(failure.messageKey)), (
+      user,
+    ) async {
+      final verifiedResult = await _authRepository.checkEmailVerified();
+      verifiedResult.fold(
+        (failure) => emit(AuthError(failure.messageKey)),
+        (isVerified) => isVerified
+            ? emit(AuthLoginSuccess(user))
+            : emit(const AuthEmailNotVerified()),
+      );
+    });
   }
 
   Future<void> signInWithGoogle() async {
@@ -63,6 +68,26 @@ class AuthCubit extends Cubit<AuthState> {
     result.fold(
       (failure) => emit(AuthError(failure.messageKey)),
       (_) => emit(const AuthLoggedOut()),
+    );
+  }
+
+  Future<void> checkEmailVerified() async {
+    emit(const AuthLoading());
+    final result = await _authRepository.checkEmailVerified();
+    result.fold(
+      (failure) => emit(AuthError(failure.messageKey)),
+      (isVerified) => isVerified
+          ? emit(const AuthEmailVerified())
+          : emit(const AuthEmailNotVerified()),
+    );
+  }
+
+  Future<void> resendVerificationEmail() async {
+    emit(const AuthLoading());
+    final result = await _authRepository.resendVerificationEmail();
+    result.fold(
+      (failure) => emit(AuthError(failure.messageKey)),
+      (_) => emit(const AuthVerificationEmailSent()),
     );
   }
 }

@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:t2mna/features/auth/domain/entities/user_entity.dart';
 
-
 sealed class AuthState extends Equatable {
   const AuthState();
 
@@ -47,4 +46,16 @@ final class AuthError extends AuthState {
 
   @override
   List<Object?> get props => [message];
+}
+
+final class AuthEmailVerified extends AuthState {
+  const AuthEmailVerified();
+}
+
+final class AuthEmailNotVerified extends AuthState {
+  const AuthEmailNotVerified();
+}
+
+final class AuthVerificationEmailSent extends AuthState {
+  const AuthVerificationEmailSent();
 }

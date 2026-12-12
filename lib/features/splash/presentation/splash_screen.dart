@@ -20,11 +20,12 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   bool _isAnimationCompleted = false;
   String? _pendingRoute;
+  Object? _pendingArguments;
 
   @override
   void initState() {
     super.initState();
-    // المدة دي هي اللي هيتحكم فيها الاتنين Lottie مع بعض
+
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
@@ -43,7 +44,11 @@ class _SplashScreenState extends State<SplashScreen>
   void _tryNavigate() {
     if (!mounted) return;
     if (_isAnimationCompleted && _pendingRoute != null) {
-      Navigator.pushReplacementNamed(context, _pendingRoute!);
+      Navigator.pushReplacementNamed(
+        context,
+        _pendingRoute!,
+        arguments: _pendingArguments,
+      );
     }
   }
 
@@ -64,6 +69,10 @@ class _SplashScreenState extends State<SplashScreen>
             SplashNavigateToLogin() => RouteNames.login,
             SplashNavigateToProfileWizard() => RouteNames.profileWizard,
             SplashNavigateToHome() => RouteNames.mainApp,
+            SplashNavigateToVerifyEmail(:final email) => () {
+              _pendingArguments = email;
+              return RouteNames.verifyEmail;
+            }(),
             SplashInitial() => null,
           };
 
@@ -79,18 +88,15 @@ class _SplashScreenState extends State<SplashScreen>
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // 1. الويفز تحت (خلفية)
                 Positioned.fill(
                   child: Lottie.asset(
-                    AppAssets.splashWavesLottie, // عدّلي الاسم حسب AppAssets
+                    AppAssets.splashWavesLottie,
                     controller: _controller,
                     fit: BoxFit.cover,
                   ),
                 ),
-
-                // 2. لوجو تيمنا فوقيها
                 Lottie.asset(
-                  AppAssets.splashLogoLottie, // عدّلي الاسم حسب AppAssets
+                  AppAssets.splashLogoLottie,
                   controller: _controller,
                   width: 250.w,
                   fit: BoxFit.contain,
