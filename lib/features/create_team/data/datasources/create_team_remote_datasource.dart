@@ -6,7 +6,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
-import 'package:t2mna/core/constants/firebase_constants.dart';
+import 'package:t2mna/core/services/upload/cloudinary_upload_service.dart';
+import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/features/create_team/data/models/project_model.dart';
 import 'package:t2mna/features/create_team/data/models/team_role_model.dart';
 import 'package:t2mna/features/create_team/domain/entities/team_option_data_entity.dart';
@@ -27,13 +28,16 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
     FirebaseStorage? storage,
+    MediaUploadService? uploadService,
   }) : _firestore = firestore ?? FirebaseFirestore.instance,
        _auth = auth ?? FirebaseAuth.instance,
-       _storage = storage ?? FirebaseStorage.instance;
+       _storage = storage ?? FirebaseStorage.instance,
+       _uploadService = uploadService ?? CloudinaryUploadService();
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
   final FirebaseStorage _storage;
+  final MediaUploadService _uploadService;
 
   static const int maxCoverImageBytes = 5 * 1024 * 1024;
   static const Set<String> allowedCoverExtensions = {
@@ -163,7 +167,7 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     final cleanLocalPath = localCoverImagePath?.trim() ?? '';
     String? resolvedCoverUrl = removeCoverImage ? null : project.coverImageUrl;
     String? previousCoverUrl;
-    Reference? newlyUploadedRef;
+    String? newlyUploadedUrl;
 
     if (isExistingProject && (cleanLocalPath.isNotEmpty || removeCoverImage)) {
       try {
@@ -187,36 +191,13 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
         throw Exception(validationError);
       }
 
-      final ext = _extractExtension(cleanLocalPath);
-      final fileName = 'cover_${DateTime.now().millisecondsSinceEpoch}.$ext';
-      final storagePath = FirebaseConstants.projectCoverImagePath(
-        user.uid,
-        docRef.id,
-        fileName,
+      resolvedCoverUrl = await _uploadService.uploadFile(
+        file: file,
+        fileType: UploadFileType.image,
+        folder: 'project_covers/${docRef.id}',
+        onProgress: onUploadProgress,
       );
-      final ref = _storage.ref().child(storagePath);
-      newlyUploadedRef = ref;
-
-      final uploadTask = ref.putFile(
-        file,
-        SettableMetadata(contentType: _contentTypeForExtension(ext)),
-      );
-      final progressSub = uploadTask.snapshotEvents.listen((snapshot) {
-        final total = snapshot.totalBytes;
-        if (total > 0 && onUploadProgress != null) {
-          onUploadProgress((snapshot.bytesTransferred / total).clamp(0.0, 1.0));
-        }
-      });
-
-      try {
-        await uploadTask;
-        resolvedCoverUrl = await ref.getDownloadURL();
-      } catch (e) {
-        await _bestEffortDeleteStorageRef(newlyUploadedRef);
-        rethrow;
-      } finally {
-        await progressSub.cancel();
-      }
+      newlyUploadedUrl = resolvedCoverUrl;
     }
 
     final slug = project.projectName.trim().toLowerCase().replaceAll(
@@ -311,10 +292,8 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     try {
       await batch.commit();
     } catch (_) {
-      if (newlyUploadedRef != null) {
-        try {
-          await newlyUploadedRef.delete();
-        } catch (_) {}
+      if (newlyUploadedUrl != null) {
+        unawaited(_uploadService.deleteByUrl(newlyUploadedUrl));
       }
       rethrow;
     }

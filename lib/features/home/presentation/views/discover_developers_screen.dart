@@ -554,7 +554,6 @@ class _DeveloperListCard extends StatelessWidget {
           ),
         ],
         ),
-      ),
     );
   }
 }
