@@ -18,24 +18,24 @@ class OnboardingItem {
 
 const onboardingItems = [
   OnboardingItem(
-    imageHeight: 540,
-    imagePath: 'assets/images/onboading1.png',
+     imageHeight: 495,
+    imagePath: 'assets/animation/onboarding_1.json',
     title: 'Find\nYour People',
     description: 'Connect with like-minded developers, designers,\n and creators from DEPI , NTI , ITI and more.',
     buttonText: 'Next',
     panelHeightFactor: 0.40,
   ),
   OnboardingItem(
-    imageHeight: 495,
-    imagePath: 'assets/images/onboading2.png',
+    imageHeight: 500,
+    imagePath: 'assets/animation/onboarding_2.json',
     title: 'Build\nReal Teams',
     description: 'Bring different skills together, form the right\n team, and turn your ideas into real projects.',
     buttonText: 'Next',
     panelHeightFactor: 0.36,
   ),
   OnboardingItem(
-    imageHeight: 518,
-    imagePath: 'assets/images/onbording 3.png',
+     imageHeight: 470,
+    imagePath: 'assets/animation/onboarding_3.json',
     title: 'From Ideas to\nImpact',
     description: 'Manage tasks, track progress, and collaborate\n with your team to turn ideas into real products.',
     buttonText: 'Start',

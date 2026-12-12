@@ -101,4 +101,28 @@ class AuthRepositoryImpl implements AuthRepository {
       return const Left(ServerFailure(ErrorKeys.unexpectedError));
     }
   }
+
+  @override
+  Future<Either<Failure, bool>> checkEmailVerified() async {
+    try {
+      final isVerified = await _remoteDataSource.checkEmailVerified();
+      return Right(isVerified);
+    } on FirebaseAuthException catch (e) {
+      return Left(FirebaseErrorMapper.mapAuthException(e));
+    } catch (_) {
+      return const Left(ServerFailure(ErrorKeys.unexpectedError));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> resendVerificationEmail() async {
+    try {
+      await _remoteDataSource.resendVerificationEmail();
+      return const Right(unit);
+    } on FirebaseAuthException catch (e) {
+      return Left(FirebaseErrorMapper.mapAuthException(e));
+    } catch (_) {
+      return const Left(ServerFailure(ErrorKeys.unexpectedError));
+    }
+  }
 }

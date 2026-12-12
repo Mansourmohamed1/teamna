@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lottie/lottie.dart';
 
 class OnboardingIllustration extends StatelessWidget {
   final String imagePath;
@@ -16,8 +17,8 @@ class OnboardingIllustration extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: Padding(
-        padding: EdgeInsets.only(top: 60.h),
-        child: Image.asset(
+        padding: EdgeInsets.only(top: 60.h), 
+        child: Lottie.asset(
           imagePath,
           height: imageHeight.h,
           fit: BoxFit.contain,

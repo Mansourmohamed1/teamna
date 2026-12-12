@@ -1,7 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:t2mna/core/Errors/failures.dart';
-
-import '../entities/user_entity.dart';
+import 'package:t2mna/features/auth/domain/entities/user_entity.dart';
 
 abstract class AuthRepository {
   Future<Either<Failure, UserEntity>> register({
@@ -20,4 +19,7 @@ abstract class AuthRepository {
   Future<Either<Failure, Unit>> resetPassword({required String email});
 
   Future<Either<Failure, Unit>> logout();
+  Future<Either<Failure, bool>> checkEmailVerified();
+
+  Future<Either<Failure, Unit>> resendVerificationEmail();
 }

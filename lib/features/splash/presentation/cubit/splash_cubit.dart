@@ -17,20 +17,27 @@ class SplashCubit extends Cubit<SplashState> {
   Future<void> checkAppStart() async {
     await Future.delayed(const Duration(seconds: 2));
 
-    // 1. هل شاف الـ Onboarding قبل كده؟
     if (!_cacheHelper.hasSeenOnboarding) {
       emit(const SplashNavigateToOnboarding());
       return;
     }
 
-    // 2. هل مسجل دخول؟
     final currentUser = _firebaseAuth.currentUser;
     if (currentUser == null) {
       emit(const SplashNavigateToLogin());
       return;
     }
 
-    // 3. هل خلّص الـ Profile Wizard؟
+    try {
+      await currentUser.reload();
+    } catch (_) {}
+
+    final refreshedUser = _firebaseAuth.currentUser;
+    if (refreshedUser != null && !refreshedUser.emailVerified) {
+      emit(SplashNavigateToVerifyEmail(refreshedUser.email ?? ''));
+      return;
+    }
+
     bool isProfileCompleted = _cacheHelper.isProfileCompleted ?? false;
 
     try {
@@ -43,9 +50,7 @@ class SplashCubit extends Cubit<SplashState> {
         isProfileCompleted = doc.data()?['profileCompleted'] as bool? ?? false;
         await _cacheHelper.setProfileCompleted(isProfileCompleted);
       }
-    } catch (_) {
-      // لو النت فاصل، هيكمل بالقيمة اللي في الـ Cache
-    }
+    } catch (_) {}
 
     if (isProfileCompleted) {
       emit(const SplashNavigateToHome());

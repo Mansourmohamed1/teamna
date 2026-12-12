@@ -70,14 +70,22 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
     }
   }
 
-  void _onContinue() {
-    if (_isLast) {
-      _cubit.submitProfile(data: _data, withVerification: true);
-    } else {
-      _cubit.saveDraft(_data);
-      _goTo(_step + 1);
-    }
+ void _onContinue() {
+  final error = _data.validateStep(_step);
+  if (error != null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(error)),
+    );
+    return;
   }
+
+  if (_isLast) {
+    _cubit.submitProfile(data: _data, withVerification: true);
+  } else {
+    _cubit.saveDraft(_data);
+    _goTo(_step + 1);
+  }
+}
 
   @override
   void dispose() {
@@ -102,8 +110,7 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
               MaterialPageRoute(
                 builder: (_) => ProfileSuccessScreen(
                   initiativeName: _data.initiativeName,
-                  profileSummary:
-                      '${_data.initiativeName} · ${_data.track} · ${_data.round}',
+                  profileSummary: _data.profileSummary,
                 ),
               ),
             );

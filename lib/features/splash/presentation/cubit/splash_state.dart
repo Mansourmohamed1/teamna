@@ -19,6 +19,11 @@ final class SplashNavigateToLogin extends SplashState {
   const SplashNavigateToLogin();
 }
 
+class SplashNavigateToVerifyEmail extends SplashState {
+  final String email;
+  const SplashNavigateToVerifyEmail(this.email);
+}
+
 final class SplashNavigateToProfileWizard extends SplashState {
   const SplashNavigateToProfileWizard();
 }

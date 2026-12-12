@@ -13,4 +13,6 @@ abstract final class RouteNames {
   static const String leaderWorkspace = '/leader-workspace';
   static const String developerWorkspace = '/developer-workspace';
   static const String taskBoard = '/task-board';
+  static const String verifyEmail = '/verify-email';
+  static const String forgotPassword = '/forgot-password';
 }

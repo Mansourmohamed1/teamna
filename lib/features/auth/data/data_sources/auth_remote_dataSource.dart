@@ -19,6 +19,9 @@ abstract class AuthRemoteDataSource {
   Future<void> resetPassword({required String email});
 
   Future<void> logout();
+  Future<bool> checkEmailVerified();
+
+  Future<void> resendVerificationEmail();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -42,7 +45,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       email: email.trim(),
       password: password,
     );
-
+    await credential.user?.sendEmailVerification();
     final uid = credential.user!.uid;
     final userModel = UserModel(
       uid: uid,
@@ -124,5 +127,17 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<void> logout() async {
     await _googleSignIn.signOut();
     await _firebaseAuth.signOut();
+  }
+
+  @override
+  Future<bool> checkEmailVerified() async {
+    final user = _firebaseAuth.currentUser;
+    await user?.reload();
+    return _firebaseAuth.currentUser?.emailVerified ?? false;
+  }
+
+  @override
+  Future<void> resendVerificationEmail() async {
+    await _firebaseAuth.currentUser?.sendEmailVerification();
   }
 }

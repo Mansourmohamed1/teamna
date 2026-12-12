@@ -47,3 +47,15 @@ final class AuthError extends AuthState {
   @override
   List<Object?> get props => [message];
 }
+
+final class AuthEmailVerified extends AuthState {
+  const AuthEmailVerified();
+}
+
+final class AuthEmailNotVerified extends AuthState {
+  const AuthEmailNotVerified();
+}
+
+final class AuthVerificationEmailSent extends AuthState {
+  const AuthVerificationEmailSent();
+}
