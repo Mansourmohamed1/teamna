@@ -139,8 +139,7 @@ class _TransferLeadershipViewState extends State<TransferLeadershipView> {
 
                       const TipInfoCard(
                         title: 'What moves to the new leader',
-                        description:
-                            'Review applicants, edit the project and approve exits.',
+                        description: 'Review applicants, edit the project and approve exits.',
                         icon: Icons.workspace_premium_outlined,
                         iconColor: AppColors.orangeColor,
                         backgroundColor: AppColors.yellowColor,

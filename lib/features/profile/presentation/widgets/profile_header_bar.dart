@@ -38,10 +38,7 @@ class ProfileHeaderBar extends StatelessWidget {
 
         SizedBox(width: 10.w),
 
-        _CircleActionIcon(
-          icon: Icons.settings_outlined,
-          onTap: onSettingsTap,
-        ),
+        _CircleActionIcon(icon: Icons.settings_outlined, onTap: onSettingsTap),
       ],
     );
   }
@@ -69,9 +66,7 @@ class _CircleActionIcon extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.whiteColor,
           shape: BoxShape.circle,
-          border: Border.all(
-            color: AppColors.bordercl,
-          ),
+          border: Border.all(color: AppColors.bordercl),
         ),
         child: Stack(
           alignment: Alignment.center,

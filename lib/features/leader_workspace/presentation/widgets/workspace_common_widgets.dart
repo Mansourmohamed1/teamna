@@ -17,9 +17,13 @@ class WorkspacePill extends StatelessWidget {
       color: background,
       borderRadius: BorderRadius.circular(20),
     ),
-    child: Text(text, style: TextStyles.caption2.copyWith(
-      color: foreground, fontWeight: FontWeight.w600,
-    )),
+    child: Text(
+      text,
+      style: TextStyles.caption2.copyWith(
+        color: foreground,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
   );
 }
 
@@ -28,12 +32,22 @@ class WorkspaceTinyAvatar extends StatelessWidget {
   final Color color;
   final double size;
 
-  const WorkspaceTinyAvatar(this.initials, this.color, {super.key, this.size = 23});
+  const WorkspaceTinyAvatar(
+    this.initials,
+    this.color, {
+    super.key,
+    this.size = 23,
+  });
 
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(size),
-    child: Image.asset(AppAssets.girlImage, width: size, height: size, fit: BoxFit.cover),
+    child: Image.asset(
+      AppAssets.girlImage,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+    ),
   );
 }
 
@@ -43,22 +57,34 @@ class WorkspaceSectionHeading extends StatelessWidget {
   final VoidCallback? onAction;
 
   const WorkspaceSectionHeading(
-    this.title, {super.key, this.action, this.onAction}
-  );
+    this.title, {
+    super.key,
+    this.action,
+    this.onAction,
+  });
 
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Text(title, style: TextStyles.body.copyWith(
-        color: AppColors.blackColor, fontSize: 18, fontWeight: FontWeight.w700,
-      )),
+      Text(
+        title,
+        style: TextStyles.body.copyWith(
+          color: AppColors.blackColor,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
       const Spacer(),
       if (action != null)
         TextButton(
           onPressed: onAction,
-          child: Text(action!, style: TextStyles.caption.copyWith(
-            color: AppColors.orangeColor, fontWeight: FontWeight.w600,
-          )),
+          child: Text(
+            action!,
+            style: TextStyles.caption.copyWith(
+              color: AppColors.orangeColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
     ],
   );
@@ -74,17 +100,27 @@ class WorkspaceEmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+    ),
     child: Column(
       children: [
         const Icon(Icons.inbox_outlined, color: AppColors.blurcl, size: 30),
         const SizedBox(height: 8),
-        Text(title, style: TextStyles.caption.copyWith(
-          color: AppColors.primaryColor, fontWeight: FontWeight.w700,
-        )),
+        Text(
+          title,
+          style: TextStyles.caption.copyWith(
+            color: AppColors.primaryColor,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         const SizedBox(height: 4),
-        Text(subtitle, textAlign: TextAlign.center,
-          style: TextStyles.caption2.copyWith(color: AppColors.greyColor)),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: TextStyles.caption2.copyWith(color: AppColors.greyColor),
+        ),
       ],
     ),
   );

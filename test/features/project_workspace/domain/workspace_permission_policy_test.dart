@@ -37,8 +37,35 @@ void main() {
         permissions: permissions,
       );
 
+  ProjectMemberProfile developer() => ProjectMemberProfile(
+    userId: 'dev',
+    membership: const ProjectMemberModel(
+      userId: 'dev',
+      role: 'Flutter Developer',
+      leadershipRole: 'member',
+    ),
+    leadershipRole: WorkspaceLeadershipRole.member,
+    permissions: const {'editProject': true},
+  );
+
   group('WorkspacePermissionPolicy', () {
-    test('primary leader has every workspace permission', () {
+    test('primary leader has every workspace permission and admin privilege', () {
+      expect(
+        WorkspacePermissionPolicy.isPrimaryLeader(project, 'leader'),
+        isTrue,
+      );
+      expect(
+        WorkspacePermissionPolicy.canManageLeadership(project, 'leader'),
+        isTrue,
+      );
+      expect(
+        WorkspacePermissionPolicy.canRemoveMembers(project, 'leader'),
+        isTrue,
+      );
+      expect(
+        WorkspacePermissionPolicy.canCompleteLeaveHandoff(project, 'leader'),
+        isTrue,
+      );
       expect(
         WorkspacePermissionPolicy.can(
           project,
@@ -50,8 +77,8 @@ void main() {
       );
     });
 
-    test('co-leader has only permissions explicitly granted', () {
-      final member = coLeader({'createTasks': true});
+    test('co-leader has only permissions explicitly granted and never leadership/remove', () {
+      final member = coLeader({'createTasks': true, 'editProject': true});
 
       expect(
         WorkspacePermissionPolicy.can(
@@ -63,13 +90,82 @@ void main() {
         isTrue,
       );
       expect(
-        WorkspacePermissionPolicy.can(
+        WorkspacePermissionPolicy.canCreateTasks(
           project,
           member,
           'co-leader',
-          WorkspacePermission.manageMembers,
+        ),
+        isTrue,
+      );
+      expect(
+        WorkspacePermissionPolicy.canEditProject(
+          project,
+          member,
+          'co-leader',
+        ),
+        isTrue,
+      );
+      expect(
+        WorkspacePermissionPolicy.canAssignTasks(
+          project,
+          member,
+          'co-leader',
         ),
         isFalse,
+      );
+      expect(
+        WorkspacePermissionPolicy.canManageApplications(
+          project,
+          member,
+          'co-leader',
+        ),
+        isFalse,
+      );
+      expect(
+        WorkspacePermissionPolicy.canManageLeadership(project, 'co-leader'),
+        isFalse,
+      );
+      expect(
+        WorkspacePermissionPolicy.canRemoveMembers(project, 'co-leader'),
+        isFalse,
+      );
+      expect(
+        WorkspacePermissionPolicy.canCompleteLeaveHandoff(
+          project,
+          'co-leader',
+        ),
+        isFalse,
+      );
+    });
+
+    test('developer has no administrative permissions even if permissions map has flags', () {
+      final dev = developer();
+
+      expect(WorkspacePermissionPolicy.canEditProject(project, dev, 'dev'), isFalse);
+      expect(WorkspacePermissionPolicy.canManageApplications(project, dev, 'dev'), isFalse);
+      expect(WorkspacePermissionPolicy.canManageTasks(project, dev, 'dev'), isFalse);
+      expect(WorkspacePermissionPolicy.canCreateTasks(project, dev, 'dev'), isFalse);
+      expect(WorkspacePermissionPolicy.canRemoveMembers(project, 'dev'), isFalse);
+    });
+
+    test('manageTasks implies createTasks and assignTasks', () {
+      final taskLead = coLeader({'manageTasks': true});
+
+      expect(
+        WorkspacePermissionPolicy.canCreateTasks(
+          project,
+          taskLead,
+          'co-leader',
+        ),
+        isTrue,
+      );
+      expect(
+        WorkspacePermissionPolicy.canAssignTasks(
+          project,
+          taskLead,
+          'co-leader',
+        ),
+        isTrue,
       );
     });
   });

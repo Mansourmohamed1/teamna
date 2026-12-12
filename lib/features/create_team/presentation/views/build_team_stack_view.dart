@@ -26,36 +26,36 @@ class _BuildTeamStackViewState extends State<BuildTeamStackView> {
   final Map<String, Set<String>> _categoryCustomItems = {};
 
   void _onCategoryItemToggle(
-      CreateTeamCubit cubit,
-      String categoryName,
-      String item,
-      List<String> presetItemsInCategory,
-      ) {
+    CreateTeamCubit cubit,
+    String categoryName,
+    String item,
+    List<String> presetItemsInCategory,
+  ) {
     final cleanItem = item.trim();
     if (cleanItem.isEmpty) return;
 
     final isPresetInThisCategory = presetItemsInCategory.any(
-          (p) => p.trim().toLowerCase() == cleanItem.toLowerCase(),
+      (p) => p.trim().toLowerCase() == cleanItem.toLowerCase(),
     );
 
     final alreadySelectedInCubit = cubit.formData.selectedStacks.any(
-          (s) => s.trim().toLowerCase() == cleanItem.toLowerCase(),
+      (s) => s.trim().toLowerCase() == cleanItem.toLowerCase(),
     );
 
     if (!isPresetInThisCategory) {
       final catSet = _categoryCustomItems.putIfAbsent(
         categoryName,
-            () => <String>{},
+        () => <String>{},
       );
 
       // لو كان متحدد وبيتعمله toggle لإلغائه
       if (alreadySelectedInCubit) {
         catSet.removeWhere(
-              (e) => e.trim().toLowerCase() == cleanItem.toLowerCase(),
+          (e) => e.trim().toLowerCase() == cleanItem.toLowerCase(),
         );
       } else {
         catSet.removeWhere(
-              (e) => e.trim().toLowerCase() == cleanItem.toLowerCase(),
+          (e) => e.trim().toLowerCase() == cleanItem.toLowerCase(),
         );
         catSet.add(cleanItem);
       }
@@ -85,9 +85,9 @@ class _BuildTeamStackViewState extends State<BuildTeamStackView> {
 
         final categories = form.techCategories.isEmpty
             ? {
-          'Mobile': ['Flutter', 'React Native'],
-          'Back-End': ['Firebase', 'Node.js'],
-        }
+                'Mobile': ['Flutter', 'React Native'],
+                'Back-End': ['Firebase', 'Node.js'],
+              }
             : form.techCategories;
 
         final normalizedSelected = form.selectedStacks
@@ -107,14 +107,12 @@ class _BuildTeamStackViewState extends State<BuildTeamStackView> {
             .toSet();
 
         // أي عنصر مخصص جاي من Draft ومش متسجل في خريطة الكاتيجوريز
-        final untrackedDraftCustomStacks = form.selectedStacks
-            .where((s) {
+        final untrackedDraftCustomStacks = form.selectedStacks.where((s) {
           final lower = s.trim().toLowerCase();
           return lower.isNotEmpty &&
               !allPredefinedLower.contains(lower) &&
               !trackedCustomLower.contains(lower);
-        })
-            .toSet();
+        }).toSet();
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
@@ -167,14 +165,14 @@ class _BuildTeamStackViewState extends State<BuildTeamStackView> {
                                   categoryName == categories.keys.first;
 
                               final customForThisCategory =
-                              (_categoryCustomItems[categoryName] ??
-                                  const <String>{})
-                                  .where(
-                                    (item) => normalizedSelected.contains(
-                                  item.trim().toLowerCase(),
-                                ),
-                              )
-                                  .toSet();
+                                  (_categoryCustomItems[categoryName] ??
+                                          const <String>{})
+                                      .where(
+                                        (item) => normalizedSelected.contains(
+                                          item.trim().toLowerCase(),
+                                        ),
+                                      )
+                                      .toSet();
 
                               final displayItems = <String>[
                                 ...presetItems,
@@ -185,7 +183,7 @@ class _BuildTeamStackViewState extends State<BuildTeamStackView> {
 
                               final matchedItems = <String>{
                                 ...presetItems.where(
-                                      (item) => normalizedSelected.contains(
+                                  (item) => normalizedSelected.contains(
                                     item.trim().toLowerCase(),
                                   ),
                                 ),
@@ -203,21 +201,19 @@ class _BuildTeamStackViewState extends State<BuildTeamStackView> {
                                   allowOther: true,
                                   singleSelect: false,
                                   otherHintText:
-                                  'Add custom $categoryName stack...',
-                                  onItemToggle: (item) =>
-                                      _onCategoryItemToggle(
-                                        cubit,
-                                        categoryName,
-                                        item,
-                                        presetItems,
-                                      ),
+                                      'Add custom $categoryName stack...',
+                                  onItemToggle: (item) => _onCategoryItemToggle(
+                                    cubit,
+                                    categoryName,
+                                    item,
+                                    presetItems,
+                                  ),
                                 ),
                               );
                             }),
                             SizedBox(height: AppSizes.sm.h),
                             const TipInfoCard(
-                              description:
-                              'Your stack decides which roles we suggest in the next step.',
+                              description: 'Your stack decides which roles we suggest in the next step.',
                             ),
                           ],
                         ),
@@ -235,26 +231,26 @@ class _BuildTeamStackViewState extends State<BuildTeamStackView> {
                       onPressed: isLoading
                           ? () {}
                           : () {
-                        if (form.selectedStacks.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Please select at least one technology',
-                              ),
-                            ),
-                          );
-                          return;
-                        }
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => BlocProvider.value(
-                              value: cubit,
-                              child: const BuildTeamRolesView(),
-                            ),
-                          ),
-                        );
-                      },
+                              if (form.selectedStacks.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Please select at least one technology',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => BlocProvider.value(
+                                    value: cubit,
+                                    child: const BuildTeamRolesView(),
+                                  ),
+                                ),
+                              );
+                            },
                     ),
                   ),
                 ],

@@ -40,7 +40,6 @@ class VerificationProgressCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-         
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -65,7 +64,6 @@ class VerificationProgressCard extends StatelessWidget {
           ),
           SizedBox(height: 12.h),
 
-         
           Row(
             children: List.generate(steps.length, (index) {
               final isActiveOrCompleted = (index + 1) <= currentStep;
@@ -87,7 +85,6 @@ class VerificationProgressCard extends StatelessWidget {
           ),
           SizedBox(height: AppSizes.xl.h),
 
-          
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

@@ -1,13 +1,9 @@
-
 import 'package:flutter/material.dart';
 
 class PrivacySettingsCard extends StatelessWidget {
   final List<Widget> children;
 
-  const PrivacySettingsCard({
-    super.key,
-    required this.children,
-  });
+  const PrivacySettingsCard({super.key, required this.children});
 
   @override
   Widget build(BuildContext context) {
@@ -15,9 +11,7 @@ class PrivacySettingsCard extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(
-          color: const Color(0xFFEBDDCF),
-        ),
+        border: Border.all(color: const Color(0xFFEBDDCF)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(

@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -31,8 +30,7 @@ class EditProfileView extends StatefulWidget {
 class _EditProfileViewState extends State<EditProfileView> {
   final _formKey = GlobalKey<FormState>();
 
-  final ProfileFirebaseDataSource _dataSource =
-      ProfileFirebaseDataSource();
+  final ProfileFirebaseDataSource _dataSource = ProfileFirebaseDataSource();
 
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -50,19 +48,16 @@ class _EditProfileViewState extends State<EditProfileView> {
   void initState() {
     super.initState();
 
-    _nameController =
-        TextEditingController(text: widget.profile.fullName);
+    _nameController = TextEditingController(text: widget.profile.fullName);
 
     _roleController = TextEditingController(
       text: widget.profile.roleAndCity.split('·').first.trim(),
     );
 
-    _bioController =
-        TextEditingController(text: widget.profile.bio)
-          ..addListener(_updateBioCounter);
+    _bioController = TextEditingController(text: widget.profile.bio)
+      ..addListener(_updateBioCounter);
 
-    _githubController =
-        TextEditingController(text: widget.profile.githubUrl);
+    _githubController = TextEditingController(text: widget.profile.githubUrl);
   }
 
   void _updateBioCounter() {
@@ -96,9 +91,8 @@ class _EditProfileViewState extends State<EditProfileView> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not select image: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not select image: $e')));
     }
   }
 
@@ -124,19 +118,15 @@ class _EditProfileViewState extends State<EditProfileView> {
       final updatedInitials = nameParts.length >= 2
           ? '${nameParts[0][0]}${nameParts[1][0]}'.toUpperCase()
           : updatedName
-              .substring(
-                0,
-                updatedName.length >= 2 ? 2 : 1,
-              )
-              .toUpperCase();
+                .substring(0, updatedName.length >= 2 ? 2 : 1)
+                .toUpperCase();
 
       // Keep the old photo URL unless a new image is selected.
       String? updatedPhotoUrl = widget.profile.photoUrl;
 
       // Upload the selected image to Cloudinary.
       if (_selectedImage != null) {
-        updatedPhotoUrl =
-            await _dataSource.uploadProfileImage(_selectedImage!);
+        updatedPhotoUrl = await _dataSource.uploadProfileImage(_selectedImage!);
       }
 
       final updatedProfile = UserProfileModel(
@@ -174,9 +164,8 @@ class _EditProfileViewState extends State<EditProfileView> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save profile: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not save profile: $e')));
     } finally {
       if (mounted) {
         setState(() {
@@ -295,8 +284,9 @@ class _EditProfileViewState extends State<EditProfileView> {
                               '${widget.profile.initiative.isNotEmpty ? widget.profile.initiative : 'Initiative not added'} · ${widget.profile.trackTag} · ${widget.profile.batchTag}',
                           icon: Icons.lock_outline_rounded,
                           iconColor: AppColors.primaryColor,
-                          backgroundColor:
-                              AppColors.purple500.withValues(alpha: 0.14),
+                          backgroundColor: AppColors.purple500.withValues(
+                            alpha: 0.14,
+                          ),
                         ),
                       ],
                     ),

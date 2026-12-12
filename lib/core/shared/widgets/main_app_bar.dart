@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
@@ -6,16 +5,13 @@ import 'package:t2mna/core/theme/app_text_style.dart';
 class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
 
-
   final Widget? leading;
   final VoidCallback? onLeadingPressed;
   final bool showLeading;
 
-
   final Widget? action;
   final VoidCallback? onActionPressed;
   final bool showAction;
-
 
   final double height;
   final bool centerTitle;
@@ -36,7 +32,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor:AppColors.backgroundColor,
+      backgroundColor: AppColors.backgroundColor,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
@@ -48,19 +44,15 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
           ? Padding(
               padding: const EdgeInsets.only(left: 8),
               child: _roundButton(
-                child: leading ??
-                    const Icon(Icons.arrow_back),
-                onTap: onLeadingPressed ??
-                    () => Navigator.maybePop(context),
+                child: leading ?? const Icon(Icons.arrow_back),
+                onTap: onLeadingPressed ?? () => Navigator.maybePop(context),
               ),
             )
           : null,
 
       title: Text(
         title,
-        style: TextStyles.title1.copyWith(
-          color: AppColors.textColor,
-        ),
+        style: TextStyles.title1.copyWith(color: AppColors.textColor),
       ),
 
       actions: showAction
@@ -68,8 +60,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: _roundButton(
-                  child: action ??
-                      const Icon(Icons.star_border),
+                  child: action ?? const Icon(Icons.star_border),
                   onTap: onActionPressed,
                 ),
               ),
@@ -78,10 +69,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _roundButton({
-    required Widget child,
-    VoidCallback? onTap,
-  }) {
+  Widget _roundButton({required Widget child, VoidCallback? onTap}) {
     return Material(
       color: Colors.white,
       shape: const CircleBorder(),
@@ -93,10 +81,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
           height: 42,
           child: Center(
             child: IconTheme(
-              data: IconThemeData(
-                color: AppColors.primaryColor,
-                size: 20,
-              ),
+              data: IconThemeData(color: AppColors.primaryColor, size: 20),
               child: child,
             ),
           ),

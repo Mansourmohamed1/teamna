@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'notification_settings_card.dart';
@@ -8,12 +7,10 @@ class NotificationTopicsCard extends StatefulWidget {
   const NotificationTopicsCard({super.key});
 
   @override
-  State<NotificationTopicsCard> createState() =>
-      _NotificationTopicsCardState();
+  State<NotificationTopicsCard> createState() => _NotificationTopicsCardState();
 }
 
-class _NotificationTopicsCardState
-    extends State<NotificationTopicsCard> {
+class _NotificationTopicsCardState extends State<NotificationTopicsCard> {
   bool applicants = true;
   bool tasks = true;
   bool blockers = true;

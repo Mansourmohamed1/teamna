@@ -1,7 +1,8 @@
 class TeamRoleEntity {
   final String title;
   final String subtitle;
-  final String category; // 'mobile', 'backend', 'design', 'qa' لتحديد الأيقونة في الـ UI
+  final String
+  category; // 'mobile', 'backend', 'design', 'qa' لتحديد الأيقونة في الـ UI
   final int count;
 
   const TeamRoleEntity({

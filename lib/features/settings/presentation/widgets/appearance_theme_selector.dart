@@ -1,12 +1,8 @@
-
 import 'package:flutter/material.dart';
+
 import '../theme/appearance_colors.dart';
 
-enum AppearanceTheme {
-  light,
-  dark,
-  auto,
-}
+enum AppearanceTheme { light, dark, auto }
 
 class AppearanceThemeSelector extends StatelessWidget {
   final AppearanceTheme selectedTheme;
@@ -47,9 +43,7 @@ class AppearanceThemeSelector extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppearanceColors.surface(isDark),
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(
-              color: AppearanceColors.border(isDark),
-            ),
+            border: Border.all(color: AppearanceColors.border(isDark)),
           ),
           child: Row(
             children: [

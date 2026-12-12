@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -13,8 +12,7 @@ class SettingsProfileCard extends StatefulWidget {
 }
 
 class _SettingsProfileCardState extends State<SettingsProfileCard> {
-  final ProfileFirebaseDataSource _dataSource =
-      ProfileFirebaseDataSource();
+  final ProfileFirebaseDataSource _dataSource = ProfileFirebaseDataSource();
 
   String _name = 'Loading...';
   String _email = '';
@@ -35,16 +33,16 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
       if (!mounted) return;
 
       setState(() {
-        _name = (data?['fullName'] ??
-                data?['name'] ??
-                currentUser?.displayName ??
-                'User')
-            .toString();
+        _name =
+            (data?['fullName'] ??
+                    data?['name'] ??
+                    currentUser?.displayName ??
+                    'User')
+                .toString();
 
         _email = (data?['email'] ?? currentUser?.email ?? '').toString();
 
-        _photoUrl =
-            (data?['photoUrl'] ?? data?['profileImage'])?.toString();
+        _photoUrl = (data?['photoUrl'] ?? data?['profileImage'])?.toString();
 
         _isLoading = false;
       });
@@ -116,24 +114,13 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : hasPhoto
-                    ? CachedNetworkImage(
-                        imageUrl: _photoUrl!,
-                        fit: BoxFit.cover,
-                        width: 44,
-                        height: 44,
-                        errorWidget: (_, __, ___) => Center(
-                          child: Text(
-                            _buildInitials(_name),
-                            style: const TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF4A2F94),
-                            ),
-                          ),
-                        ),
-                      )
-                    : Text(
+                ? CachedNetworkImage(
+                    imageUrl: _photoUrl!,
+                    fit: BoxFit.cover,
+                    width: 44,
+                    height: 44,
+                    errorWidget: (_, __, ___) => Center(
+                      child: Text(
                         _buildInitials(_name),
                         style: const TextStyle(
                           fontFamily: 'Poppins',
@@ -142,6 +129,17 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
                           color: Color(0xFF4A2F94),
                         ),
                       ),
+                    ),
+                  )
+                : Text(
+                    _buildInitials(_name),
+                    style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF4A2F94),
+                    ),
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -182,11 +180,7 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
             ),
             child: const Row(
               children: [
-                Icon(
-                  Icons.check_circle,
-                  size: 13,
-                  color: Color(0xFF1B7A65),
-                ),
+                Icon(Icons.check_circle, size: 13, color: Color(0xFF1B7A65)),
                 SizedBox(width: 4),
                 Text(
                   'Verified',

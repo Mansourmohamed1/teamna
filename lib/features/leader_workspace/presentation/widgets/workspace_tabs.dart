@@ -15,13 +15,7 @@ class WorkspaceTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const labels = [
-      'Overview',
-      'Applications',
-      'Team',
-      'Board',
-      'Handoffs',
-    ];
+    const labels = ['Overview', 'Applications', 'Team', 'Board', 'Handoffs'];
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -42,9 +36,7 @@ class WorkspaceTabs extends StatelessWidget {
               decoration: BoxDecoration(
                 border: Border(
                   bottom: BorderSide(
-                    color: active
-                        ? AppColors.orangeColor
-                        : Colors.transparent,
+                    color: active ? AppColors.orangeColor : Colors.transparent,
                     width: 2,
                   ),
                 ),
@@ -52,12 +44,8 @@ class WorkspaceTabs extends StatelessWidget {
               child: Text(
                 labels[index],
                 style: TextStyles.caption.copyWith(
-                  color: active
-                      ? AppColors.primaryColor
-                      : AppColors.blurcl,
-                  fontWeight: active
-                      ? FontWeight.w700
-                      : FontWeight.w500,
+                  color: active ? AppColors.primaryColor : AppColors.blurcl,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
             ),

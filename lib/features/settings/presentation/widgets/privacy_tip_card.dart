@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class PrivacyTipCard extends StatelessWidget {
@@ -8,10 +7,7 @@ class PrivacyTipCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: const Color(0xFFEEE7FB),
         borderRadius: BorderRadius.circular(12),
@@ -19,11 +15,7 @@ class PrivacyTipCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.info_outline,
-            size: 20,
-            color: Color(0xFF5B3AA8),
-          ),
+          const Icon(Icons.info_outline, size: 20, color: Color(0xFF5B3AA8)),
           const SizedBox(width: 10),
           const Expanded(
             child: Column(

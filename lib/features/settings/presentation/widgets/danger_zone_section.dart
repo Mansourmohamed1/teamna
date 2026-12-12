@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import 'account_colors.dart';
 import 'delete_account_tile.dart';
 

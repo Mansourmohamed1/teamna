@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -43,9 +42,7 @@ class ProfileFirebaseDataSource {
 
     final request = http.MultipartRequest('POST', uri)
       ..fields['upload_preset'] = _uploadPreset
-      ..files.add(
-        await http.MultipartFile.fromPath('file', image.path),
-      );
+      ..files.add(await http.MultipartFile.fromPath('file', image.path));
 
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
@@ -91,9 +88,6 @@ class ProfileFirebaseDataSource {
     }
 
     // Merge keeps all existing Profile Wizard fields.
-    await _userDocument.set(
-      data,
-      SetOptions(merge: true),
-    );
+    await _userDocument.set(data, SetOptions(merge: true));
   }
 }

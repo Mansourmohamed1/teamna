@@ -46,10 +46,11 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
       );
 
       String resolvedDomain;
-      final desiredDomain = (pendingDraftDomain ?? formData.selectedDomain).trim();
+      final desiredDomain = (pendingDraftDomain ?? formData.selectedDomain)
+          .trim();
       if (desiredDomain.isNotEmpty) {
         resolvedDomain = options.domains.firstWhere(
-              (d) => d.toLowerCase().trim() == desiredDomain.toLowerCase(),
+          (d) => d.toLowerCase().trim() == desiredDomain.toLowerCase(),
           orElse: () => desiredDomain,
         );
       } else {
@@ -64,8 +65,8 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
 
       final resolvedDuration = isEditingDraft
           ? normalizeDurationOption(
-        pendingDraftDuration ?? formData.selectedDuration,
-      )
+              pendingDraftDuration ?? formData.selectedDuration,
+            )
           : formData.selectedDuration;
 
       final resolvedTerm = isEditingDraft
@@ -194,24 +195,26 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     if (isClosed) return;
     isEditingDraft = true;
     pendingDraftRoles = List<TeamRoleEntity>.from(draft.roles);
-    pendingDraftHours =
-    draft.hoursPerWeek.isNotEmpty ? draft.hoursPerWeek : null;
+    pendingDraftHours = draft.hoursPerWeek.isNotEmpty
+        ? draft.hoursPerWeek
+        : null;
     pendingDraftDuration = draft.duration.isNotEmpty ? draft.duration : null;
     pendingDraftTerm = draft.terms.isNotEmpty ? draft.terms : null;
     pendingDraftDomain = draft.domain.isNotEmpty ? draft.domain : null;
 
     final updatedRoles = formData.roles.isNotEmpty
         ? mergeRolesWithDraft(
-      baseRoles: formData.roles,
-      draftRoles: pendingDraftRoles,
-    )
+            baseRoles: formData.roles,
+            draftRoles: pendingDraftRoles,
+          )
         : pendingDraftRoles;
 
     emitForm(
       formData.copyWith(
         projectName: draft.projectName,
         problemStatement: draft.problemStatement,
-        selectedDomain: pendingDraftDomain ??
+        selectedDomain:
+            pendingDraftDomain ??
             (formData.availableDomains.isNotEmpty
                 ? formData.availableDomains.first
                 : 'transport'),

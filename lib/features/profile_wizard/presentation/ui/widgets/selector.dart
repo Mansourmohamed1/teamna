@@ -37,7 +37,9 @@ class SegmentedSelector extends StatelessWidget {
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(vertical: AppSizes.sm),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primaryColor : Colors.transparent,
+                  color: isSelected
+                      ? AppColors.primaryColor
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(AppSizes.radiusSm),
                 ),
                 child: Text(
@@ -45,7 +47,9 @@ class SegmentedSelector extends StatelessWidget {
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
                     fontWeight: FontWeight.w500,
-                    color: isSelected ? AppColors.whiteColor : AppColors.greyColor,
+                    color: isSelected
+                        ? AppColors.whiteColor
+                        : AppColors.greyColor,
                   ),
                 ),
               ),

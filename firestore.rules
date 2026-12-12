@@ -17,6 +17,17 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.createdByUserId == request.auth.uid;
       // Leadership transfer is deliberately denied: it needs a trusted backend transaction.
       allow update: if isPrimaryLeader(projectId) && request.resource.data.createdByUserId == resource.data.createdByUserId;
+      // Co-leaders with editProject may update non-archived project metadata without altering ownership or counters.
+      allow update: if hasPermission(projectId, 'editProject') &&
+        request.resource.data.createdByUserId == resource.data.createdByUserId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['projectName', 'problemStatement', 'domainId', 'projectUrl', 'status', 'techStack', 'commitment', 'updatedAt']) &&
+        resource.data.status != 'archived' &&
+        request.resource.data.status != 'archived';
+      // Co-leaders with manageApplications may atomically increment activeMembers and update seat counters.
+      allow update: if hasPermission(projectId, 'manageApplications') &&
+        request.resource.data.createdByUserId == resource.data.createdByUserId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeMembers', 'totalOpenSeats', 'updatedAt']) &&
+        request.resource.data.activeMembers == resource.data.activeMembers + 1;
       allow delete: if false;
       match /members/{uid} {
         allow read: if isMember(projectId);
@@ -32,7 +43,12 @@ service cloud.firestore {
            getAfter(/databases/$(database)/documents/projects/$(projectId)).data.createdByUserId == request.auth.uid);
         allow update, delete: if isPrimaryLeader(projectId) && uid != project(projectId).data.createdByUserId;
       }
-      match /requiredRoles/{roleId} { allow read: if signedIn() && (project(projectId).data.status == 'published' || isMember(projectId)); allow write: if hasPermission(projectId, 'editProject'); }
+      match /requiredRoles/{roleId} {
+        allow read: if signedIn() && (project(projectId).data.status == 'published' || isMember(projectId));
+        allow write: if hasPermission(projectId, 'editProject');
+        allow update: if hasPermission(projectId, 'manageApplications') &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['filledSeats', 'filled']);
+      }
       match /tasks/{taskId} {
         allow read: if isMember(projectId);
         allow create: if taskCreator(projectId) &&

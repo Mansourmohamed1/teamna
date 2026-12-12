@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class ProjectApplicationModel {
@@ -37,14 +36,10 @@ class ProjectApplicationModel {
     return ProjectApplicationModel(
       id: documentId,
       applicantId: json['applicantId'] ?? '',
-      availableDays: List<String>.from(
-        json['availableDays'] ?? [],
-      ),
+      availableDays: List<String>.from(json['availableDays'] ?? []),
       createdAt: (json['createdAt'] as Timestamp?)?.toDate(),
       pitch: json['pitch'] ?? '',
-      portfolioLinks: List<String>.from(
-        json['portfolioLinks'] ?? [],
-      ),
+      portfolioLinks: List<String>.from(json['portfolioLinks'] ?? []),
       projectId: json['projectId'] ?? '',
       projectName: json['projectName'] ?? '',
       roleTitle: json['roleTitle'] ?? '',
@@ -70,37 +65,6 @@ class ProjectApplicationModel {
     };
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 class ApplicantModel {
   final String id;

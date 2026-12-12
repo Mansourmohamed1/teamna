@@ -20,11 +20,13 @@ class ChipGroup extends StatelessWidget {
       spacing: AppSizes.sm,
       runSpacing: AppSizes.sm,
       children: options
-          .map((o) => SelectableChip(
-                label: o,
-                isSelected: selected.contains(o),
-                onTap: () => onTap(o),
-              ))
+          .map(
+            (o) => SelectableChip(
+              label: o,
+              isSelected: selected.contains(o),
+              onTap: () => onTap(o),
+            ),
+          )
           .toList(),
     );
   }

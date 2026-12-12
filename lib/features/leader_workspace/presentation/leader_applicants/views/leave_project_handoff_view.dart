@@ -10,6 +10,7 @@ import 'package:t2mna/core/validators/validation.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/custom_labeled_text_field.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/handoff_submitted_view.dart';
+
 import '../widgets/handoff_confirmation_checkbox.dart';
 import '../widgets/leader_app_bar.dart';
 
@@ -63,9 +64,8 @@ class _LeaveProjectHandoffViewState extends State<LeaveProjectHandoffView> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => const HandoffSubmittedView(
-          lottieAssetPath: AppAssets.successJson, 
-        ),
+        builder: (_) =>
+            const HandoffSubmittedView(lottieAssetPath: AppAssets.successJson),
       ),
     );
   }
@@ -96,8 +96,7 @@ class _LeaveProjectHandoffViewState extends State<LeaveProjectHandoffView> {
                       children: [
                         const TipInfoCard(
                           title: 'Handoff is required',
-                          description:
-                              'Complete this form so your team can replace you without losing momentum.',
+                          description: 'Complete this form so your team can replace you without losing momentum.',
                           icon: Icons.warning_amber_rounded,
                           iconColor: AppColors.redColor,
                           backgroundColor: AppColors.lighRedColor,
@@ -106,8 +105,7 @@ class _LeaveProjectHandoffViewState extends State<LeaveProjectHandoffView> {
 
                         CustomLabeledTextField(
                           label: 'Deliverable branch URL',
-                          hintText:
-                              'github.com/campus-carpool/app/tree/feature/map-routes',
+                          hintText: 'github.com/campus-carpool/app/tree/feature/map-routes',
                           controller: _branchUrlController,
                           prefixIcon: Icons.alt_route_rounded,
                           maxLines: 2,
@@ -120,8 +118,7 @@ class _LeaveProjectHandoffViewState extends State<LeaveProjectHandoffView> {
 
                         CustomLabeledTextField(
                           label: 'Completed tasks',
-                          hintText:
-                              'Rider onboarding, booking screen and the first version of the live map layout.',
+                          hintText: 'Rider onboarding, booking screen and the first version of the live map layout.',
                           controller: _completedTasksController,
                           maxLines: 4,
                           validator: (val) => AppValidators.required(
@@ -133,8 +130,7 @@ class _LeaveProjectHandoffViewState extends State<LeaveProjectHandoffView> {
 
                         CustomLabeledTextField(
                           label: 'Blocker notes',
-                          hintText:
-                              'The map needs the Maps API key. Auth tokens are still pending from the back-end.',
+                          hintText: 'The map needs the Maps API key. Auth tokens are still pending from the back-end.',
                           controller: _blockerNotesController,
                           maxLines: 4,
                           validator: (val) => AppValidators.required(
