@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -179,7 +180,8 @@ class _EditProfileViewState extends State<EditProfileView> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
-      body: SafeArea(
+      body: TeamnaHomeBackground(
+        child: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: AppSizes.screenHorizontalPadding.w,
@@ -328,6 +330,7 @@ class _EditProfileViewState extends State<EditProfileView> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

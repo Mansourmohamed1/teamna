@@ -13,6 +13,7 @@ import 'package:t2mna/features/create_team/domain/usecases/save_project_usecase.
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/project_cover_upload_card.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 class _FakeCreateTeamRepository implements CreateTeamRepositoryInterface {
   ProjectEntity? lastSavedProject;
@@ -297,6 +298,29 @@ void main() {
         CreateTeamRemoteDataSourceImpl.validateCoverImageFile(valid),
         isNull,
       );
+
+      final validJpg = File('${tempDir.path}/valid.jpg')
+        ..writeAsBytesSync([255, 216, 255]);
+      expect(
+        CreateTeamRemoteDataSourceImpl.validateCoverImageFile(validJpg),
+        isNull,
+      );
+
+      final validWebp = File('${tempDir.path}/valid.webp')
+        ..writeAsBytesSync([82, 73, 70, 70]);
+      expect(
+        CreateTeamRemoteDataSourceImpl.validateCoverImageFile(validWebp),
+        isNull,
+      );
+
+      final oversized = File('${tempDir.path}/too_big.png')
+        ..writeAsBytesSync(
+          List<int>.filled(CreateTeamRemoteDataSourceImpl.maxCoverImageBytes + 1, 1),
+        );
+      expect(
+        CreateTeamRemoteDataSourceImpl.validateCoverImageFile(oversized),
+        contains('5 MB or smaller'),
+      );
     });
 
     testWidgets('renders default domain fallback and supports pick + remove', (
@@ -367,5 +391,38 @@ void main() {
       expect(selectedPath, validFile.path);
       expect(find.text('Custom cover selected'), findsOneWidget);
     });
+
+    testWidgets(
+      'TeamnaHomeBackground covers full screen across mobile & tablet without blocking taps',
+      (tester) async {
+        for (final size in const [Size(320, 568), Size(375, 812), Size(768, 1024)]) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+
+          var tapped = false;
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: TeamnaHomeBackground(
+                  child: Center(
+                    child: ElevatedButton(
+                      onPressed: () => tapped = true,
+                      child: const Text('Tap Me'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          final bgFinder = find.byType(TeamnaHomeBackground);
+          expect(tester.getSize(bgFinder), size);
+          await tester.tap(find.text('Tap Me'));
+          expect(tapped, isTrue);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
   });
 }

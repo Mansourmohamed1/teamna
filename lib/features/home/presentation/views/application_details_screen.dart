@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -100,7 +101,8 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen> {
           ),
         ),
       ),
-      body: BlocBuilder<ApplicationDetailCubit, ApplicationDetailState>(
+      body: TeamnaHomeBackground(
+        child: BlocBuilder<ApplicationDetailCubit, ApplicationDetailState>(
         builder: (context, state) {
           if (state is ApplicationDetailInitial ||
               state is ApplicationDetailLoading) {
@@ -179,6 +181,7 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen> {
             ),
           );
         },
+        ),
       ),
     );
   }

@@ -13,6 +13,7 @@ import 'package:t2mna/features/create_team/presentation/views/build_team_publish
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/project_review_summary_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 class BuildTeamReviewView extends StatelessWidget {
   const BuildTeamReviewView({super.key});
@@ -57,12 +58,13 @@ class BuildTeamReviewView extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
-          body: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSizes.screenHorizontalPadding.w,
-              ),
-              child: Column(
+          body: TeamnaHomeBackground(
+            child: SafeArea(
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppSizes.screenHorizontalPadding.w,
+                ),
+                child: Column(
                 children: [
                   SizedBox(height: AppSizes.sm.h),
                   BuildTeamAppBar(
@@ -166,6 +168,7 @@ class BuildTeamReviewView extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         );

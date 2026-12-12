@@ -85,13 +85,17 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     );
   }
 
+  static String _extractExtension(String path) {
+    final name = path.split(RegExp(r'[/\\]')).last;
+    final dotIndex = name.lastIndexOf('.');
+    return dotIndex >= 0 ? name.substring(dotIndex + 1).toLowerCase() : '';
+  }
+
   static String? validateCoverImageFile(File file) {
     if (!file.existsSync()) {
       return 'Selected cover image file could not be found.';
     }
-    final name = file.path.split(RegExp(r'[/\\]')).last;
-    final dotIndex = name.lastIndexOf('.');
-    final ext = dotIndex >= 0 ? name.substring(dotIndex + 1).toLowerCase() : '';
+    final ext = _extractExtension(file.path);
     if (!allowedCoverExtensions.contains(ext)) {
       return 'Unsupported image format. Please choose a JPG, PNG, or WebP image.';
     }
@@ -113,6 +117,15 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
         return 'image/webp';
       default:
         return 'image/jpeg';
+    }
+  }
+
+  Future<void> _bestEffortDeleteStorageRef(Reference? ref) async {
+    if (ref == null) return;
+    try {
+      await ref.delete();
+    } catch (e) {
+      debugPrint('Cover image ref cleanup skipped: $e');
     }
   }
 
@@ -174,7 +187,7 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
         throw Exception(validationError);
       }
 
-      final ext = cleanLocalPath.split('.').last.toLowerCase();
+      final ext = _extractExtension(cleanLocalPath);
       final fileName = 'cover_${DateTime.now().millisecondsSinceEpoch}.$ext';
       final storagePath = FirebaseConstants.projectCoverImagePath(
         user.uid,
@@ -199,7 +212,7 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
         await uploadTask;
         resolvedCoverUrl = await ref.getDownloadURL();
       } catch (e) {
-        await _bestEffortDeleteStorageUrl(resolvedCoverUrl);
+        await _bestEffortDeleteStorageRef(newlyUploadedRef);
         rethrow;
       } finally {
         await progressSub.cancel();
@@ -260,11 +273,13 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
       });
     }
 
+    final activeRoleIds = <String>{};
     for (final role in project.roles.where((r) => r.count > 0)) {
       final roleId = role.title.toLowerCase().replaceAll(
         RegExp(r'[^a-z0-9]+'),
         '_',
       );
+      activeRoleIds.add(roleId);
       final roleRef = docRef.collection('requiredRoles').doc(roleId);
       batch.set(roleRef, {
         'title': role.title,
@@ -273,6 +288,19 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
         'totalSeats': role.count,
         'filledSeats': 0,
       });
+    }
+
+    if (isExistingProject) {
+      try {
+        final existingRoles = await docRef.collection('requiredRoles').get();
+        for (final doc in existingRoles.docs) {
+          if (!activeRoleIds.contains(doc.id)) {
+            batch.delete(doc.reference);
+          }
+        }
+      } catch (e) {
+        debugPrint('Existing role cleanup skipped: $e');
+      }
     }
 
     final userRef = _firestore.collection('users').doc(user.uid);

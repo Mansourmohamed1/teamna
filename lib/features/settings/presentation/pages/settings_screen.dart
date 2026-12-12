@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
@@ -71,7 +72,8 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: background,
-      body: SafeArea(
+      body: TeamnaHomeBackground(
+        child: SafeArea(
         child: Column(
           children: [
             // Header with back button
@@ -234,6 +236,7 @@ class SettingsScreen extends StatelessWidget {
               },
             ),
           ],
+        ),
         ),
       ),
     );

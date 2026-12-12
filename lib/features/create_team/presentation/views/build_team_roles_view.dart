@@ -14,6 +14,7 @@ import 'package:t2mna/features/create_team/presentation/views/build_team_commitm
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/role_counter_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/total_seats_card.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 class BuildTeamRolesView extends StatelessWidget {
   const BuildTeamRolesView({super.key});
@@ -54,7 +55,8 @@ class BuildTeamRolesView extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
-          body: SafeArea(
+          body: TeamnaHomeBackground(
+            child: SafeArea(
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: AppSizes.screenHorizontalPadding.w,
@@ -152,6 +154,7 @@ class BuildTeamRolesView extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         );

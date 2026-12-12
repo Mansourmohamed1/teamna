@@ -14,6 +14,7 @@ import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_b
 import 'package:t2mna/features/create_team/presentation/widgets/segmented_selector_row.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/switch_setting_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/term_selection_card.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 class BuildTeamCommitmentView extends StatelessWidget {
   const BuildTeamCommitmentView({super.key});
@@ -39,7 +40,8 @@ class BuildTeamCommitmentView extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
-          body: SafeArea(
+          body: TeamnaHomeBackground(
+            child: SafeArea(
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: AppSizes.screenHorizontalPadding.w,
@@ -164,6 +166,7 @@ class BuildTeamCommitmentView extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         );

@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
@@ -197,7 +198,8 @@ class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
 
               return Scaffold(
                 backgroundColor: AppColors.backgroundColor,
-                body: Column(
+                body: TeamnaHomeBackground(
+                  child: Column(
                   children: [
                     WorkspaceShellHeader(
                       project: activeProject,
@@ -276,6 +278,7 @@ class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
                       ),
                     ),
                   ],
+                ),
                 ),
               );
             },

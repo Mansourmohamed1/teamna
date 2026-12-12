@@ -20,6 +20,7 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
   String? pendingDraftDuration;
   String? pendingDraftTerm;
   String? pendingDraftDomain;
+  bool _isSubmitting = false;
 
   CreateTeamCubit({
     required this.getTeamOptionsUseCase,
@@ -177,6 +178,8 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
   }
 
   Future<void> submitProject({required bool isDraft}) async {
+    if (_isSubmitting || isClosed) return;
+    _isSubmitting = true;
     emit(CreateTeamLoading());
     try {
       final projectEntity = ProjectEntity(
@@ -208,6 +211,7 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
           }
         },
       );
+      if (isClosed) return;
       formData = formData.copyWith(
         savedProject: result,
         coverImageUrl: result.coverImageUrl,
@@ -218,8 +222,20 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
       emit(CreateTeamSuccess(project: result, isDraft: isDraft));
     } catch (e, stack) {
       debugPrint('Error saving project: $e\n$stack');
-      emit(CreateTeamError(e.toString()));
+      if (!isClosed) {
+        emit(CreateTeamError(_formatSaveError(e)));
+      }
+    } finally {
+      _isSubmitting = false;
     }
+  }
+
+  String _formatSaveError(Object error) {
+    final raw = error.toString();
+    if (raw.startsWith('Exception: ')) {
+      return raw.substring('Exception: '.length);
+    }
+    return raw;
   }
 
   void loadDraft(ProjectEntity draft) {

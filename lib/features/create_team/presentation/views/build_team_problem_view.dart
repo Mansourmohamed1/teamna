@@ -15,6 +15,7 @@ import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_b
 import 'package:t2mna/features/create_team/presentation/widgets/custom_labeled_text_field.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/project_cover_upload_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/selectable_chip_group.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 class BuildTeamProblemView extends StatefulWidget {
   const BuildTeamProblemView({super.key});
@@ -112,7 +113,8 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
 
         return Scaffold(
           backgroundColor: AppColors.backgroundColor,
-          body: SafeArea(
+          body: TeamnaHomeBackground(
+            child: SafeArea(
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: AppSizes.screenHorizontalPadding.w,
@@ -231,6 +233,7 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         );
