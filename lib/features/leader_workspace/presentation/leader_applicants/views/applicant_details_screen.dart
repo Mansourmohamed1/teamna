@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
+import 'package:t2mna/core/services/external_link_service.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
@@ -254,13 +254,7 @@ class _ApplicantDetailsScreenState extends State<ApplicantDetailsScreen> {
   }
 
   void _copyLink(String url) {
-    Clipboard.setData(ClipboardData(text: url));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Link copied to clipboard'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    ExternalLinkService.openWithFeedback(context, url);
   }
 
   Future<void> _confirm(bool accepted) async {

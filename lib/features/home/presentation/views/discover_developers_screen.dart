@@ -10,7 +10,6 @@ import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
-import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/profile/presentation/views/public_profile_view.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 

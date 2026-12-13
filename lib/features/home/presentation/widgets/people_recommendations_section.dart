@@ -53,7 +53,7 @@ class PeopleRecommendationsSection extends StatelessWidget {
         )
       else
         SizedBox(
-          height: 210.h,
+          height: 248.h,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: people.length,
@@ -89,14 +89,15 @@ class _PersonCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            height: 68.h,
-            padding: EdgeInsets.symmetric(horizontal: 14.w),
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.vertical(top: Radius.circular(21.r)),
               gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
                 colors: [
-                  AppColors.primaryColor.withValues(alpha: .96),
-                  const Color(0xFF7B55B8),
+                  AppColors.primaryColor,
+                  AppColors.purple500,
                 ],
               ),
             ),
@@ -143,10 +144,11 @@ class _PersonCard extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(14.w, 11.h, 14.w, 12.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   if (person.reason.isNotEmpty)
                     _MatchLine(reason: person.reason),
@@ -162,7 +164,7 @@ class _PersonCard extends StatelessWidget {
                       fontSize: 10.5.sp,
                     ),
                   ),
-                  const Spacer(),
+                  SizedBox(height: 8.h),
                   if (person.skills.isNotEmpty)
                     Wrap(
                       spacing: 5.w,
@@ -175,14 +177,18 @@ class _PersonCard extends StatelessWidget {
                   if (onTap != null) ...[
                     SizedBox(height: 8.h),
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          'View profile',
-                          style: TextStyles.caption2.copyWith(
-                            fontFamily: AppFonts.Poppins,
-                            color: AppColors.primaryColor,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 10.5.sp,
+                        Flexible(
+                          child: Text(
+                            'View profile',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyles.caption2.copyWith(
+                              fontFamily: AppFonts.Poppins,
+                              color: AppColors.primaryColor,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 10.5.sp,
+                            ),
                           ),
                         ),
                         SizedBox(width: 4.w),
