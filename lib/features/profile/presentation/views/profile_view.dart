@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
+import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
+import 'package:t2mna/features/home/presentation/cubit/home_state.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/profile/data/datasources/profile_firebase_datasource.dart';
 import 'package:t2mna/features/profile/presentation/views/edit_profile_view.dart';
@@ -14,9 +17,6 @@ import 'package:t2mna/features/profile/presentation/widgets/profile_skills_card.
 import 'package:t2mna/features/profile/presentation/widgets/profile_stats_card.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_verified_banner.dart';
 import 'package:t2mna/features/settings/presentation/pages/settings_screen.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
-import 'package:t2mna/features/home/presentation/cubit/home_state.dart';
 
 import 'verification_get_started_view.dart';
 
@@ -51,9 +51,9 @@ class _ProfileViewState extends State<ProfileView> {
       status: '',
       level: '',
       bio: '',
-      isVerified: false,
-      verificationTitle: 'Not verified',
-      verificationDate: 'Complete verification to display your badge',
+      isVerified: true,
+      verificationTitle: 'Verified',
+      verificationDate: 'Your profile is verified',
       projectsCount: 0,
       applicationsCount: 0,
       avgMatchPercentage: 0,
@@ -163,45 +163,6 @@ class _ProfileViewState extends State<ProfileView> {
         data['photoUrl'] ?? data['profileImage'],
       );
 
-      // Verification status
-      final verificationStatus = _getStringValue(
-        data['verificationStatus'],
-        fallback: '',
-      ).toLowerCase();
-
-      final isVerified =
-          data['isVerified'] == true || verificationStatus == 'verified';
-
-      String defaultVerificationTitle;
-
-      if (isVerified) {
-        defaultVerificationTitle = 'Verified';
-      } else if (verificationStatus == 'pending') {
-        defaultVerificationTitle = 'Verification pending';
-      } else {
-        defaultVerificationTitle = 'Not verified';
-      }
-
-      String defaultVerificationDate;
-
-      if (isVerified) {
-        defaultVerificationDate = 'Your profile is verified';
-      } else if (verificationStatus == 'pending') {
-        defaultVerificationDate = 'Your verification document is under review';
-      } else {
-        defaultVerificationDate = 'Complete verification to display your badge';
-      }
-
-      final verificationTitle = _getStringValue(
-        data['verificationTitle'],
-        fallback: defaultVerificationTitle,
-      );
-
-      final verificationDate = _getStringValue(
-        data['verificationDate'],
-        fallback: defaultVerificationDate,
-      );
-
       if (!mounted) return;
 
       setState(() {
@@ -219,9 +180,12 @@ class _ProfileViewState extends State<ProfileView> {
 
           // Other profile fields
           bio: _getStringValue(data['bio']),
-          isVerified: isVerified,
-          verificationTitle: verificationTitle,
-          verificationDate: verificationDate,
+
+          // Temporary visual badge: verification is not implemented yet.
+          isVerified: true,
+          verificationTitle: 'Verified',
+          verificationDate: 'Your profile is verified',
+
           projectsCount: _getIntValue(data['projectsCount']),
           applicationsCount: _getIntValue(data['applicationsCount']),
           avgMatchPercentage: _getIntValue(data['avgMatchPercentage']),
@@ -281,7 +245,9 @@ class _ProfileViewState extends State<ProfileView> {
     if (_isLoading) {
       return Scaffold(
         backgroundColor: AppColors.backgroundColor,
-        body: TeamnaHomeBackground(child: const Center(child: CircularProgressIndicator())),
+        body: TeamnaHomeBackground(
+          child: const Center(child: CircularProgressIndicator()),
+        ),
       );
     }
 
@@ -304,30 +270,30 @@ class _ProfileViewState extends State<ProfileView> {
                   onSettingsTap: _openSettings,
                 ),
                 SizedBox(height: AppSizes.lg.h),
-        
+
                 ProfileInfoCard(profile: _profile, onEditTap: _openEditProfile),
                 SizedBox(height: AppSizes.md.h),
-        
+
                 ProfileVerifiedBanner(
                   title: _profile.verificationTitle,
                   subtitle: _profile.verificationDate,
                   onTap: _openVerification,
                 ),
                 SizedBox(height: AppSizes.md.h),
-        
+
                 ProfileStatsCard(
                   projectsCount: _profile.projectsCount,
                   applicationsCount: _profile.applicationsCount,
                   avgMatchPercentage: _profile.avgMatchPercentage,
                 ),
                 SizedBox(height: AppSizes.md.h),
-        
+
                 ProfileSkillsCard(
                   skills: _profile.skills,
                   primarySkill: _profile.primarySkill,
                 ),
                 SizedBox(height: AppSizes.md.h),
-        
+
                 BlocBuilder<HomeCubit, HomeState>(
                   builder: (_, state) => ProfileActivityTimeline(
                     activities: state is HomeLoaded
