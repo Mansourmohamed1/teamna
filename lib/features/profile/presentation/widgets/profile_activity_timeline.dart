@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 
 class ProfileActivityTimeline extends StatelessWidget {
@@ -10,50 +10,53 @@ class ProfileActivityTimeline extends StatelessWidget {
   final List<HomeActivityEvent> activities;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: EdgeInsets.all(16.w),
-    decoration: BoxDecoration(
-      color: AppColors.whiteColor,
-      borderRadius: BorderRadius.circular(20.r),
-      border: Border.all(color: AppColors.bordercl),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Recent activity',
-          style: TextStyles.caption.copyWith(
-            fontFamily: AppFonts.Poppins,
-            color: AppColors.textColor,
-            fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final semantic = context.appColors;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: semantic.card,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: semantic.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Recent activity',
+            style: TextStyles.caption.copyWith(
+              fontFamily: AppFonts.Poppins,
+              color: semantic.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        SizedBox(height: 13.h),
-        if (activities.isEmpty)
-          Row(
-            children: [
-              Icon(
-                Icons.timelapse_rounded,
-                color: AppColors.primaryColor,
-                size: 23.sp,
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Text(
-                  'Your project and application updates will appear here.',
-                  style: TextStyles.caption2.copyWith(
-                    fontFamily: AppFonts.Poppins,
-                    color: AppColors.blurcl,
+          SizedBox(height: 13.h),
+          if (activities.isEmpty)
+            Row(
+              children: [
+                Icon(
+                  Icons.timelapse_rounded,
+                  color: semantic.selected,
+                  size: 23.sp,
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Text(
+                    'Your project and application updates will appear here.',
+                    style: TextStyles.caption2.copyWith(
+                      fontFamily: AppFonts.Poppins,
+                      color: semantic.textSecondary,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ...activities.take(5).map((event) => _TimelineRow(event: event)),
-      ],
-    ),
-  );
+              ],
+            ),
+          ...activities.take(5).map((event) => _TimelineRow(event: event)),
+        ],
+      ),
+    );
+  }
 }
 
 class _TimelineRow extends StatelessWidget {
@@ -78,13 +81,17 @@ class _TimelineRow extends StatelessWidget {
             Container(
               width: 32.w,
               height: 32.w,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.lightPurpleColor,
+                color: context.appColors.selectedSurface,
               ),
-              child: Icon(_icon, size: 16.sp, color: AppColors.primaryColor),
+              child: Icon(
+                _icon,
+                size: 16.sp,
+                color: context.appColors.selected,
+              ),
             ),
-            Container(width: 1, height: 15.h, color: AppColors.bordercl),
+            Container(width: 1, height: 15.h, color: context.appColors.border),
           ],
         ),
         SizedBox(width: 10.w),
@@ -100,7 +107,7 @@ class _TimelineRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.textColor,
+                    color: context.appColors.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -109,7 +116,7 @@ class _TimelineRow extends StatelessWidget {
                   '${event.projectName} · ${_relative(event.timestamp)}',
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.blurcl,
+                    color: context.appColors.mutedText,
                     fontSize: 10.5.sp,
                   ),
                 ),

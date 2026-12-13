@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import 'terms_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class TermsVersionInfo extends StatelessWidget {
   const TermsVersionInfo({super.key});
@@ -10,26 +9,26 @@ class TermsVersionInfo extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text(
+        Text(
           'Last updated 1 Nov 2026',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 12,
-            color: TermsColors.secondary,
+            color: context.appColors.textSecondary,
           ),
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: TermsColors.lightPurple,
+            color: context.appColors.selectedSurface,
             borderRadius: BorderRadius.circular(30),
           ),
-          child: const Text(
+          child: Text(
             'Version 1.2',
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
-              color: TermsColors.purple,
+              color: context.appColors.selected,
               fontWeight: FontWeight.w500,
             ),
           ),

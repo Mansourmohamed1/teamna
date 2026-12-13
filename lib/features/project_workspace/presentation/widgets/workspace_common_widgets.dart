@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class WorkspacePill extends StatelessWidget {
   final String text;
@@ -10,20 +11,42 @@ class WorkspacePill extends StatelessWidget {
   const WorkspacePill(this.text, this.background, this.foreground, {super.key});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      text,
-      style: TextStyles.caption2.copyWith(
-        color: foreground,
-        fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final semantic = context.appColors;
+    final effectiveBackground = isDark
+        ? (background == AppColors.lightGreenColor
+              ? semantic.success.withValues(alpha: 0.16)
+              : background == AppColors.lightPurpleColor ||
+                    background == const Color(0xFFECE4FA)
+              ? semantic.selectedSurface
+              : background == AppColors.lighRedColor
+              ? semantic.error.withValues(alpha: 0.16)
+              : background == const Color(0xFFFFEFC9) ||
+                    background == AppColors.yellowColor
+              ? semantic.warning.withValues(alpha: 0.16)
+              : semantic.selectedSurface)
+        : background;
+    final effectiveForeground = isDark
+        ? (foreground == AppColors.primaryColor
+              ? semantic.selected
+              : foreground)
+        : foreground;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: effectiveBackground,
+        borderRadius: BorderRadius.circular(20),
       ),
-    ),
-  );
+      child: Text(
+        text,
+        style: TextStyles.caption2.copyWith(
+          color: effectiveForeground,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
 }
 
 class WorkspaceTinyAvatar extends StatelessWidget {
@@ -77,9 +100,9 @@ class WorkspaceSurface extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: color ?? Colors.white,
+      color: color ?? Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: AppColors.primaryColor.withValues(alpha: .08)),
+      border: Border.all(color: context.appColors.border),
       boxShadow: [
         BoxShadow(
           color: AppColors.primaryColor.withValues(alpha: .035),
@@ -110,7 +133,7 @@ class WorkspaceSectionHeading extends StatelessWidget {
       Text(
         title,
         style: TextStyles.body.copyWith(
-          color: AppColors.blackColor,
+          color: Theme.of(context).colorScheme.onSurface,
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
@@ -148,7 +171,7 @@ class WorkspaceEmptyState extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(22),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: AppColors.primaryColor.withValues(alpha: .08)),
     ),
@@ -167,7 +190,9 @@ class WorkspaceEmptyState extends StatelessWidget {
         Text(
           subtitle,
           textAlign: TextAlign.center,
-          style: TextStyles.caption2.copyWith(color: AppColors.greyColor),
+          style: TextStyles.caption2.copyWith(
+            color: context.appColors.textSecondary,
+          ),
         ),
       ],
     ),

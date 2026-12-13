@@ -6,6 +6,7 @@ import 'package:t2mna/core/shared/widgets/project_cover_image.dart';
 import 'package:t2mna/core/shared/widgets/project_shared_components.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 import '../../domain/entities/explore_project_entity.dart';
 
@@ -23,17 +24,16 @@ class ProjectCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     final openSeats = project.resolvedOpenSeats;
     final openRoles = project.openRoles.where((r) => !r.filled).toList();
     final isOpen = project.isOpenForApplications;
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.whiteColor.withValues(alpha: 0.96),
+        color: semantic.card,
         borderRadius: BorderRadius.circular(22.r),
-        border: Border.all(
-          color: AppColors.primaryColor.withValues(alpha: 0.08),
-        ),
+        border: Border.all(color: semantic.border),
         boxShadow: [
           BoxShadow(
             color: AppColors.primaryColor.withValues(alpha: 0.065),
@@ -134,7 +134,7 @@ class ProjectCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyles.subtitle.copyWith(
                               fontFamily: AppFonts.Poppins,
-                              color: AppColors.textColor,
+                              color: semantic.textPrimary,
                               fontWeight: FontWeight.w700,
                               fontSize: 16.sp,
                             ),
@@ -175,7 +175,7 @@ class ProjectCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.caption.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.greyColor,
+                        color: semantic.textSecondary,
                         fontSize: 12.sp,
                         height: 1.45,
                       ),

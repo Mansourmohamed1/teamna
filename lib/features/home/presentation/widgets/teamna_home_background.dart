@@ -7,6 +7,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_design_tokens.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
@@ -22,19 +23,24 @@ class TeamnaHomeBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Stack(
       fit: StackFit.expand,
       children: [
         Positioned.fill(
-          child: IgnorePointer(
-            child: Image.asset(
-              AppAssets.homeBackground,
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-              excludeFromSemantics: true,
+          child: ColoredBox(color: Theme.of(context).scaffoldBackgroundColor),
+        ),
+        if (!isDark)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Image.asset(
+                AppAssets.homeBackground,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                excludeFromSemantics: true,
+              ),
             ),
           ),
-        ),
         child,
       ],
     );
@@ -255,15 +261,23 @@ class _HomeGlassSurfaceState extends State<HomeGlassSurface> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final semantic = context.appColors;
     final effectiveRadius = widget.radius ?? 22.r;
     final card = Container(
       decoration: BoxDecoration(
-        color: widget.tintColor ?? AppColors.whiteColor.withValues(alpha: 0.90),
+        color:
+            widget.tintColor ??
+            (isDark
+                ? semantic.card
+                : AppColors.whiteColor.withValues(alpha: 0.90)),
         borderRadius: BorderRadius.circular(effectiveRadius),
         border: Border.all(
           color:
               widget.borderColor ??
-              AppColors.whiteColor.withValues(alpha: 0.95),
+              (isDark
+                  ? semantic.border
+                  : AppColors.whiteColor.withValues(alpha: 0.95)),
           width: 1.2,
         ),
         boxShadow: widget.elevated
@@ -364,7 +378,7 @@ class HomeSectionHeader extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.title2.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.textColor,
+                        color: context.appColors.textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 18.sp,
                       ),
@@ -401,7 +415,8 @@ class HomeSectionHeader extends StatelessWidget {
                 Text(
                   subtitle!,
                   style: WorkspaceTokens.captionStyle(
-                    color: AppColors.lightPrimaryColor,
+                    context: context,
+                    color: context.appColors.textSecondary,
                     fontSize: 11.5.sp,
                   ),
                 ),
@@ -416,7 +431,7 @@ class HomeSectionHeader extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              backgroundColor: AppColors.whiteColor.withValues(alpha: 0.65),
+              backgroundColor: context.appColors.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppSizes.radiusRound),
               ),

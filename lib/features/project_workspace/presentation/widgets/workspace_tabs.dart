@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class WorkspaceTabs extends StatefulWidget {
   final int selectedIndex;
@@ -87,10 +88,11 @@ class _WorkspaceTabsState extends State<WorkspaceTabs> {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: semantic.surface,
         border: Border(
           bottom: BorderSide(
             color: AppColors.primaryColor.withValues(alpha: 0.08),
@@ -131,7 +133,7 @@ class _WorkspaceTabsState extends State<WorkspaceTabs> {
                       decoration: BoxDecoration(
                         color: active
                             ? AppColors.primaryColor
-                            : AppColors.backgroundColor.withValues(alpha: 0.5),
+                            : context.appColors.elevatedSurface,
                         borderRadius: BorderRadius.circular(13.r),
                         border: Border.all(
                           color: active
@@ -148,7 +150,9 @@ class _WorkspaceTabsState extends State<WorkspaceTabs> {
                               size: 15.sp,
                               color: active
                                   ? AppColors.whiteColor
-                                  : AppColors.lightPrimaryColor,
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                             ),
                             SizedBox(width: 6.w),
                           ],
@@ -158,7 +162,7 @@ class _WorkspaceTabsState extends State<WorkspaceTabs> {
                               fontFamily: AppFonts.Poppins,
                               color: active
                                   ? AppColors.whiteColor
-                                  : AppColors.textColor,
+                                  : Theme.of(context).colorScheme.onSurface,
                               fontWeight: active
                                   ? FontWeight.w700
                                   : FontWeight.w600,

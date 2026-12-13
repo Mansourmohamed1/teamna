@@ -69,7 +69,7 @@ class WorkspaceSectionHeading extends StatelessWidget {
       Text(
         title,
         style: TextStyles.body.copyWith(
-          color: AppColors.blackColor,
+          color: Theme.of(context).colorScheme.onSurface,
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
@@ -101,7 +101,7 @@ class WorkspaceEmptyState extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(22),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(16),
     ),
     child: Column(

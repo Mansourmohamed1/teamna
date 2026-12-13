@@ -98,7 +98,7 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
             state is ExploreLoaded && state.isSubmittingApplication;
 
         return Scaffold(
-          backgroundColor: AppColors.backgroundColor,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: const MainAppBar(title: 'Apply to join', showAction: false),
           body: TeamnaHomeBackground(
             child: SingleChildScrollView(

@@ -58,11 +58,7 @@ class _EditProfileViewState extends State<EditProfileView> {
     'Evenings & Weekends',
     'Flexible',
   ];
-  static const List<String> _workModeOptions = [
-    'Remote',
-    'Hybrid',
-    'On-site',
-  ];
+  static const List<String> _workModeOptions = ['Remote', 'Hybrid', 'On-site'];
 
   @override
   void initState() {
@@ -132,9 +128,8 @@ class _EditProfileViewState extends State<EditProfileView> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not select image: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not select image: $e')));
     }
   }
 
@@ -185,9 +180,9 @@ class _EditProfileViewState extends State<EditProfileView> {
       Navigator.pop(context, updated);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to update profile: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to update profile: $e')));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -232,8 +227,8 @@ class _EditProfileViewState extends State<EditProfileView> {
                                 controller: _nameController,
                                 validator: (v) =>
                                     (v == null || v.trim().isEmpty)
-                                        ? 'Full name is required'
-                                        : null,
+                                    ? 'Full name is required'
+                                    : null,
                               ),
                               SizedBox(height: 12.h),
                               CustomLabeledTextField(
@@ -242,8 +237,8 @@ class _EditProfileViewState extends State<EditProfileView> {
                                 controller: _roleController,
                                 validator: (v) =>
                                     (v == null || v.trim().isEmpty)
-                                        ? 'Role is required'
-                                        : null,
+                                    ? 'Role is required'
+                                    : null,
                               ),
                               SizedBox(height: 12.h),
                               CustomLabeledTextField(
@@ -254,8 +249,7 @@ class _EditProfileViewState extends State<EditProfileView> {
                               SizedBox(height: 12.h),
                               CustomLabeledTextField(
                                 label: 'Bio',
-                                hintText:
-                                    'Tell teams about your experience...',
+                                hintText: 'Tell teams about your experience...',
                                 controller: _bioController,
                                 maxLines: 4,
                                 maxLength: _maxBioLength,
@@ -296,6 +290,7 @@ class _EditProfileViewState extends State<EditProfileView> {
                               Text(
                                 'Availability',
                                 style: WorkspaceTokens.captionStyle(
+                                  context: context,
                                   fontSize: 12.sp,
                                 ),
                               ),
@@ -310,8 +305,7 @@ class _EditProfileViewState extends State<EditProfileView> {
                                     selected: selected,
                                     selectedColor: AppColors.lightPurpleColor,
                                     onSelected: (_) => setState(
-                                      () => _availability =
-                                          selected ? '' : opt,
+                                      () => _availability = selected ? '' : opt,
                                     ),
                                   );
                                 }).toList(),
@@ -320,6 +314,7 @@ class _EditProfileViewState extends State<EditProfileView> {
                               Text(
                                 'Work Mode',
                                 style: WorkspaceTokens.captionStyle(
+                                  context: context,
                                   fontSize: 12.sp,
                                 ),
                               ),

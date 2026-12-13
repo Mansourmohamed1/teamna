@@ -63,7 +63,10 @@ class EditLinksSection extends StatelessWidget {
           SizedBox(height: 4.h),
           Text(
             'GitHub and LinkedIn are optional. Add any other links you want to share.',
-            style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
+            style: WorkspaceTokens.captionStyle(
+              context: context,
+              fontSize: 12.sp,
+            ),
           ),
           SizedBox(height: 12.h),
           CustomLabeledTextField(
@@ -83,8 +86,10 @@ class EditLinksSection extends StatelessWidget {
             SizedBox(height: 14.h),
             Text(
               'Custom Links',
-              style: WorkspaceTokens.bodyStyle(fontSize: 12.5.sp)
-                  .copyWith(fontWeight: FontWeight.w600),
+              style: WorkspaceTokens.bodyStyle(
+                context: context,
+                fontSize: 12.5.sp,
+              ).copyWith(fontWeight: FontWeight.w600),
             ),
             SizedBox(height: 8.h),
             ...customLinks.asMap().entries.map((entry) {
@@ -111,12 +116,17 @@ class EditLinksSection extends StatelessWidget {
                         children: [
                           Text(
                             link.title,
-                            style: WorkspaceTokens.bodyStyle(fontSize: 12.5.sp)
-                                .copyWith(fontWeight: FontWeight.w600),
+                            style: WorkspaceTokens.bodyStyle(
+                              context: context,
+                              fontSize: 12.5.sp,
+                            ).copyWith(fontWeight: FontWeight.w600),
                           ),
                           Text(
                             link.url,
-                            style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                            style: WorkspaceTokens.captionStyle(
+                              context: context,
+                              fontSize: 11.sp,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -187,10 +197,7 @@ class _CustomLinkDialogState extends State<_CustomLinkDialog> {
         : _titleController.text.trim();
     Navigator.pop(
       context,
-      CustomProfileLink(
-        title: title,
-        url: normalized.toString(),
-      ),
+      CustomProfileLink(title: title, url: normalized.toString()),
     );
   }
 

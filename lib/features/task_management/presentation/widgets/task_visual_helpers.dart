@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
@@ -44,20 +45,48 @@ extension TaskDueDateFilterX on TaskDueDateFilter {
 }
 
 abstract final class TaskVisuals {
-  static Color statusColor(ProjectTaskStatus status) => switch (status) {
-    ProjectTaskStatus.todo => WorkspaceTokens.slateText,
-    ProjectTaskStatus.inProgress => AppColors.purple500,
-    ProjectTaskStatus.inReview => AppColors.orangeColor,
-    ProjectTaskStatus.blocked => AppColors.redColor,
-    ProjectTaskStatus.done => AppColors.greenColor,
-  };
+  static Color statusColor(ProjectTaskStatus status, {BuildContext? context}) =>
+      switch (status) {
+        ProjectTaskStatus.todo =>
+          context != null && Theme.of(context).brightness == Brightness.dark
+              ? context.appColors.textSecondary
+              : WorkspaceTokens.slateText,
+        ProjectTaskStatus.inProgress =>
+          context != null && Theme.of(context).brightness == Brightness.dark
+              ? context.appColors.info
+              : AppColors.purple500,
+        ProjectTaskStatus.inReview => AppColors.orangeColor,
+        ProjectTaskStatus.blocked => AppColors.redColor,
+        ProjectTaskStatus.done =>
+          context != null && Theme.of(context).brightness == Brightness.dark
+              ? context.appColors.success
+              : AppColors.greenColor,
+      };
 
-  static Color statusSoftColor(ProjectTaskStatus status) => switch (status) {
-    ProjectTaskStatus.todo => WorkspaceTokens.softSlate,
-    ProjectTaskStatus.inProgress => AppColors.lightPurpleColor,
-    ProjectTaskStatus.inReview => WorkspaceTokens.softOrange,
-    ProjectTaskStatus.blocked => AppColors.lighRedColor,
-    ProjectTaskStatus.done => AppColors.lightGreenColor,
+  static Color statusSoftColor(
+    ProjectTaskStatus status, {
+    BuildContext? context,
+  }) => switch (status) {
+    ProjectTaskStatus.todo =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.selectedSurface
+          : WorkspaceTokens.softSlate,
+    ProjectTaskStatus.inProgress =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.info.withValues(alpha: 0.16)
+          : AppColors.lightPurpleColor,
+    ProjectTaskStatus.inReview =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.warning.withValues(alpha: 0.16)
+          : WorkspaceTokens.softOrange,
+    ProjectTaskStatus.blocked =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.error.withValues(alpha: 0.16)
+          : AppColors.lighRedColor,
+    ProjectTaskStatus.done =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.success.withValues(alpha: 0.16)
+          : AppColors.lightGreenColor,
   };
 
   static IconData statusIcon(ProjectTaskStatus status) => switch (status) {
@@ -84,13 +113,27 @@ abstract final class TaskVisuals {
         ProjectTaskPriority.urgent => AppColors.redColor,
       };
 
-  static Color prioritySoftColor(ProjectTaskPriority priority) =>
-      switch (priority) {
-        ProjectTaskPriority.low => AppColors.lightGreenColor,
-        ProjectTaskPriority.medium => AppColors.lightPurpleColor,
-        ProjectTaskPriority.high => WorkspaceTokens.softOrange,
-        ProjectTaskPriority.urgent => AppColors.lighRedColor,
-      };
+  static Color prioritySoftColor(
+    ProjectTaskPriority priority, {
+    BuildContext? context,
+  }) => switch (priority) {
+    ProjectTaskPriority.low =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.success.withValues(alpha: 0.16)
+          : AppColors.lightGreenColor,
+    ProjectTaskPriority.medium =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.selectedSurface
+          : AppColors.lightPurpleColor,
+    ProjectTaskPriority.high =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.warning.withValues(alpha: 0.16)
+          : WorkspaceTokens.softOrange,
+    ProjectTaskPriority.urgent =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.error.withValues(alpha: 0.16)
+          : AppColors.lighRedColor,
+  };
 
   static IconData priorityIcon(ProjectTaskPriority priority) =>
       switch (priority) {
@@ -257,11 +300,9 @@ class _AssigneeOptionTile extends StatelessWidget {
       onTap: onTap,
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
       color: selected
-          ? AppColors.lightPurpleColor.withValues(alpha: 0.5)
-          : AppColors.whiteColor,
-      borderColor: selected
-          ? AppColors.primaryColor.withValues(alpha: 0.45)
-          : null,
+          ? context.appColors.selectedSurface
+          : context.appColors.card,
+      borderColor: selected ? context.appColors.selected : null,
       child: Row(
         children: [
           avatar,
@@ -274,7 +315,10 @@ class _AssigneeOptionTile extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: WorkspaceTokens.cardTitleStyle(fontSize: 13.5.sp),
+                  style: WorkspaceTokens.cardTitleStyle(
+                    context: context,
+                    fontSize: 13.5.sp,
+                  ),
                 ),
                 if (subtitle.isNotEmpty) ...[
                   SizedBox(height: 2.h),
@@ -282,7 +326,10 @@ class _AssigneeOptionTile extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: WorkspaceTokens.captionStyle(fontSize: 11.5.sp),
+                    style: WorkspaceTokens.captionStyle(
+                      context: context,
+                      fontSize: 11.5.sp,
+                    ),
                   ),
                 ],
               ],

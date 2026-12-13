@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import 'account_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class AccountFieldTile extends StatelessWidget {
   final String label;
@@ -25,10 +24,10 @@ class AccountFieldTile extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 13,
-            color: AccountColors.secondary,
+            color: context.appColors.textSecondary,
           ),
         ),
         const SizedBox(height: 6),
@@ -36,21 +35,21 @@ class AccountFieldTile extends StatelessWidget {
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: AccountColors.white,
-            border: Border.all(color: AccountColors.border),
+            color: Theme.of(context).colorScheme.surface,
+            border: Border.all(color: Theme.of(context).colorScheme.outline),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             children: [
-              Icon(icon, size: 20, color: AccountColors.secondary),
+              Icon(icon, size: 20, color: context.appColors.icon),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 15,
-                    color: AccountColors.primary,
+                    color: context.appColors.textPrimary,
                   ),
                 ),
               ),
@@ -61,26 +60,26 @@ class AccountFieldTile extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: AccountColors.green,
+                    color: context.appColors.success.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Verified',
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
-                      color: AccountColors.greenText,
+                      color: context.appColors.success,
                     ),
                   ),
                 ),
               if (actionText != null)
                 Text(
                   actionText!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: AccountColors.orange,
+                    color: context.appColors.warning,
                   ),
                 ),
             ],

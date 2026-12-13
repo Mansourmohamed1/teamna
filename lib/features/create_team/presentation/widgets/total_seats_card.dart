@@ -26,7 +26,7 @@ class TotalSeatsCard extends StatelessWidget {
             'Total open seats',
             style: TextStyles.caption2.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: AppColors.lightPrimaryColor,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w500,
             ),
           ),

@@ -23,8 +23,8 @@ class AppearanceTextScale extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = AppearanceColors.primary(isDark);
-    final secondary = AppearanceColors.secondary(isDark);
+    final primary = AppearanceColors.primary(context);
+    final secondary = AppearanceColors.secondary(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,9 +46,9 @@ class AppearanceTextScale extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(16, 17, 16, 15),
           decoration: BoxDecoration(
-            color: AppearanceColors.surface(isDark),
+            color: AppearanceColors.surface(context),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppearanceColors.border(isDark)),
+            border: Border.all(color: AppearanceColors.border(context)),
             boxShadow: [
               BoxShadow(
                 color: primary.withValues(alpha: 0.05),
@@ -85,7 +85,7 @@ class AppearanceTextScale extends StatelessWidget {
                 data: SliderThemeData(
                   trackHeight: 5,
                   activeTrackColor: AppearanceColors.orange,
-                  inactiveTrackColor: AppearanceColors.border(isDark),
+                  inactiveTrackColor: AppearanceColors.border(context),
                   thumbColor: Colors.white,
                   overlayColor: AppearanceColors.orange.withValues(alpha: 0.12),
                   thumbShape: const RoundSliderThumbShape(
@@ -97,7 +97,7 @@ class AppearanceTextScale extends StatelessWidget {
                     tickMarkRadius: 1.5,
                   ),
                   activeTickMarkColor: Colors.white.withValues(alpha: 0.5),
-                  inactiveTickMarkColor: AppearanceColors.secondary(isDark)
+                  inactiveTickMarkColor: AppearanceColors.secondary(context)
                       .withValues(alpha: 0.3),
                 ),
                 child: Slider(

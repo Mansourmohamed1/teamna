@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/core/services/external_link_service.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/profile/domain/entities/profile_display_mode.dart';
 import 'package:t2mna/features/profile/presentation/cubit/profile_cubit.dart';
@@ -19,8 +18,9 @@ class PublicProfileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => sl<ProfileCubit>()
-      ..loadProfile(mode: ProfileDisplayMode.public, userId: userId),
+    create: (_) =>
+        sl<ProfileCubit>()
+          ..loadProfile(mode: ProfileDisplayMode.public, userId: userId),
     child: TeamnaHomeBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -28,7 +28,10 @@ class PublicProfileView extends StatelessWidget {
         appBar: AppBar(
           title: Text(
             'Developer Profile',
-            style: WorkspaceTokens.headingStyle(fontSize: 18.sp),
+            style: WorkspaceTokens.headingStyle(
+              context: context,
+              fontSize: 18.sp,
+            ),
           ),
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -36,40 +39,40 @@ class PublicProfileView extends StatelessWidget {
         ),
         body: SafeArea(
           child: BlocBuilder<ProfileCubit, ProfileState>(
-        builder: (context, state) {
-          if (state is ProfileLoading || state is ProfileInitial) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (state is ProfileError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'This profile is unavailable.\n${state.message}',
-                  textAlign: TextAlign.center,
+            builder: (context, state) {
+              if (state is ProfileLoading || state is ProfileInitial) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (state is ProfileError) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'This profile is unavailable.\n${state.message}',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                );
+              }
+              final loaded = state as ProfileLoaded;
+              return ListView(
+                padding: EdgeInsets.fromLTRB(
+                  AppDesign.padding,
+                  8.h,
+                  AppDesign.padding,
+                  32.h,
                 ),
-              ),
-            );
-          }
-          final loaded = state as ProfileLoaded;
-          return ListView(
-            padding: EdgeInsets.fromLTRB(
-              AppDesign.padding,
-              8.h,
-              AppDesign.padding,
-              32.h,
-            ),
-            children: [
-              UnifiedProfileBody(
-                profile: loaded.profile,
-                mode: ProfileDisplayMode.public,
-                onOpenUrl: (url) =>
-                    ExternalLinkService.openWithFeedback(context, url),
-              ),
-            ],
-          );
-        },
-      ),
+                children: [
+                  UnifiedProfileBody(
+                    profile: loaded.profile,
+                    mode: ProfileDisplayMode.public,
+                    onOpenUrl: (url) =>
+                        ExternalLinkService.openWithFeedback(context, url),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     ),

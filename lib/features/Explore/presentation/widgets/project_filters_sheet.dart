@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 import '../cubit/explore_state.dart';
 
@@ -126,7 +127,7 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
                           'Filter Projects',
                           style: TextStyles.title2.copyWith(
                             fontFamily: AppFonts.Poppins,
-                            color: AppColors.textColor,
+                            color: context.appColors.textPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -136,7 +137,7 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
                               : '$currentFilterCount filter group(s) selected',
                           style: TextStyles.caption2.copyWith(
                             fontFamily: AppFonts.Poppins,
-                            color: AppColors.lightPrimaryColor,
+                            color: context.appColors.textSecondary,
                             fontSize: 11.5.sp,
                           ),
                         ),
@@ -162,8 +163,9 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _heading('Domain'),
+                      _heading(context, 'Domain'),
                       _multi(
+                        context,
                         domainChoices.isEmpty
                             ? const [
                                 'EdTech',
@@ -176,18 +178,20 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
                             : domainChoices,
                         selectedDomains,
                       ),
-                      _heading('Open positions'),
-                      _multi(_roleOptions, selectedRoles),
-                      _heading('Skills & technologies'),
-                      _multi(_skillOptions, selectedSkills),
-                      _heading('Weekly commitment'),
+                      _heading(context, 'Open positions'),
+                      _multi(context, _roleOptions, selectedRoles),
+                      _heading(context, 'Skills & technologies'),
+                      _multi(context, _skillOptions, selectedSkills),
+                      _heading(context, 'Weekly commitment'),
                       _single(
+                        context,
                         const ['Any', 'Under 5h', '5–10h', '10h+'],
                         commitment,
                         (v) => setState(() => commitment = v),
                       ),
-                      _heading('Availability'),
+                      _heading(context, 'Availability'),
                       _single(
+                        context,
                         const [
                           'All',
                           'Open for applications',
@@ -196,8 +200,9 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
                         availability,
                         (v) => setState(() => availability = v),
                       ),
-                      _heading('Project stage'),
+                      _heading(context, 'Project stage'),
                       _single(
+                        context,
                         const ['Any', 'Idea', 'MVP', 'Building'],
                         stage,
                         (v) => setState(() => stage = v),
@@ -251,20 +256,24 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
     );
   }
 
-  Widget _heading(String title) => Padding(
+  Widget _heading(BuildContext context, String title) => Padding(
     padding: EdgeInsets.only(top: 14.h, bottom: 8.h),
     child: Text(
       title,
       style: TextStyles.body.copyWith(
         fontFamily: AppFonts.Poppins,
-        color: AppColors.textColor,
+        color: Theme.of(context).colorScheme.onSurface,
         fontWeight: FontWeight.w700,
         fontSize: 13.5.sp,
       ),
     ),
   );
 
-  Widget _multi(List<String> options, Set<String> values) => Wrap(
+  Widget _multi(
+    BuildContext context,
+    List<String> options,
+    Set<String> values,
+  ) => Wrap(
     spacing: 7.w,
     runSpacing: 8.h,
     children: options
@@ -275,18 +284,16 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
             onSelected: (v) =>
                 setState(() => v ? values.add(s) : values.remove(s)),
             selectedColor: AppColors.primaryColor,
-            backgroundColor: AppColors.whiteColor,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             labelStyle: TextStyles.caption2.copyWith(
               fontFamily: AppFonts.Poppins,
               color: values.contains(s)
-                  ? AppColors.whiteColor
-                  : AppColors.primaryColor,
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : context.appColors.textPrimary,
               fontWeight: FontWeight.w500,
               fontSize: 11.5.sp,
             ),
-            side: BorderSide(
-              color: AppColors.primaryColor.withValues(alpha: .16),
-            ),
+            side: BorderSide(color: context.appColors.border),
             showCheckmark: false,
             shape: const StadiumBorder(),
           ),
@@ -295,6 +302,7 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
   );
 
   Widget _single(
+    BuildContext context,
     List<String> options,
     String value,
     ValueChanged<String> change,
@@ -302,9 +310,9 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Row(
         children: options.map((option) {
@@ -329,7 +337,7 @@ class _ProjectFiltersSheetState extends State<ProjectFiltersSheet> {
                       fontFamily: AppFonts.Poppins,
                       color: selected
                           ? AppColors.whiteColor
-                          : AppColors.greyColor,
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                       fontSize: 11.sp,
                     ),

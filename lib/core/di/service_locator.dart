@@ -33,6 +33,8 @@ import 'package:t2mna/features/splash/presentation/cubit/splash_cubit.dart';
 
 import '../cache/cache_helper.dart';
 
+import 'package:t2mna/core/theme/theme_controller.dart';
+
 final sl = GetIt.instance;
 
 Future<void> initServiceLocator() async {
@@ -44,6 +46,7 @@ Future<void> initServiceLocator() async {
   sl.registerLazySingleton(() => GoogleSignIn());
 
   sl.registerLazySingleton(() => CacheHelper(sl()));
+  sl.registerLazySingleton(() => ThemeController(sl()));
 
   sl.registerLazySingleton<AuthRemoteDataSource>(
     () => AuthRemoteDataSourceImpl(sl(), sl(), sl()),
@@ -102,8 +105,6 @@ Future<void> initServiceLocator() async {
   sl.registerLazySingleton<ProfileRepository>(
     () => ProfileRepositoryImpl(sl()),
   );
-  sl.registerLazySingleton<ProfileUseCases>(
-    () => ProfileUseCases(sl()),
-  );
+  sl.registerLazySingleton<ProfileUseCases>(() => ProfileUseCases(sl()));
   sl.registerFactory<ProfileCubit>(() => ProfileCubit(sl()));
 }

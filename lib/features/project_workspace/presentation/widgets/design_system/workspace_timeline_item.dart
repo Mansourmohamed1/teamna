@@ -60,13 +60,17 @@ class WorkspaceTimelineItem extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: WorkspaceTokens.cardTitleStyle(fontSize: 13.sp),
+                    style: WorkspaceTokens.cardTitleStyle(
+                      context: context,
+                      fontSize: 13.sp,
+                    ),
                   ),
                   if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
                     SizedBox(height: 2.h),
                     Text(
                       subtitle!,
                       style: WorkspaceTokens.captionStyle(
+                        context: context,
                         color: AppColors.lightPrimaryColor,
                         fontSize: 12.sp,
                       ),
@@ -76,7 +80,10 @@ class WorkspaceTimelineItem extends StatelessWidget {
                     SizedBox(height: 3.h),
                     Text(
                       meta!,
-                      style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                      style: WorkspaceTokens.captionStyle(
+                        context: context,
+                        fontSize: 11.sp,
+                      ),
                     ),
                   ],
                 ],

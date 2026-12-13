@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 
 class DeveloperAvatar extends StatelessWidget {
@@ -21,14 +22,19 @@ class DeveloperAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = photoUrl?.trim() ?? '';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: size.w,
       height: size.w,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.lightPurpleColor,
+        color: isDark
+            ? context.appColors.selectedSurface
+            : AppColors.lightPurpleColor,
         border: Border.all(
-          color: AppColors.whiteColor.withValues(alpha: 0.85),
+          color: isDark
+              ? context.appColors.border
+              : AppColors.whiteColor.withValues(alpha: 0.85),
           width: 1.5,
         ),
       ),
@@ -41,7 +47,8 @@ class DeveloperAvatar extends StatelessWidget {
               height: size.w,
               fit: BoxFit.cover,
               placeholder: (_, _) => _Initials(initials: initials, size: size),
-              errorWidget: (_, _, _) => _Initials(initials: initials, size: size),
+              errorWidget: (_, _, _) =>
+                  _Initials(initials: initials, size: size),
             )
           : _Initials(initials: initials, size: size),
     );
@@ -75,17 +82,20 @@ class DeveloperSkillChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: AppColors.lightPurpleColor,
+        color: isDark
+            ? context.appColors.selectedSurface
+            : AppColors.lightPurpleColor,
         borderRadius: BorderRadius.circular(8.r),
       ),
       child: Text(
         label,
         style: TextStyles.caption2.copyWith(
           fontFamily: AppFonts.Poppins,
-          color: AppColors.primaryColor,
+          color: isDark ? context.appColors.selected : AppColors.primaryColor,
           fontWeight: FontWeight.w600,
           fontSize: 10.5.sp,
         ),
@@ -108,6 +118,7 @@ class DeveloperDiscoveryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -115,11 +126,9 @@ class DeveloperDiscoveryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20.r),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.whiteColor.withValues(alpha: 0.94),
+            color: semantic.card,
             borderRadius: BorderRadius.circular(20.r),
-            border: Border.all(
-              color: AppColors.primaryColor.withValues(alpha: 0.12),
-            ),
+            border: Border.all(color: semantic.border),
             boxShadow: [
               BoxShadow(
                 color: AppColors.primaryColor.withValues(alpha: 0.06),
@@ -138,10 +147,7 @@ class DeveloperDiscoveryCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.primaryColor,
-                      AppColors.purple500,
-                    ],
+                    colors: [AppColors.primaryColor, AppColors.purple500],
                   ),
                 ),
                 child: Row(
@@ -175,7 +181,9 @@ class DeveloperDiscoveryCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyles.caption2.copyWith(
                                 fontFamily: AppFonts.Poppins,
-                                color: AppColors.whiteColor.withValues(alpha: 0.88),
+                                color: AppColors.whiteColor.withValues(
+                                  alpha: 0.88,
+                                ),
                                 fontSize: 11.5.sp,
                               ),
                             ),
@@ -217,7 +225,7 @@ class DeveloperDiscoveryCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.caption2.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.textColor,
+                        color: context.appColors.textPrimary,
                         height: 1.4,
                         fontSize: 12.sp,
                       ),

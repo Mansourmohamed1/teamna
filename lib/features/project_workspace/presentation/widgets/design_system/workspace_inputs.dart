@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
 
 class WorkspaceSearchField extends StatelessWidget {
@@ -28,18 +29,20 @@ class WorkspaceSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     final effectiveQuery = controller?.text ?? query;
     return Row(
       children: [
         Expanded(
           child: Container(
             decoration: BoxDecoration(
-              color: AppColors.whiteColor,
+              color: semantic.inputBackground,
               borderRadius: BorderRadius.circular(15.r),
-              border: Border.all(color: AppColors.bordercl),
+              border: Border.all(color: semantic.inputBorder),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primaryColor.withValues(alpha: 0.03),
+                  color: Theme.of(context).colorScheme.shadow
+                      .withValues(alpha: 0.03),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -48,16 +51,21 @@ class WorkspaceSearchField extends StatelessWidget {
             child: TextField(
               controller: controller,
               onChanged: onChanged,
-              style: WorkspaceTokens.bodyStyle(fontSize: 13.5.sp),
+              style: WorkspaceTokens.bodyStyle(
+                context: context,
+                color: semantic.textPrimary,
+                fontSize: 13.5.sp,
+              ),
               decoration: InputDecoration(
                 hintText: hintText,
                 hintStyle: WorkspaceTokens.captionStyle(
-                  color: AppColors.blurcl,
+                  context: context,
+                  color: semantic.hint,
                   fontSize: 13.sp,
                 ),
                 prefixIcon: Icon(
                   Icons.search_rounded,
-                  color: AppColors.lightPrimaryColor,
+                  color: semantic.textSecondary,
                   size: 20.sp,
                 ),
                 suffixIcon: effectiveQuery.isEmpty
@@ -72,7 +80,7 @@ class WorkspaceSearchField extends StatelessWidget {
                         icon: Icon(
                           Icons.close_rounded,
                           size: 18.sp,
-                          color: AppColors.greyColor,
+                          color: semantic.textSecondary,
                         ),
                       ),
                 border: InputBorder.none,
@@ -87,9 +95,7 @@ class WorkspaceSearchField extends StatelessWidget {
         if (onFilterTap != null) ...[
           SizedBox(width: 8.w),
           Material(
-            color: hasActiveFilter
-                ? AppColors.primaryColor
-                : AppColors.whiteColor,
+            color: hasActiveFilter ? AppColors.primaryColor : semantic.surface,
             borderRadius: BorderRadius.circular(15.r),
             child: InkWell(
               onTap: onFilterTap,
@@ -102,7 +108,7 @@ class WorkspaceSearchField extends StatelessWidget {
                   border: Border.all(
                     color: hasActiveFilter
                         ? AppColors.primaryColor
-                        : AppColors.bordercl,
+                        : semantic.border,
                   ),
                 ),
                 child: Stack(
@@ -191,12 +197,12 @@ class WorkspaceFilterPillBar<T> extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: selected
                       ? AppColors.primaryColor
-                      : AppColors.whiteColor,
+                      : context.appColors.surface,
                   borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                   border: Border.all(
                     color: selected
                         ? AppColors.primaryColor
-                        : AppColors.bordercl,
+                        : context.appColors.border,
                   ),
                 ),
                 child: Row(
@@ -221,7 +227,7 @@ class WorkspaceFilterPillBar<T> extends StatelessWidget {
                         fontFamily: AppFonts.Poppins,
                         color: selected
                             ? AppColors.whiteColor
-                            : AppColors.textColor,
+                            : context.appColors.textPrimary,
                         fontWeight: selected
                             ? FontWeight.w600
                             : FontWeight.w500,
@@ -293,13 +299,15 @@ class WorkspaceTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: WorkspaceTokens.captionStyle(
-            color: AppColors.textColor,
+            context: context,
+            color: semantic.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 12.sp,
           ),
@@ -312,33 +320,34 @@ class WorkspaceTextField extends StatelessWidget {
           enabled: enabled,
           keyboardType: keyboardType,
           textCapitalization: textCapitalization,
-          style: WorkspaceTokens.bodyStyle(fontSize: 13.5.sp),
+          style: WorkspaceTokens.bodyStyle(
+            context: context,
+            color: semantic.textPrimary,
+            fontSize: 13.5.sp,
+          ),
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: WorkspaceTokens.captionStyle(
-              color: AppColors.blurcl,
+              context: context,
+              color: semantic.hint,
               fontSize: 12.5.sp,
             ),
             prefixIcon: prefixIcon != null
-                ? Icon(
-                    prefixIcon,
-                    size: 18.sp,
-                    color: AppColors.lightPrimaryColor,
-                  )
+                ? Icon(prefixIcon, size: 18.sp, color: semantic.textSecondary)
                 : null,
             filled: true,
-            fillColor: AppColors.whiteColor,
+            fillColor: semantic.inputBackground,
             contentPadding: EdgeInsets.symmetric(
               horizontal: 14.w,
               vertical: 13.h,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14.r),
-              borderSide: const BorderSide(color: AppColors.bordercl),
+              borderSide: BorderSide(color: semantic.inputBorder),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14.r),
-              borderSide: const BorderSide(color: AppColors.bordercl),
+              borderSide: BorderSide(color: semantic.inputBorder),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14.r),

@@ -8,6 +8,7 @@ import 'package:t2mna/core/services/external_link_service.dart';
 import 'package:t2mna/core/services/upload/cloudinary_upload_service.dart';
 import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
 import 'package:t2mna/features/task_management/data/models/task_submission_model.dart';
@@ -71,7 +72,9 @@ class TaskSubmissionSection extends StatelessWidget {
             ),
             SizedBox(height: 12.h),
           ],
-          if (canManage && hasPendingReview && latest.submittedBy != currentUserId)
+          if (canManage &&
+              hasPendingReview &&
+              latest.submittedBy != currentUserId)
             _LeaderReviewCard(
               submission: latest,
               onApprove: () => _review(context, latest, approved: true),
@@ -80,14 +83,19 @@ class TaskSubmissionSection extends StatelessWidget {
           if (submissions.isEmpty)
             Text(
               'No evidence submissions yet.',
-              style: WorkspaceTokens.captionStyle(fontSize: 12.5.sp),
+              style: WorkspaceTokens.captionStyle(
+                context: context,
+                fontSize: 12.5.sp,
+              ),
             )
           else ...[
             if (canManage && hasPendingReview) SizedBox(height: 12.h),
             Text(
               'Submission History (${submissions.length})',
-              style: WorkspaceTokens.bodyStyle(fontSize: 13.sp)
-                  .copyWith(fontWeight: FontWeight.w600),
+              style: WorkspaceTokens.bodyStyle(
+                context: context,
+                fontSize: 13.sp,
+              ).copyWith(fontWeight: FontWeight.w600),
             ),
             SizedBox(height: 8.h),
             ...submissions.map((sub) => _SubmissionTile(submission: sub)),
@@ -101,7 +109,7 @@ class TaskSubmissionSection extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.whiteColor,
+      backgroundColor: context.appColors.elevatedSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
@@ -132,16 +140,13 @@ class TaskSubmissionSection extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            approved ? 'Submission approved' : 'Changes requested',
-          ),
+          content: Text(approved ? 'Submission approved' : 'Changes requested'),
         ),
       );
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Review failed: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Review failed: $e')));
     }
   }
 
@@ -201,22 +206,29 @@ class _LeaderReviewCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: AppColors.lightPurpleColor.withValues(alpha: 0.45),
+        color: context.appColors.selectedSurface,
         borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: AppColors.primaryColor.withValues(alpha: 0.25)),
+        border: Border.all(color: context.appColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Leader Review Required',
-            style: WorkspaceTokens.bodyStyle(fontSize: 13.sp)
-                .copyWith(fontWeight: FontWeight.w700),
+            style: WorkspaceTokens.bodyStyle(
+              context: context,
+              fontSize: 13.sp,
+            ).copyWith(fontWeight: FontWeight.w700),
           ),
           SizedBox(height: 6.h),
           Text(
-            submission.notes.isEmpty ? 'No completion notes.' : submission.notes,
-            style: WorkspaceTokens.bodyStyle(fontSize: 12.5.sp),
+            submission.notes.isEmpty
+                ? 'No completion notes.'
+                : submission.notes,
+            style: WorkspaceTokens.bodyStyle(
+              context: context,
+              fontSize: 12.5.sp,
+            ),
           ),
           SizedBox(height: 10.h),
           Row(
@@ -273,7 +285,7 @@ class _SubmissionTile extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 10.h),
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: AppColors.accentColor.withValues(alpha: 0.45),
+        color: context.appColors.elevatedSurface,
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: Column(
@@ -290,7 +302,10 @@ class _SubmissionTile extends StatelessWidget {
               if (submission.submittedAt != null)
                 Text(
                   '${submission.submittedAt!.day}/${submission.submittedAt!.month}/${submission.submittedAt!.year}',
-                  style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    fontSize: 11.sp,
+                  ),
                 ),
             ],
           ),
@@ -298,7 +313,10 @@ class _SubmissionTile extends StatelessWidget {
             SizedBox(height: 8.h),
             Text(
               submission.notes,
-              style: WorkspaceTokens.bodyStyle(fontSize: 12.5.sp),
+              style: WorkspaceTokens.bodyStyle(
+                context: context,
+                fontSize: 12.5.sp,
+              ),
             ),
           ],
           if (submission.attachments.isNotEmpty) ...[
@@ -338,12 +356,15 @@ class _SubmissionTile extends StatelessWidget {
               width: double.infinity,
               padding: EdgeInsets.all(8.w),
               decoration: BoxDecoration(
-                color: AppColors.whiteColor,
+                color: context.appColors.card,
                 borderRadius: BorderRadius.circular(8.r),
               ),
               child: Text(
                 'Reviewer: ${submission.reviewComment!}',
-                style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
+                style: WorkspaceTokens.captionStyle(
+                  context: context,
+                  fontSize: 12.sp,
+                ),
               ),
             ),
           ],
@@ -397,7 +418,10 @@ class _SubmitEvidenceSheetState extends State<_SubmitEvidenceSheet> {
       final ext = CloudinaryUploadService.extractExtension(path);
       final isPdf = ext == 'pdf';
       final uploadType = isPdf ? UploadFileType.document : UploadFileType.image;
-      final validationError = CloudinaryUploadService.validateFile(file, uploadType);
+      final validationError = CloudinaryUploadService.validateFile(
+        file,
+        uploadType,
+      );
       if (validationError != null) {
         setState(() => _error = validationError);
         continue;
@@ -490,7 +514,10 @@ class _SubmitEvidenceSheetState extends State<_SubmitEvidenceSheet> {
         children: [
           Text(
             'Submit Task for Review',
-            style: WorkspaceTokens.headingStyle(fontSize: 17.sp),
+            style: WorkspaceTokens.headingStyle(
+              context: context,
+              fontSize: 17.sp,
+            ),
           ),
           SizedBox(height: 12.h),
           TextField(

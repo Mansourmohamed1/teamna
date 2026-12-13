@@ -58,9 +58,11 @@ class WorkspaceBoard extends StatelessWidget {
                     selectedColor: index == 2
                         ? AppColors.redColor
                         : AppColors.primaryColor,
-                    backgroundColor: Colors.white,
+                    backgroundColor: Theme.of(context).colorScheme.surface,
                     labelStyle: TextStyles.caption2.copyWith(
-                      color: active ? Colors.white : AppColors.primaryColor,
+                      color: active
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                     side: BorderSide(

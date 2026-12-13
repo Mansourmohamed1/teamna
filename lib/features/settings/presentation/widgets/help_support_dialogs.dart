@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
-import 'help_support_colors.dart';
 import 'help_support_data.dart';
 
 void showHelpTopicDetails(BuildContext context, HelpTopic topic) {
   showModalBottomSheet(
     context: context,
-    backgroundColor: HelpColors.white,
+    backgroundColor: context.appColors.elevatedSurface,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
@@ -23,7 +23,7 @@ void showHelpTopicDetails(BuildContext context, HelpTopic topic) {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: HelpColors.border,
+                  color: Theme.of(context).colorScheme.outline,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -31,21 +31,21 @@ void showHelpTopicDetails(BuildContext context, HelpTopic topic) {
             const SizedBox(height: 24),
             Text(
               topic.title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
-                color: HelpColors.primary,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 12),
             Text(
               topic.details,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 height: 1.7,
-                color: HelpColors.secondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -62,13 +62,13 @@ void showHelpReportDialog(BuildContext context) {
     context: context,
     builder: (dialogContext) {
       return AlertDialog(
-        backgroundColor: HelpColors.white,
-        title: const Text(
+        backgroundColor: dialogContext.appColors.elevatedSurface,
+        title: Text(
           'Report a problem',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
-            color: HelpColors.primary,
+            color: Theme.of(dialogContext).colorScheme.onSurface,
           ),
         ),
         content: TextField(

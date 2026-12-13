@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../widgets/terms_colors.dart';
 import '../widgets/terms_header.dart';
 import '../widgets/terms_tab_switcher.dart';
 import '../widgets/terms_version_info.dart';
@@ -20,7 +19,7 @@ class _TermsScreenState extends State<TermsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: TermsColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [

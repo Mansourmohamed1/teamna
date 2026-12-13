@@ -35,7 +35,8 @@ class AppButton extends StatelessWidget {
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: backgroundColor ?? AppColors.primaryColor,
-          foregroundColor: foregroundColor ?? AppColors.whiteColor,
+          foregroundColor:
+              foregroundColor ?? Theme.of(context).colorScheme.onPrimary,
           elevation: 0,
           padding: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
@@ -56,7 +57,9 @@ class AppButton extends StatelessWidget {
                   TextStyles.body.copyWith(
                     fontFamily: AppFonts.Poppins,
                     fontWeight: FontWeight.w500,
-                    color: foregroundColor ?? AppColors.whiteColor,
+                    color:
+                        foregroundColor ??
+                        Theme.of(context).colorScheme.onPrimary,
                   ),
             ),
           ],

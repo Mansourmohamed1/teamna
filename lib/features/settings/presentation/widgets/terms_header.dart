@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'terms_colors.dart';
-
 class TermsHeader extends StatelessWidget {
   const TermsHeader({super.key});
 
@@ -20,18 +18,20 @@ class TermsHeader extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: TermsColors.white,
-                  border: Border.all(color: TermsColors.border),
+                  color: Theme.of(context).colorScheme.surface,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.arrow_back,
-                  color: TermsColors.primary,
+                  color: Theme.of(context).colorScheme.onSurface,
                   size: 20,
                 ),
               ),
             ),
-            const Expanded(
+            Expanded(
               child: Text(
                 'Terms and conditions',
                 textAlign: TextAlign.center,
@@ -39,7 +39,7 @@ class TermsHeader extends StatelessWidget {
                   fontFamily: 'Poppins',
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
-                  color: TermsColors.primary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),

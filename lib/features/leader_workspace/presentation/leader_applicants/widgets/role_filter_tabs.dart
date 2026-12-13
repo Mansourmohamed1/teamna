@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class RoleFilterTabs extends StatelessWidget {
   final List<String> tabs;
@@ -19,6 +20,8 @@ class RoleFilterTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       height: 38.h,
       child: ListView.separated(
@@ -34,9 +37,7 @@ class RoleFilterTabs extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 16.w),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isSelected
-                    ? AppColors.primaryColor
-                    : AppColors.whiteColor,
+                color: isSelected ? AppColors.primaryColor : semantic.surface,
                 borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                 border: Border.all(
                   color: isSelected
@@ -50,7 +51,7 @@ class RoleFilterTabs extends StatelessWidget {
                   fontFamily: AppFonts.Poppins,
                   color: isSelected
                       ? AppColors.whiteColor
-                      : AppColors.primaryColor,
+                      : (isDark ? semantic.selected : AppColors.primaryColor),
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),

@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class DraftSectionCard extends StatelessWidget {
   final String title;
@@ -12,13 +13,14 @@ class DraftSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: semantic.card,
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: semantic.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class LogoutConfirmationSheet {
-  static const Color background = Color(0xFFFBF0E6);
-  static const Color primary = Color(0xFF2D1B55);
-  static const Color secondary = Color(0xFF6E6584);
-  static const Color danger = Color(0xFFE5584F);
-  static const Color lightDanger = Color(0xFFFBDCD9);
-
   static void show(
     BuildContext context, {
     String userEmail = '',
@@ -15,7 +10,6 @@ class LogoutConfirmationSheet {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      barrierColor: const Color(0x9E2D1B55),
       isScrollControlled: true,
       builder: (sheetContext) {
         bool isLoading = false;
@@ -26,8 +20,8 @@ class LogoutConfirmationSheet {
               height: 281,
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-              decoration: const BoxDecoration(
-                color: background,
+              decoration: BoxDecoration(
+                color: sheetContext.appColors.elevatedSurface,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -38,7 +32,7 @@ class LogoutConfirmationSheet {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD9CDEE),
+                        color: sheetContext.appColors.border,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -52,13 +46,14 @@ class LogoutConfirmationSheet {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: lightDanger,
+                          color: Theme.of(sheetContext).colorScheme.error
+                              .withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.logout_rounded,
                           size: 20,
-                          color: danger,
+                          color: Theme.of(sheetContext).colorScheme.error,
                         ),
                       ),
 
@@ -68,13 +63,15 @@ class LogoutConfirmationSheet {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Log out of Teamna?',
                               style: TextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
-                                color: primary,
+                                color: Theme.of(sheetContext)
+                                    .colorScheme
+                                    .onSurface,
                               ),
                             ),
 
@@ -82,10 +79,12 @@ class LogoutConfirmationSheet {
 
                             Text(
                               userEmail,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 12,
-                                color: secondary,
+                                color: Theme.of(sheetContext)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                           ],
@@ -96,14 +95,16 @@ class LogoutConfirmationSheet {
 
                   const SizedBox(height: 12),
 
-                  const Text(
+                  Text(
                     "Your drafts and team progress are saved. "
                     "You'll need to sign in again to continue.",
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
                       height: 1.4,
-                      color: secondary,
+                      color: Theme.of(sheetContext)
+                          .colorScheme
+                          .onSurfaceVariant,
                     ),
                   ),
 
@@ -131,20 +132,29 @@ class LogoutConfirmationSheet {
                               }
                             },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: danger,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: danger.withValues(alpha: 0.6),
+                        backgroundColor: Theme.of(sheetContext)
+                            .colorScheme
+                            .error,
+                        foregroundColor: Theme.of(sheetContext)
+                            .colorScheme
+                            .onError,
+                        disabledBackgroundColor: Theme.of(sheetContext)
+                            .colorScheme
+                            .error
+                            .withValues(alpha: 0.6),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                       child: isLoading
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 22,
                               height: 22,
                               child: CircularProgressIndicator(
-                                color: Colors.white,
+                                color: Theme.of(sheetContext)
+                                    .colorScheme
+                                    .onError,
                                 strokeWidth: 2,
                               ),
                             )
@@ -171,7 +181,9 @@ class LogoutConfirmationSheet {
                               Navigator.pop(sheetContext);
                             },
                       style: TextButton.styleFrom(
-                        foregroundColor: primary,
+                        foregroundColor: Theme.of(sheetContext)
+                            .colorScheme
+                            .onSurface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),

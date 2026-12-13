@@ -99,14 +99,17 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.backgroundColor,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: Text(
           'Project Settings',
-          style: WorkspaceTokens.headingStyle(fontSize: 18.sp),
+          style: WorkspaceTokens.headingStyle(
+            context: context,
+            fontSize: 18.sp,
+          ),
         ),
       ),
       body: BlocConsumer<WorkspaceManagementCubit, WorkspaceManagementState>(
@@ -214,12 +217,14 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                                   Text(
                                     'Require exit handoff',
                                     style: WorkspaceTokens.cardTitleStyle(
+                                      context: context,
                                       fontSize: 13.5.sp,
                                     ),
                                   ),
                                   Text(
                                     'Require members to submit a handoff before leaving.',
                                     style: WorkspaceTokens.captionStyle(
+                                      context: context,
                                       fontSize: 11.sp,
                                     ),
                                   ),
@@ -297,7 +302,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                     else
                       Text(
                         '${widget.project.members.length} active team members',
-                        style: WorkspaceTokens.captionStyle(),
+                        style: WorkspaceTokens.captionStyle(context: context),
                       ),
                     if (coLeaders.isNotEmpty) ...[
                       SizedBox(height: 10.h),
@@ -492,6 +497,7 @@ class _SettingsHero extends StatelessWidget {
             child: Text(
               WorkspaceTokens.initialsFor(name, fallback: 'P'),
               style: WorkspaceTokens.headingStyle(
+                context: context,
                 color: AppColors.whiteColor,
                 fontSize: 16.sp,
               ),
@@ -507,6 +513,7 @@ class _SettingsHero extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: WorkspaceTokens.headingStyle(
+                    context: context,
                     color: AppColors.whiteColor,
                     fontSize: 17.sp,
                   ),
@@ -517,6 +524,7 @@ class _SettingsHero extends StatelessWidget {
                       ? 'Changes apply only to this project workspace.'
                       : 'Read-only project settings and exit options.',
                   style: WorkspaceTokens.captionStyle(
+                    context: context,
                     color: AppColors.whiteColor.withValues(alpha: 0.85),
                     fontSize: 11.5.sp,
                   ),
@@ -587,7 +595,8 @@ class _LeaderGeneralSection extends StatelessWidget {
           Text(
             'Project status',
             style: WorkspaceTokens.captionStyle(
-              color: AppColors.textColor,
+              context: context,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),
@@ -616,7 +625,8 @@ class _LeaderGeneralSection extends StatelessWidget {
           Text(
             'Tech stack',
             style: WorkspaceTokens.captionStyle(
-              color: AppColors.textColor,
+              context: context,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),
@@ -643,10 +653,14 @@ class _LeaderGeneralSection extends StatelessWidget {
                 child: TextField(
                   controller: techInput,
                   onSubmitted: (_) => onAddTech(),
-                  style: WorkspaceTokens.bodyStyle(fontSize: 13.sp),
+                  style: WorkspaceTokens.bodyStyle(
+                    context: context,
+                    fontSize: 13.sp,
+                  ),
                   decoration: InputDecoration(
                     hintText: 'Add technology (e.g. Flutter)',
                     hintStyle: WorkspaceTokens.captionStyle(
+                      context: context,
                       color: AppColors.blurcl,
                     ),
                     filled: true,
@@ -771,7 +785,10 @@ class _StatusOptionPill extends StatelessWidget {
         child: Text(
           label,
           style: WorkspaceTokens.captionStyle(
-            color: selected ? AppColors.whiteColor : AppColors.textColor,
+            context: context,
+            color: selected
+                ? Theme.of(context).colorScheme.onPrimary
+                : Theme.of(context).colorScheme.onSurface,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -802,7 +819,10 @@ class _InfoRow extends StatelessWidget {
             width: 105.w,
             child: Text(
               label,
-              style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
+              style: WorkspaceTokens.captionStyle(
+                context: context,
+                fontSize: 12.sp,
+              ),
             ),
           ),
           Expanded(
@@ -810,7 +830,10 @@ class _InfoRow extends StatelessWidget {
               value.isEmpty ? 'Not provided' : value,
               textAlign: TextAlign.end,
               style: WorkspaceTokens.captionStyle(
-                color: highlight ? AppColors.primaryColor : AppColors.textColor,
+                context: context,
+                color: highlight
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
                 fontSize: 12.sp,
               ),
@@ -860,13 +883,19 @@ class _LeaderRow extends StatelessWidget {
                   member.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: WorkspaceTokens.cardTitleStyle(fontSize: 13.5.sp),
+                  style: WorkspaceTokens.cardTitleStyle(
+                    context: context,
+                    fontSize: 13.5.sp,
+                  ),
                 ),
                 Text(
                   member.subtitle.isEmpty ? 'Team member' : member.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    fontSize: 11.sp,
+                  ),
                 ),
               ],
             ),
@@ -905,7 +934,11 @@ class _UnavailableActionTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18.sp, color: AppColors.greyColor),
+          Icon(
+            icon,
+            size: 18.sp,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           SizedBox(width: 10.w),
           Expanded(
             child: Column(
@@ -914,14 +947,18 @@ class _UnavailableActionTile extends StatelessWidget {
                 Text(
                   title,
                   style: WorkspaceTokens.cardTitleStyle(
+                    context: context,
                     fontSize: 13.sp,
-                    color: AppColors.greyColor,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
                 SizedBox(height: 2.h),
                 Text(
                   reason,
-                  style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    fontSize: 11.sp,
+                  ),
                 ),
               ],
             ),

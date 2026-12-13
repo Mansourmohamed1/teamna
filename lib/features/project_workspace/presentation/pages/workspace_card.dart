@@ -5,6 +5,7 @@ import 'package:t2mna/core/shared/project_image_resolver.dart';
 import 'package:t2mna/core/shared/widgets/project_cover_image.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/project_workspace/data/datasources/project_workspace_remote_datasources.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
@@ -30,6 +31,8 @@ class WorkspaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final currentMember = project.members[currentUserId];
     final isPrimaryLeader = project.createdByUserId == currentUserId;
     final isLeader =
@@ -142,7 +145,9 @@ class WorkspaceCard extends StatelessWidget {
                               : isCoLeader
                               ? AppColors.orangeColor
                               : domainVisual.accentColor,
-                          backgroundColor: Colors.white.withValues(alpha: 0.92),
+                          backgroundColor: isDark
+                              ? semantic.selectedSurface
+                              : Colors.white.withValues(alpha: 0.92),
                         ),
                       ],
                     ),
@@ -164,7 +169,10 @@ class WorkspaceCard extends StatelessWidget {
                         projectName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: WorkspaceTokens.cardTitleStyle(fontSize: 16.sp),
+                        style: WorkspaceTokens.cardTitleStyle(
+                          context: context,
+                          fontSize: 16.sp,
+                        ),
                       ),
                     ),
                     if (statusLabel.isNotEmpty) ...[
@@ -177,177 +185,189 @@ class WorkspaceCard extends StatelessWidget {
                     ],
                   ],
                 ),
-          if (description.isNotEmpty) ...[
-            SizedBox(height: 12.h),
-            Text(
-              description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: WorkspaceTokens.captionStyle(
-                color: AppColors.lightPrimaryColor,
-                fontSize: 12.5.sp,
-              ).copyWith(height: 1.45),
-            ),
-          ],
-          SizedBox(height: 14.h),
-          Container(
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: WorkspaceTokens.softSurfaceTint,
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(
-                color: AppColors.primaryColor.withValues(alpha: 0.08),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.task_alt_rounded,
-                      size: 14.sp,
-                      color: AppColors.primaryColor,
-                    ),
-                    SizedBox(width: 6.w),
-                    Expanded(
-                      child: Text(
-                        hasTaskData
-                            ? '${taskStats!.completedTasks} of ${taskStats!.totalActiveTasks} tasks done'
-                            : 'No active tasks yet',
-                        style: WorkspaceTokens.captionStyle(
-                          color: AppColors.textColor,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 11.5.sp,
-                        ),
-                      ),
-                    ),
-                    if (hasTaskData)
-                      Text(
-                        '$taskPct%',
-                        style: WorkspaceTokens.captionStyle(
-                          color: taskPct == 100
-                              ? AppColors.greenColor
-                              : AppColors.primaryColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.sp,
-                        ),
-                      ),
-                  ],
-                ),
-                if (hasTaskData) ...[
-                  SizedBox(height: 7.h),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                      WorkspaceTokens.pillRadius,
-                    ),
-                    child: LinearProgressIndicator(
-                      value: taskRatio,
-                      minHeight: 6.h,
-                      backgroundColor: AppColors.lightPurpleColor,
-                      valueColor: AlwaysStoppedAnimation(
-                        taskPct == 100
-                            ? AppColors.greenColor
-                            : AppColors.primaryColor,
-                      ),
-                    ),
+                if (description.isNotEmpty) ...[
+                  SizedBox(height: 12.h),
+                  Text(
+                    description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: WorkspaceTokens.captionStyle(
+                      context: context,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 12.5.sp,
+                    ).copyWith(height: 1.45),
                   ),
                 ],
-              ],
-            ),
-          ),
-          SizedBox(height: 14.h),
-          Row(
-            children: [
-              if (avatars.isNotEmpty) ...[
-                WorkspaceAvatarStack(
-                  avatars: avatars,
-                  maxVisible: 4,
-                  avatarSize: 28.w,
-                ),
-                SizedBox(width: 8.w),
-              ],
-              Expanded(
-                child: Wrap(
-                  spacing: 10.w,
-                  runSpacing: 4.h,
-                  children: [
-                    _MetaChip(
-                      icon: Icons.groups_outlined,
-                      label:
-                          '$membersCount ${membersCount == 1 ? 'member' : 'members'}',
+                SizedBox(height: 14.h),
+                Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? semantic.selectedSurface
+                        : WorkspaceTokens.softSurfaceTint,
+                    borderRadius: BorderRadius.circular(14.r),
+                    border: Border.all(
+                      color: isDark
+                          ? semantic.border
+                          : AppColors.primaryColor.withValues(alpha: 0.08),
                     ),
-                    if (project.commitment.weeklyHours > 0)
-                      _MetaChip(
-                        icon: Icons.schedule_rounded,
-                        label: '${project.commitment.weeklyHours}h/w',
-                      ),
-                    if (project.totalOpenSeats > 0)
-                      _MetaChip(
-                        icon: Icons.event_seat_outlined,
-                        label: '${project.totalOpenSeats} open',
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 14.h),
-          Divider(height: 1, color: AppColors.bordercl),
-          SizedBox(height: 12.h),
-          Row(
-            children: [
-              Tooltip(
-                message: 'Quick jump to Task Board',
-                child: Material(
-                  color: AppColors.lightPurpleColor,
-                  borderRadius: BorderRadius.circular(12.r),
-                  child: InkWell(
-                    onTap: onMorePressed,
-                    borderRadius: BorderRadius.circular(12.r),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 11.w,
-                        vertical: 9.h,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
                           Icon(
-                            Icons.view_kanban_outlined,
-                            size: 15.sp,
+                            Icons.task_alt_rounded,
+                            size: 14.sp,
                             color: AppColors.primaryColor,
                           ),
-                          SizedBox(width: 5.w),
-                          Text(
-                            'Tasks',
-                            style: WorkspaceTokens.captionStyle(
-                              color: AppColors.primaryColor,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12.sp,
+                          SizedBox(width: 6.w),
+                          Expanded(
+                            child: Text(
+                              hasTaskData
+                                  ? '${taskStats!.completedTasks} of ${taskStats!.totalActiveTasks} tasks done'
+                                  : 'No active tasks yet',
+                              style: WorkspaceTokens.captionStyle(
+                                context: context,
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 11.5.sp,
+                              ),
                             ),
                           ),
+                          if (hasTaskData)
+                            Text(
+                              '$taskPct%',
+                              style: WorkspaceTokens.captionStyle(
+                                context: context,
+                                color: taskPct == 100
+                                    ? AppColors.greenColor
+                                    : AppColors.primaryColor,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.sp,
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (hasTaskData) ...[
+                        SizedBox(height: 7.h),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            WorkspaceTokens.pillRadius,
+                          ),
+                          child: LinearProgressIndicator(
+                            value: taskRatio,
+                            minHeight: 6.h,
+                            backgroundColor: isDark
+                                ? semantic.selectedSurface
+                                : AppColors.lightPurpleColor,
+                            valueColor: AlwaysStoppedAnimation(
+                              taskPct == 100
+                                  ? AppColors.greenColor
+                                  : AppColors.primaryColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                Row(
+                  children: [
+                    if (avatars.isNotEmpty) ...[
+                      WorkspaceAvatarStack(
+                        avatars: avatars,
+                        maxVisible: 4,
+                        avatarSize: 28.w,
+                      ),
+                      SizedBox(width: 8.w),
+                    ],
+                    Expanded(
+                      child: Wrap(
+                        spacing: 10.w,
+                        runSpacing: 4.h,
+                        children: [
+                          _MetaChip(
+                            icon: Icons.groups_outlined,
+                            label:
+                                '$membersCount ${membersCount == 1 ? 'member' : 'members'}',
+                          ),
+                          if (project.commitment.weeklyHours > 0)
+                            _MetaChip(
+                              icon: Icons.schedule_rounded,
+                              label: '${project.commitment.weeklyHours}h/w',
+                            ),
+                          if (project.totalOpenSeats > 0)
+                            _MetaChip(
+                              icon: Icons.event_seat_outlined,
+                              label: '${project.totalOpenSeats} open',
+                            ),
                         ],
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: WorkspacePrimaryButton(
-                    label: 'Open Workspace',
-                    icon: Icons.arrow_forward_rounded,
-                    onPressed: onTap,
-                    compact: true,
-                    fullWidth: false,
-                  ),
+                SizedBox(height: 14.h),
+                Divider(height: 1, color: semantic.divider),
+                SizedBox(height: 12.h),
+                Row(
+                  children: [
+                    Tooltip(
+                      message: 'Quick jump to Task Board',
+                      child: Material(
+                        color: isDark
+                            ? semantic.selectedSurface
+                            : AppColors.lightPurpleColor,
+                        borderRadius: BorderRadius.circular(12.r),
+                        child: InkWell(
+                          onTap: onMorePressed,
+                          borderRadius: BorderRadius.circular(12.r),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 11.w,
+                              vertical: 9.h,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.view_kanban_outlined,
+                                  size: 15.sp,
+                                  color: AppColors.primaryColor,
+                                ),
+                                SizedBox(width: 5.w),
+                                Text(
+                                  'Tasks',
+                                  style: WorkspaceTokens.captionStyle(
+                                    context: context,
+                                    color: AppColors.primaryColor,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12.sp,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: WorkspacePrimaryButton(
+                          label: 'Open Workspace',
+                          icon: Icons.arrow_forward_rounded,
+                          onPressed: onTap,
+                          compact: true,
+                          fullWidth: false,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
               ],
             ),
           ),
@@ -368,12 +388,17 @@ class _MetaChip extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13.5.sp, color: AppColors.lightPrimaryColor),
+        Icon(
+          icon,
+          size: 13.5.sp,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         SizedBox(width: 4.w),
         Text(
           label,
           style: WorkspaceTokens.captionStyle(
-            color: AppColors.textColor,
+            context: context,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
             fontSize: 11.5.sp,
           ),

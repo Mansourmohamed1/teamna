@@ -33,9 +33,9 @@ class VerificationProgressCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(AppSizes.lg.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,7 +47,7 @@ class VerificationProgressCard extends StatelessWidget {
                 'Your progress',
                 style: TextStyles.caption.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.blackColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -76,7 +76,7 @@ class VerificationProgressCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isActiveOrCompleted
                         ? AppColors.orangeColor
-                        : AppColors.bordercl,
+                        : Theme.of(context).colorScheme.outline,
                     borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                   ),
                 ),
@@ -111,7 +111,7 @@ class VerificationProgressCard extends StatelessWidget {
                           step.title,
                           style: TextStyles.caption.copyWith(
                             fontFamily: AppFonts.Poppins,
-                            color: AppColors.blackColor,
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -120,7 +120,9 @@ class VerificationProgressCard extends StatelessWidget {
                           step.subtitle,
                           style: TextStyles.caption2.copyWith(
                             fontFamily: AppFonts.Poppins,
-                            color: AppColors.blurcl,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                       ],

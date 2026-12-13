@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
 class ProfileSkillsSection extends StatelessWidget {
@@ -16,6 +17,7 @@ class ProfileSkillsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (skills.isEmpty) return const SizedBox.shrink();
+    final semantic = context.appColors;
     return WorkspaceSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -33,7 +35,9 @@ class ProfileSkillsSection extends StatelessWidget {
                       vertical: 6.h,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.lightPurpleColor,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? semantic.selected.withValues(alpha: 0.16)
+                          : AppColors.lightPurpleColor,
                       borderRadius: BorderRadius.circular(10.r),
                     ),
                     child: Text(

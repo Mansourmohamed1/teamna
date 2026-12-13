@@ -35,12 +35,12 @@ class ProjectReviewSummaryCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
         boxShadow: [
           BoxShadow(
-            color: AppColors.blackColor.withValues(alpha: 0.03),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.03),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -70,7 +70,7 @@ class ProjectReviewSummaryCard extends StatelessWidget {
                         projectName,
                         style: TextStyles.title2.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.blackColor,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -133,7 +133,7 @@ class _ReviewDetailRow extends StatelessWidget {
           label,
           style: TextStyles.caption2.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.blurcl,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         SizedBox(width: AppSizes.md.w),
@@ -143,7 +143,7 @@ class _ReviewDetailRow extends StatelessWidget {
             textAlign: TextAlign.end,
             style: TextStyles.caption2.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: AppColors.blackColor,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
             ),
           ),

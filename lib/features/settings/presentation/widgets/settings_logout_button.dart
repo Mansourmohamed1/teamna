@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class SettingsLogoutButton extends StatelessWidget {
   final VoidCallback onTap;
@@ -14,23 +15,23 @@ class SettingsLogoutButton extends StatelessWidget {
         width: double.infinity,
         child: OutlinedButton.icon(
           onPressed: onTap,
-          icon: const Icon(
+          icon: Icon(
             Icons.logout_rounded,
             size: 18,
-            color: Color(0xFFE5584F),
+            color: context.appColors.error,
           ),
-          label: const Text(
+          label: Text(
             'Log out',
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 15,
               fontWeight: FontWeight.w500,
-              color: Color(0xFFE5584F),
+              color: context.appColors.error,
             ),
           ),
           style: OutlinedButton.styleFrom(
-            backgroundColor: const Color(0xFFFFF8F3),
-            side: const BorderSide(color: Color(0xFFEBDDCF)),
+            backgroundColor: context.appColors.surface,
+            side: BorderSide(color: context.appColors.border),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),

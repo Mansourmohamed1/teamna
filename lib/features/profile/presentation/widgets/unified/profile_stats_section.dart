@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
 class ProfileStatsSection extends StatelessWidget {
-  const ProfileStatsSection({
-    super.key,
-    required this.profile,
-  });
+  const ProfileStatsSection({super.key, required this.profile});
 
   final UserProfileModel profile;
 
@@ -66,12 +64,18 @@ class _StatTile extends StatelessWidget {
         SizedBox(height: 6.h),
         Text(
           value,
-          style: WorkspaceTokens.headingStyle(fontSize: 16.sp),
+          style: WorkspaceTokens.headingStyle(
+            context: context,
+            fontSize: 16.sp,
+          ),
         ),
         SizedBox(height: 2.h),
         Text(
           label,
-          style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+          style: WorkspaceTokens.captionStyle(
+            context: context,
+            fontSize: 11.sp,
+          ),
           textAlign: TextAlign.center,
         ),
       ],
@@ -82,10 +86,7 @@ class _StatTile extends StatelessWidget {
 class _Divider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 36.h,
-      color: AppColors.bordercl,
-    );
+    final semantic = context.appColors;
+    return Container(width: 1, height: 36.h, color: semantic.divider);
   }
 }

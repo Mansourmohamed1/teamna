@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:isolate';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:t2mna/features/profile_wizard/data/model/profile_wizard_data.dart';
@@ -20,14 +22,20 @@ class CvParserService {
     );
 
     if (result == null || result.single.path == null || result.isEmpty) {
-      return null; 
+      return null;
     }
 
     try {
-      final bytes = await File(result.single.path!).readAsBytes();
-      final document = PdfDocument(inputBytes: bytes);
-      final rawText = PdfTextExtractor(document).extractText();
-      document.dispose();
+      final filePath = result.single.path!;
+      final rawText = await Isolate.run(() {
+        final bytes = File(filePath).readAsBytesSync();
+        final document = PdfDocument(inputBytes: bytes);
+        try {
+          return PdfTextExtractor(document).extractText();
+        } finally {
+          document.dispose();
+        }
+      });
 
       if (rawText.trim().isEmpty) {
         return const CvParseResult(
@@ -62,7 +70,6 @@ class CvParserService {
     final text = rawText.toLowerCase();
     int filled = 0;
 
-    
     if (text.contains('depi') || text.contains('digital egypt pioneers')) {
       data.initiativeIndex = 0;
       filled++;
@@ -82,7 +89,6 @@ class CvParserService {
       filled++;
     }
 
-    
     final trackAliases = <String, List<String>>{
       'Flutter': ['flutter', 'dart'],
       'Front-End': ['front-end', 'frontend', 'react', 'angular', 'vue'],
@@ -108,7 +114,6 @@ class CvParserService {
       }
     }
 
-    
     if (data.isDepi) {
       final roundMatch = RegExp(r'round\s*(\d+)').firstMatch(text);
       if (roundMatch != null) {
@@ -124,7 +129,6 @@ class CvParserService {
       }
     }
 
-    
     if (text.contains('alumni')) {
       data.status = 'Alumni';
       filled++;
@@ -136,7 +140,6 @@ class CvParserService {
       filled++;
     }
 
-    
     final skillAliases = <String, List<String>>{
       'Flutter': ['flutter'],
       'Dart': ['dart'],
@@ -161,7 +164,6 @@ class CvParserService {
     }
     if (matchedSkills > 0) filled++;
 
-  
     final githubMatch = RegExp(
       r'(https?:\/\/)?(www\.)?github\.com\/[A-Za-z0-9_-]+',
       caseSensitive: false,

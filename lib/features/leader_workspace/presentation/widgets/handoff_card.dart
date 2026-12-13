@@ -23,11 +23,11 @@ class HandoffCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(13),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(17),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: .04),
+          color: Theme.of(context).colorScheme.shadow.withValues(alpha: .04),
           blurRadius: 12,
           offset: const Offset(0, 4),
         ),

@@ -37,7 +37,7 @@ class HomeEmptyExperience extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyles.title2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.textColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
                   fontSize: 17.5.sp,
                 ),
@@ -47,7 +47,8 @@ class HomeEmptyExperience extends StatelessWidget {
                 'Discover open projects that match your skills, apply to join a team, and track every decision in real time.',
                 textAlign: TextAlign.center,
                 style: WorkspaceTokens.captionStyle(
-                  color: AppColors.lightPrimaryColor,
+                  context: context,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12.sp,
                 ).copyWith(height: 1.5),
               ),
@@ -97,9 +98,11 @@ class _JourneyIllustration extends StatelessWidget {
                 width: 44.w,
                 height: 44.w,
                 decoration: BoxDecoration(
-                  color: AppColors.whiteColor,
+                  color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(13.r),
-                  border: Border.all(color: AppColors.bordercl),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: AppColors.primaryColor.withValues(alpha: 0.08),

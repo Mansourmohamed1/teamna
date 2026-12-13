@@ -37,7 +37,7 @@ class WorkspaceTeamSummary extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.all(18.w),
-      decoration: WorkspaceOverviewStyle.cardDecoration(),
+      decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -34,7 +34,7 @@ class CustomLabeledTextField extends StatelessWidget {
           label,
           style: TextStyles.caption2.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.lightPrimaryColor,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -47,7 +47,7 @@ class CustomLabeledTextField extends StatelessWidget {
           onTapOutside: (_) => FocusScope.of(context).unfocus(),
           style: TextStyles.caption.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.blackColor,
+            color: Theme.of(context).colorScheme.onSurface,
             height: 1.5,
           ),
           decoration: InputDecoration(
@@ -58,7 +58,7 @@ class CustomLabeledTextField extends StatelessWidget {
               color: AppColors.blurcl,
             ),
             filled: true,
-            fillColor: AppColors.whiteColor,
+            fillColor: Theme.of(context).colorScheme.surface,
             prefixIcon: prefixIcon != null
                 ? Icon(
                     prefixIcon,
@@ -72,11 +72,15 @@ class CustomLabeledTextField extends StatelessWidget {
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-              borderSide: const BorderSide(color: AppColors.bordercl),
+              borderSide: BorderSide(
+                color: Theme.of(context).colorScheme.outline,
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-              borderSide: const BorderSide(color: AppColors.bordercl),
+              borderSide: BorderSide(
+                color: Theme.of(context).colorScheme.outline,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppSizes.radiusLg),

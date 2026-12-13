@@ -33,10 +33,12 @@ class TermSelectionCard extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
         decoration: BoxDecoration(
-          color: AppColors.whiteColor,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(AppSizes.radiusXl),
           border: Border.all(
-            color: isSelected ? AppColors.purple500 : AppColors.bordercl,
+            color: isSelected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.outline,
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -60,7 +62,7 @@ class TermSelectionCard extends StatelessWidget {
                     title,
                     style: TextStyles.caption.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.blackColor,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -69,7 +71,7 @@ class TermSelectionCard extends StatelessWidget {
                     subtitle,
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.lightPrimaryColor,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -83,7 +85,7 @@ class TermSelectionCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isSelected
                     ? AppColors.orangeColor
-                    : AppColors.whiteColor,
+                    : Theme.of(context).colorScheme.surface,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: isSelected

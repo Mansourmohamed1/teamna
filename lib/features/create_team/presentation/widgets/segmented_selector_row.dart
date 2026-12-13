@@ -28,7 +28,7 @@ class SegmentedSelectorRow extends StatelessWidget {
           title,
           style: TextStyles.body.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.blackColor,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -36,9 +36,9 @@ class SegmentedSelectorRow extends StatelessWidget {
         Container(
           padding: EdgeInsets.all(4.w),
           decoration: BoxDecoration(
-            color: AppColors.whiteColor,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-            border: Border.all(color: AppColors.bordercl),
+            border: Border.all(color: Theme.of(context).colorScheme.outline),
           ),
           child: Row(
             children: options.map((option) {
@@ -62,7 +62,7 @@ class SegmentedSelectorRow extends StatelessWidget {
                         fontFamily: AppFonts.Poppins,
                         color: isSelected
                             ? AppColors.whiteColor
-                            : AppColors.lightPrimaryColor,
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
                         fontWeight: isSelected
                             ? FontWeight.w600
                             : FontWeight.w500,

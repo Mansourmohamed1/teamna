@@ -44,7 +44,10 @@ class EditSkillsSection extends StatelessWidget {
           if (skills.isEmpty)
             Text(
               'No skills added yet. Tap "Add Skill" to highlight your stack.',
-              style: WorkspaceTokens.captionStyle(fontSize: 12.5.sp),
+              style: WorkspaceTokens.captionStyle(
+                context: context,
+                fontSize: 12.5.sp,
+              ),
             )
           else
             Wrap(
@@ -141,10 +144,7 @@ class _AddSkillDialogState extends State<_AddSkillDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          onPressed: _submit,
-          child: const Text('Add'),
-        ),
+        ElevatedButton(onPressed: _submit, child: const Text('Add')),
       ],
     );
   }

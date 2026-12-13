@@ -4,8 +4,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/project_image_resolver.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class ProjectLeaderCard extends StatelessWidget {
   final String leaderName;
@@ -27,6 +27,7 @@ class ProjectLeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     final cleanName = leaderName.trim().isEmpty
         ? 'Project Leader'
         : leaderName.trim();
@@ -47,7 +48,7 @@ class ProjectLeaderCard extends StatelessWidget {
     ];
 
     return Material(
-      color: AppColors.whiteColor,
+      color: semantic.card,
       borderRadius: BorderRadius.circular(18.r),
       child: InkWell(
         onTap: onTap,
@@ -56,12 +57,10 @@ class ProjectLeaderCard extends StatelessWidget {
           padding: EdgeInsets.all(14.w),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18.r),
-            border: Border.all(
-              color: AppColors.primaryColor.withValues(alpha: 0.08),
-            ),
+            border: Border.all(color: semantic.border),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primaryColor.withValues(alpha: 0.045),
+                color: semantic.overlay.withValues(alpha: 0.045),
                 blurRadius: 14,
                 offset: const Offset(0, 5),
               ),
@@ -73,7 +72,7 @@ class ProjectLeaderCard extends StatelessWidget {
                 width: 46.w,
                 height: 46.w,
                 decoration: BoxDecoration(
-                  color: AppColors.lightPurpleColor,
+                  color: semantic.selectedSurface,
                   shape: BoxShape.circle,
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -88,7 +87,7 @@ class ProjectLeaderCard extends StatelessWidget {
                           initials,
                           style: TextStyles.caption.copyWith(
                             fontFamily: AppFonts.Poppins,
-                            color: AppColors.primaryColor,
+                            color: semantic.selected,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -97,7 +96,7 @@ class ProjectLeaderCard extends StatelessWidget {
                         initials,
                         style: TextStyles.caption.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.primaryColor,
+                          color: semantic.selected,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -116,7 +115,7 @@ class ProjectLeaderCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyles.body.copyWith(
                               fontFamily: AppFonts.Poppins,
-                              color: AppColors.textColor,
+                              color: semantic.textPrimary,
                               fontWeight: FontWeight.w700,
                               fontSize: 14.5.sp,
                             ),
@@ -130,7 +129,7 @@ class ProjectLeaderCard extends StatelessWidget {
                               vertical: 2.h,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.lightGreenColor,
+                              color: semantic.success.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(
                                 AppSizes.radiusRound,
                               ),
@@ -141,14 +140,14 @@ class ProjectLeaderCard extends StatelessWidget {
                                 Icon(
                                   Icons.verified_rounded,
                                   size: 11.sp,
-                                  color: AppColors.greenColor,
+                                  color: semantic.success,
                                 ),
                                 SizedBox(width: 3.w),
                                 Text(
                                   'Verified',
                                   style: TextStyles.caption2.copyWith(
                                     fontFamily: AppFonts.Poppins,
-                                    color: AppColors.greenColor,
+                                    color: semantic.success,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 9.5.sp,
                                   ),
@@ -166,7 +165,7 @@ class ProjectLeaderCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.caption2.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.greyColor,
+                        color: semantic.textSecondary,
                         fontSize: 11.5.sp,
                       ),
                     ),
@@ -177,7 +176,7 @@ class ProjectLeaderCard extends StatelessWidget {
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 20.sp,
-                  color: AppColors.lightPrimaryColor,
+                  color: semantic.textSecondary,
                 ),
             ],
           ),
