@@ -9,9 +9,11 @@ import 'package:t2mna/features/project_workspace/data/models/project_workspace.d
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
+import 'package:t2mna/features/task_management/data/models/task_submission_model.dart';
 import 'package:t2mna/features/task_management/data/repositories/task_repository_impl.dart';
 import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dart';
 import 'package:t2mna/features/task_management/presentation/widgets/task_form_sheet.dart';
+import 'package:t2mna/features/task_management/presentation/widgets/task_submission_section.dart';
 import 'package:t2mna/features/task_management/presentation/widgets/task_visual_helpers.dart';
 
 class TaskDetailScreen extends StatefulWidget {
@@ -44,11 +46,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   StreamSubscription<List<TaskCommentModel>>? _commentsSubscription;
   StreamSubscription<List<TaskActivityModel>>? _activitySubscription;
   StreamSubscription<List<ProjectTaskModel>>? _tasksSubscription;
+  StreamSubscription<List<TaskSubmissionModel>>? _submissionsSubscription;
 
   final _commentController = TextEditingController();
   List<TaskCommentModel> _comments = const [];
   List<TaskActivityModel> _activity = const [];
   List<ProjectTaskModel> _subtasks = const [];
+  List<TaskSubmissionModel> _submissions = const [];
   String? _error;
   bool _submitting = false;
 
@@ -69,6 +73,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         .watchActivity(widget.project.id, _task.id)
         .listen((items) {
           if (mounted) setState(() => _activity = items);
+        }, onError: _setError);
+    _submissionsSubscription = _useCases
+        .watchSubmissions(widget.project.id, _task.id)
+        .listen((items) {
+          if (mounted) setState(() => _submissions = items);
         }, onError: _setError);
     _tasksSubscription = _useCases.watchTasks(widget.project.id).listen((
       tasks,
@@ -95,6 +104,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     _commentsSubscription?.cancel();
     _activitySubscription?.cancel();
     _tasksSubscription?.cancel();
+    _submissionsSubscription?.cancel();
     _commentController.dispose();
     super.dispose();
   }
@@ -161,6 +171,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     children: [
                       _TaskIdentityHero(task: _task),
                       SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
+                      ),
+                      SizedBox(height: 14.h),
                       WorkspaceSurface(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,7 +204,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               Wrap(
                                 spacing: 7.w,
                                 runSpacing: 7.h,
-                                children: ProjectTaskStatus.values.map((s) {
+                                children: ProjectTaskStatus.values
+                                    .where(
+                                      (s) =>
+                                          widget.canManage ||
+                                          s != ProjectTaskStatus.done,
+                                    )
+                                    .map((s) {
                                   final active = _task.status == s;
                                   final color = TaskVisuals.statusColor(s);
                                   final soft = TaskVisuals.statusSoftColor(s);
@@ -252,6 +277,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         ),
                       ),
                       SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
+                      ),
+                      SizedBox(height: 14.h),
                       WorkspaceSurface(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,6 +305,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             ),
                           ],
                         ),
+                      ),
+                      SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
                       ),
                       SizedBox(height: 14.h),
                       WorkspaceSurface(
@@ -351,6 +394,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             ),
                           ],
                         ),
+                      ),
+                      SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
                       ),
                       SizedBox(height: 14.h),
                       WorkspaceSurface(
@@ -475,6 +527,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         ),
                       ),
                       SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
+                      ),
+                      SizedBox(height: 14.h),
                       WorkspaceSurface(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,6 +570,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               }),
                           ],
                         ),
+                      ),
+                      SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
                       ),
                       SizedBox(height: 14.h),
                       WorkspaceSurface(

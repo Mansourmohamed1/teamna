@@ -1,5 +1,10 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:t2mna/core/services/upload/cloudinary_upload_service.dart';
+import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
+import 'package:t2mna/features/task_management/data/models/task_submission_model.dart';
 
 abstract class TaskRemoteDataSource {
   Stream<List<ProjectTaskModel>> watchTasks(String projectId);
@@ -36,6 +41,30 @@ abstract class TaskRemoteDataSource {
     required String projectId,
     required String taskId,
     required String actorId,
+  });
+  Stream<List<TaskSubmissionModel>> watchSubmissions(
+    String projectId,
+    String taskId,
+  );
+  Future<String> uploadSubmissionAttachment({
+    required File file,
+    required UploadFileType fileType,
+    void Function(double progress)? onProgress,
+  });
+  Future<void> submitTaskForReview({
+    required String projectId,
+    required String taskId,
+    required String userId,
+    required String notes,
+    required List<TaskAttachmentModel> attachments,
+  });
+  Future<void> reviewSubmission({
+    required String projectId,
+    required String taskId,
+    required String submissionId,
+    required String reviewerId,
+    required bool approved,
+    String? comment,
   });
 }
 
@@ -252,5 +281,158 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
       'createdAt': FieldValue.serverTimestamp(),
     });
     await batch.commit();
+  }
+
+  MediaUploadService get _uploadService => CloudinaryUploadService();
+
+  @override
+  Stream<List<TaskSubmissionModel>> watchSubmissions(
+    String projectId,
+    String taskId,
+  ) {
+    return _tasks(projectId)
+        .doc(taskId)
+        .collection('submissions')
+        .orderBy('submittedAt', descending: true)
+        .snapshots()
+        .map(
+          (snap) => snap.docs
+              .map(
+                (doc) => TaskSubmissionModel.fromFirestore(
+                  doc.id,
+                  projectId,
+                  taskId,
+                  doc.data(),
+                ),
+              )
+              .toList(),
+        );
+  }
+
+  @override
+  Future<String> uploadSubmissionAttachment({
+    required File file,
+    required UploadFileType fileType,
+    void Function(double progress)? onProgress,
+  }) {
+    return _uploadService.uploadFile(
+      file: file,
+      fileType: fileType,
+      folder: 'task_submissions',
+      onProgress: onProgress,
+    );
+  }
+
+  @override
+  Future<void> submitTaskForReview({
+    required String projectId,
+    required String taskId,
+    required String userId,
+    required String notes,
+    required List<TaskAttachmentModel> attachments,
+  }) async {
+    final taskRef = _tasks(projectId).doc(taskId);
+    await _firestore.runTransaction((tx) async {
+      final taskSnap = await tx.get(taskRef);
+      if (!taskSnap.exists || taskSnap.data() == null) {
+        throw StateError('Task not found.');
+      }
+      final data = taskSnap.data()!;
+      if (data['archivedAt'] != null) {
+        throw StateError('Archived tasks cannot be submitted.');
+      }
+      final status = (data['status'] ?? '').toString();
+      if (status == ProjectTaskStatus.inReview.name) {
+        throw StateError('A submission is already pending review.');
+      }
+      if (status == ProjectTaskStatus.done.name) {
+        throw StateError('This task is already completed.');
+      }
+
+      final submissionRef = taskRef.collection('submissions').doc();
+      tx.set(submissionRef, {
+        'submittedBy': userId,
+        'submittedAt': FieldValue.serverTimestamp(),
+        'notes': notes.trim(),
+        'attachments': attachments.map((a) => a.toMap()).toList(),
+        'status': TaskSubmissionStatus.pending.name,
+        'reviewedBy': null,
+        'reviewedAt': null,
+        'reviewComment': null,
+      });
+
+      tx.update(taskRef, {
+        'status': ProjectTaskStatus.inReview.name,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      tx.set(taskRef.collection('activity').doc(), {
+        'actorId': userId,
+        'type': 'task_submitted_for_review',
+        'details': {'submissionId': submissionRef.id},
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  @override
+  Future<void> reviewSubmission({
+    required String projectId,
+    required String taskId,
+    required String submissionId,
+    required String reviewerId,
+    required bool approved,
+    String? comment,
+  }) async {
+    final trimmedComment = comment?.trim() ?? '';
+    if (!approved && trimmedComment.isEmpty) {
+      throw ArgumentError('A review comment is required when requesting changes.');
+    }
+
+    final taskRef = _tasks(projectId).doc(taskId);
+    final submissionRef = taskRef.collection('submissions').doc(submissionId);
+
+    await _firestore.runTransaction((tx) async {
+      final subSnap = await tx.get(submissionRef);
+      if (!subSnap.exists || subSnap.data() == null) {
+        throw StateError('Submission not found.');
+      }
+      final subData = subSnap.data()!;
+      if (subData['submittedBy'] == reviewerId) {
+        throw StateError('You cannot review your own submission.');
+      }
+      if (subData['status'] != TaskSubmissionStatus.pending.name) {
+        throw StateError('This submission has already been reviewed.');
+      }
+
+      final nextSubmissionStatus = approved
+          ? TaskSubmissionStatus.approved.name
+          : TaskSubmissionStatus.changesRequested.name;
+      final nextTaskStatus = approved
+          ? ProjectTaskStatus.done.name
+          : ProjectTaskStatus.inProgress.name;
+
+      tx.update(submissionRef, {
+        'status': nextSubmissionStatus,
+        'reviewedBy': reviewerId,
+        'reviewedAt': FieldValue.serverTimestamp(),
+        'reviewComment': trimmedComment.isEmpty ? null : trimmedComment,
+      });
+
+      tx.update(taskRef, {
+        'status': nextTaskStatus,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      tx.set(taskRef.collection('activity').doc(), {
+        'actorId': reviewerId,
+        'type': approved ? 'submission_approved' : 'submission_changes_requested',
+        'details': {
+          'submissionId': submissionId,
+          if (trimmedComment.isNotEmpty) 'comment': trimmedComment,
+        },
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    });
   }
 }
