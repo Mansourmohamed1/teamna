@@ -73,6 +73,7 @@ class ProjectCoverImage extends StatelessWidget {
         fit: fit,
         width: double.infinity,
         height: double.infinity,
+        memCacheWidth: 800,
         fadeInDuration: disableAnimations
             ? Duration.zero
             : const Duration(milliseconds: 220),

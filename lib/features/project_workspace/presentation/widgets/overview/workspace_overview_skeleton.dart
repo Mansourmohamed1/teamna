@@ -4,6 +4,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/overview/workspace_overview_theme.dart';
 
 class WorkspaceOverviewSkeleton extends StatelessWidget {
@@ -13,6 +14,8 @@ class WorkspaceOverviewSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Skeletonizer(
       enabled: true,
+      effect: AppTheme.shimmerEffect(context),
+      containersColor: context.appColors.card,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
@@ -65,7 +68,7 @@ class WorkspaceOverviewSkeleton extends StatelessWidget {
           SizedBox(height: 16.h),
           Container(
             padding: EdgeInsets.all(18.w),
-            decoration: WorkspaceOverviewStyle.cardDecoration(),
+            decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
             child: Row(
               children: [
                 CircleAvatar(radius: 38.r),
@@ -104,7 +107,7 @@ class WorkspaceOverviewSkeleton extends StatelessWidget {
           SizedBox(height: 16.h),
           Container(
             padding: EdgeInsets.all(18.w),
-            decoration: WorkspaceOverviewStyle.cardDecoration(),
+            decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -125,7 +128,7 @@ class _StatSkeletonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(14.w),
-      decoration: WorkspaceOverviewStyle.cardDecoration(),
+      decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [Text('00'), SizedBox(height: 10), Text('Task Status')],

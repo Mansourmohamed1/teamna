@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/leader_workspace/presentation/widgets/overview/overview_card.dart';
 import 'package:t2mna/features/leader_workspace/presentation/widgets/workspace_common_widgets.dart';
@@ -97,7 +98,7 @@ class WorkspaceOverview extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
-              color: AppColors.lighRedColor,
+              color: context.appColors.error.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(15),
             ),
             child: Row(
@@ -106,12 +107,12 @@ class WorkspaceOverview extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.appColors.card,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     Icons.warning_amber_rounded,
-                    color: AppColors.redColor,
+                    color: context.appColors.error,
                     size: 25,
                   ),
                 ),
@@ -123,7 +124,7 @@ class WorkspaceOverview extends StatelessWidget {
                       Text(
                         '1 task is blocked',
                         style: TextStyles.caption.copyWith(
-                          color: AppColors.blackColor,
+                          color: context.appColors.textPrimary,
                           fontWeight: FontWeight.w500,
                           fontSize: 18,
                         ),
@@ -132,13 +133,13 @@ class WorkspaceOverview extends StatelessWidget {
                         'Rider map is waiting on the Auth API',
                         overflow: TextOverflow.ellipsis,
                         style: TextStyles.caption.copyWith(
-                          color: AppColors.greyColor,
+                          color: context.appColors.textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.redColor),
+                Icon(Icons.chevron_right, color: context.appColors.error),
               ],
             ),
           ),

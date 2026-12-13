@@ -137,7 +137,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
       child: widget.embedded
           ? _buildBoard(context)
           : Scaffold(
-              backgroundColor: AppColors.backgroundColor,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
               appBar: MainAppBar(
                 title: widget.onlyAssignedToCurrentUser
                     ? 'My Tasks'
@@ -249,7 +249,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
                     value: status,
                     label: TaskVisuals.statusLabel(status),
                     count: statusCounts[status] ?? 0,
-                    dotColor: TaskVisuals.statusColor(status),
+                    dotColor: TaskVisuals.statusColor(status, context: context),
                   ),
                 ),
               ],
@@ -450,7 +450,7 @@ class _TaskColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = TaskVisuals.statusColor(status);
+    final statusColor = TaskVisuals.statusColor(status, context: context);
     return Padding(
       padding: EdgeInsets.only(bottom: 16.h),
       child: Column(
@@ -469,13 +469,16 @@ class _TaskColumn extends StatelessWidget {
               SizedBox(width: 8.w),
               Text(
                 TaskVisuals.statusLabel(status),
-                style: WorkspaceTokens.sectionTitleStyle(),
+                style: WorkspaceTokens.sectionTitleStyle(context: context),
               ),
               SizedBox(width: 8.w),
               WorkspaceTagPill(
                 label: '${tasks.length}',
                 color: statusColor,
-                backgroundColor: TaskVisuals.statusSoftColor(status),
+                backgroundColor: TaskVisuals.statusSoftColor(
+                  status,
+                  context: context,
+                ),
               ),
             ],
           ),
@@ -516,7 +519,10 @@ class _ActiveFiltersStrip extends StatelessWidget {
         WorkspaceTagPill(
           label: 'Priority: ${TaskVisuals.priorityLabel(priority!)}',
           color: TaskVisuals.priorityColor(priority!),
-          backgroundColor: TaskVisuals.prioritySoftColor(priority!),
+          backgroundColor: TaskVisuals.prioritySoftColor(
+            priority!,
+            context: context,
+          ),
         ),
       if (type != null)
         WorkspaceTagPill(label: 'Type: ${TaskVisuals.typeLabel(type!)}'),
@@ -557,6 +563,7 @@ class _ActiveFiltersStrip extends StatelessWidget {
             child: Text(
               'Clear',
               style: WorkspaceTokens.captionStyle(
+                context: context,
                 color: AppColors.redColor,
                 fontWeight: FontWeight.w700,
               ),

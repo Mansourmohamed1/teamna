@@ -52,7 +52,7 @@ class AttentionRequiredCard extends StatelessWidget {
               width: 34.w,
               height: 34.w,
               decoration: BoxDecoration(
-                color: AppColors.whiteColor,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(10.r),
               ),
               child: Icon(
@@ -70,7 +70,7 @@ class AttentionRequiredCard extends StatelessWidget {
                     'All clear',
                     style: TextStyles.caption.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.textColor,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w700,
                       fontSize: 13.5.sp,
                     ),
@@ -81,7 +81,7 @@ class AttentionRequiredCard extends StatelessWidget {
                         : 'No overdue or blocked assigned tasks.',
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.greyColor,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 11.5.sp,
                     ),
                   ),
@@ -97,7 +97,7 @@ class AttentionRequiredCard extends StatelessWidget {
       final nextTask = summary.nextDueTask!;
       return Container(
         padding: EdgeInsets.all(16.w),
-        decoration: WorkspaceOverviewStyle.cardDecoration(),
+        decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -105,7 +105,7 @@ class AttentionRequiredCard extends StatelessWidget {
               'Up Next',
               style: TextStyles.body.copyWith(
                 fontFamily: AppFonts.Poppins,
-                color: AppColors.textColor,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w700,
                 fontSize: 15.5.sp,
               ),
@@ -137,6 +137,7 @@ class AttentionRequiredCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: WorkspaceOverviewStyle.cardDecoration(
+        context: context,
         borderColor:
             (summary.overdueTasks.isNotEmpty || summary.blockedTasks.isNotEmpty)
             ? AppColors.redColor.withValues(alpha: 0.25)
@@ -162,7 +163,7 @@ class AttentionRequiredCard extends StatelessWidget {
                   'Attention Required',
                   style: TextStyles.body.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.textColor,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                     fontSize: 15.5.sp,
                   ),
@@ -297,7 +298,7 @@ class _AttentionRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.caption.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.textColor,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                         fontSize: 13.sp,
                       ),
@@ -309,7 +310,7 @@ class _AttentionRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.caption2.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.greyColor,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 11.5.sp,
                       ),
                     ),

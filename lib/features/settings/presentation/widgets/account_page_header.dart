@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'account_colors.dart';
-
 class AccountPageHeader extends StatelessWidget {
   const AccountPageHeader({super.key});
 
@@ -15,21 +13,21 @@ class AccountPageHeader extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AccountColors.white,
-              border: Border.all(color: AccountColors.border),
+              color: Theme.of(context).colorScheme.surface,
+              border: Border.all(color: Theme.of(context).colorScheme.outline),
               borderRadius: BorderRadius.circular(20),
             ),
             child: IconButton(
               padding: EdgeInsets.zero,
-              icon: const Icon(
+              icon: Icon(
                 Icons.arrow_back,
-                color: AccountColors.primary,
+                color: Theme.of(context).colorScheme.onSurface,
                 size: 20,
               ),
               onPressed: () => Navigator.pop(context),
             ),
           ),
-          const Expanded(
+          Expanded(
             child: Center(
               child: Text(
                 'Account',
@@ -37,7 +35,7 @@ class AccountPageHeader extends StatelessWidget {
                   fontFamily: 'Poppins',
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
-                  color: AccountColors.primary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),

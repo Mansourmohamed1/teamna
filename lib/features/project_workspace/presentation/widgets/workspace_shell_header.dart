@@ -133,6 +133,7 @@ class WorkspaceShellHeader extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: WorkspaceTokens.cardTitleStyle(
+                          context: context,
                           fontSize: compact ? 18.sp : 20.sp,
                           color: Colors.white,
                         ).copyWith(height: 1.2),
@@ -150,10 +151,8 @@ class WorkspaceShellHeader extends StatelessWidget {
             height: curveHeight,
             child: Container(
               decoration: BoxDecoration(
-                color: AppColors.backgroundColor,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(24.r),
-                ),
+                color: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
               ),
             ),
           ),
@@ -175,9 +174,7 @@ class _TranslucentBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(WorkspaceTokens.pillRadius),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.28),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
       ),
       child: Text(
         label,
@@ -211,20 +208,14 @@ class _HeaderIconButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: Colors.black.withValues(alpha: 0.36),
-        shape: const CircleBorder(
-          side: BorderSide(color: Colors.white24),
-        ),
+        shape: const CircleBorder(side: BorderSide(color: Colors.white24)),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
           child: SizedBox(
             width: 38.w,
             height: 38.w,
-            child: Icon(
-              icon,
-              size: 19.sp,
-              color: Colors.white,
-            ),
+            child: Icon(icon, size: 19.sp, color: Colors.white),
           ),
         ),
       ),

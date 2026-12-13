@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/profile/data/datasources/profile_firebase_datasource.dart';
@@ -280,13 +279,15 @@ class _ProfileViewState extends State<ProfileView> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundColor,
-        body: TeamnaHomeBackground(child: const Center(child: CircularProgressIndicator())),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: TeamnaHomeBackground(
+          child: const Center(child: CircularProgressIndicator()),
+        ),
       );
     }
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: TeamnaHomeBackground(
         child: SafeArea(
           bottom: false,
@@ -304,30 +305,30 @@ class _ProfileViewState extends State<ProfileView> {
                   onSettingsTap: _openSettings,
                 ),
                 SizedBox(height: AppSizes.lg.h),
-        
+
                 ProfileInfoCard(profile: _profile, onEditTap: _openEditProfile),
                 SizedBox(height: AppSizes.md.h),
-        
+
                 ProfileVerifiedBanner(
                   title: _profile.verificationTitle,
                   subtitle: _profile.verificationDate,
                   onTap: _openVerification,
                 ),
                 SizedBox(height: AppSizes.md.h),
-        
+
                 ProfileStatsCard(
                   projectsCount: _profile.projectsCount,
                   applicationsCount: _profile.applicationsCount,
                   avgMatchPercentage: _profile.avgMatchPercentage,
                 ),
                 SizedBox(height: AppSizes.md.h),
-        
+
                 ProfileSkillsCard(
                   skills: _profile.skills,
                   primarySkill: _profile.primarySkill,
                 ),
                 SizedBox(height: AppSizes.md.h),
-        
+
                 BlocBuilder<HomeCubit, HomeState>(
                   builder: (_, state) => ProfileActivityTimeline(
                     activities: state is HomeLoaded

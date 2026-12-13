@@ -67,6 +67,8 @@ class WorkspaceAvatar extends StatelessWidget {
             ? CachedNetworkImage(
                 imageUrl: resolvedPhoto,
                 fit: BoxFit.cover,
+                memCacheWidth: (size * 3).round(),
+                memCacheHeight: (size * 3).round(),
                 placeholder: (_, _) => _InitialsFallback(
                   initials: resolvedInitials,
                   backgroundColor: bg,

@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 abstract final class WorkspaceTokens {
   static double get cardRadius => 20.r;
@@ -20,19 +21,30 @@ abstract final class WorkspaceTokens {
   static const Color softOrange = Color(0xFFFFF1E4);
 
   static BoxDecoration cardDecoration({
+    BuildContext? context,
     Color? color,
     Color? borderColor,
     double? radius,
     bool elevated = true,
   }) {
+    final isDark =
+        context != null && Theme.of(context).brightness == Brightness.dark;
+    final effectiveSurface = context == null
+        ? AppColors.whiteColor
+        : context.appColors.card;
+    final effectiveBorder = context == null
+        ? AppColors.bordercl
+        : context.appColors.border;
     return BoxDecoration(
-      color: color ?? AppColors.whiteColor,
+      color: color ?? effectiveSurface,
       borderRadius: BorderRadius.circular(radius ?? cardRadius),
-      border: Border.all(color: borderColor ?? AppColors.bordercl),
+      border: Border.all(color: borderColor ?? effectiveBorder),
       boxShadow: elevated
           ? [
               BoxShadow(
-                color: AppColors.primaryColor.withValues(alpha: 0.045),
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.18)
+                    : AppColors.primaryColor.withValues(alpha: 0.045),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -41,45 +53,55 @@ abstract final class WorkspaceTokens {
     );
   }
 
-  static TextStyle headingStyle({double? fontSize, Color? color}) =>
-      TextStyles.title2.copyWith(
-        fontFamily: AppFonts.Poppins,
-        color: color ?? AppColors.textColor,
-        fontWeight: FontWeight.w700,
-        fontSize: fontSize ?? 18.sp,
-      );
+  static TextStyle headingStyle({
+    BuildContext? context,
+    double? fontSize,
+    Color? color,
+  }) => TextStyles.title2.copyWith(
+    fontFamily: AppFonts.Poppins,
+    color: color ?? (context?.appColors.textPrimary ?? AppColors.textColor),
+    fontWeight: FontWeight.w700,
+    fontSize: fontSize ?? 18.sp,
+  );
 
-  static TextStyle sectionTitleStyle({Color? color}) =>
+  static TextStyle sectionTitleStyle({BuildContext? context, Color? color}) =>
       TextStyles.body.copyWith(
         fontFamily: AppFonts.Poppins,
-        color: color ?? AppColors.textColor,
+        color: color ?? (context?.appColors.textPrimary ?? AppColors.textColor),
         fontWeight: FontWeight.w700,
         fontSize: 16.sp,
       );
 
-  static TextStyle cardTitleStyle({Color? color, double? fontSize}) =>
-      TextStyles.body.copyWith(
-        fontFamily: AppFonts.Poppins,
-        color: color ?? AppColors.textColor,
-        fontWeight: FontWeight.w700,
-        fontSize: fontSize ?? 15.sp,
-      );
+  static TextStyle cardTitleStyle({
+    BuildContext? context,
+    Color? color,
+    double? fontSize,
+  }) => TextStyles.body.copyWith(
+    fontFamily: AppFonts.Poppins,
+    color: color ?? (context?.appColors.textPrimary ?? AppColors.textColor),
+    fontWeight: FontWeight.w700,
+    fontSize: fontSize ?? 15.sp,
+  );
 
-  static TextStyle bodyStyle({Color? color, double? fontSize}) =>
-      TextStyles.caption.copyWith(
-        fontFamily: AppFonts.Poppins,
-        color: color ?? AppColors.textColor,
-        fontSize: fontSize ?? 13.sp,
-        height: 1.45,
-      );
+  static TextStyle bodyStyle({
+    BuildContext? context,
+    Color? color,
+    double? fontSize,
+  }) => TextStyles.caption.copyWith(
+    fontFamily: AppFonts.Poppins,
+    color: color ?? (context?.appColors.textPrimary ?? AppColors.textColor),
+    fontSize: fontSize ?? 13.sp,
+    height: 1.45,
+  );
 
   static TextStyle captionStyle({
+    BuildContext? context,
     Color? color,
     double? fontSize,
     FontWeight fontWeight = FontWeight.w500,
   }) => TextStyles.caption2.copyWith(
     fontFamily: AppFonts.Poppins,
-    color: color ?? AppColors.greyColor,
+    color: color ?? (context?.appColors.textSecondary ?? AppColors.greyColor),
     fontSize: fontSize ?? 11.5.sp,
     fontWeight: fontWeight,
   );

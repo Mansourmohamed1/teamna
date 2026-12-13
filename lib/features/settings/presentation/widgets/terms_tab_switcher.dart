@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'terms_colors.dart';
-
 class TermsTabSwitcher extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onChanged;
@@ -17,17 +15,20 @@ class TermsTabSwitcher extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: TermsColors.white,
-        border: Border.all(color: TermsColors.border),
+        color: Theme.of(context).colorScheme.surface,
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
-        children: [_tab('Terms of use', 0), _tab('Privacy policy', 1)],
+        children: [
+          _tab(context, 'Terms of use', 0),
+          _tab(context, 'Privacy policy', 1),
+        ],
       ),
     );
   }
 
-  Widget _tab(String title, int index) {
+  Widget _tab(BuildContext context, String title, int index) {
     final selected = selectedIndex == index;
 
     return Expanded(
@@ -37,7 +38,9 @@ class TermsTabSwitcher extends StatelessWidget {
           height: 38,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? TermsColors.purple : Colors.transparent,
+            color: selected
+                ? Theme.of(context).colorScheme.primary
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
@@ -46,7 +49,9 @@ class TermsTabSwitcher extends StatelessWidget {
               fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: selected ? TermsColors.white : TermsColors.secondary,
+              color: selected
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),

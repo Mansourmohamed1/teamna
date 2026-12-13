@@ -6,6 +6,7 @@ import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/project_image_resolver.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class ExploreHeader extends StatelessWidget {
   const ExploreHeader({
@@ -23,6 +24,7 @@ class ExploreHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -30,7 +32,7 @@ class ExploreHeader extends StatelessWidget {
           width: 44.w,
           height: 44.w,
           decoration: BoxDecoration(
-            color: AppColors.whiteColor.withValues(alpha: 0.92),
+            color: semantic.surface,
             borderRadius: BorderRadius.circular(14.r),
             border: Border.all(
               color: AppColors.primaryColor.withValues(alpha: 0.12),
@@ -69,7 +71,7 @@ class ExploreHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyles.headline2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.textColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
                   fontSize: 21.sp,
                   height: 1.15,
@@ -82,7 +84,7 @@ class ExploreHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.lightPrimaryColor,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 11.5.sp,
                 ),
               ),
@@ -128,6 +130,7 @@ class _HeaderIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return Semantics(
       button: true,
       label: tooltip,
@@ -135,7 +138,7 @@ class _HeaderIconButton extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Material(
-            color: AppColors.whiteColor.withValues(alpha: 0.92),
+            color: semantic.surface,
             borderRadius: BorderRadius.circular(14.r),
             child: InkWell(
               onTap: onTap,
@@ -204,15 +207,15 @@ class ExploreSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       height: 50.h,
       padding: EdgeInsets.symmetric(horizontal: 14.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor.withValues(alpha: 0.94),
+        color: semantic.surface,
         borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(
-          color: AppColors.primaryColor.withValues(alpha: 0.10),
-        ),
+        border: Border.all(color: semantic.border),
         boxShadow: [
           BoxShadow(
             color: AppColors.primaryColor.withValues(alpha: 0.055),
@@ -237,14 +240,14 @@ class ExploreSearchBar extends StatelessWidget {
               onTapOutside: (_) => FocusScope.of(context).unfocus(),
               style: TextStyles.caption.copyWith(
                 fontFamily: AppFonts.Poppins,
-                color: AppColors.textColor,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 13.sp,
               ),
               decoration: InputDecoration(
                 hintText: 'Search projects, domains, skills, or stacks...',
                 hintStyle: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.blurcl,
+                  color: semantic.hint,
                   fontSize: 12.sp,
                 ),
                 border: InputBorder.none,
@@ -262,7 +265,7 @@ class ExploreSearchBar extends StatelessWidget {
               icon: Icon(
                 Icons.close_rounded,
                 size: 18.sp,
-                color: AppColors.lightPrimaryColor,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           Container(
@@ -322,6 +325,7 @@ class ExploreDomainFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     final disableAnimations =
         MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
@@ -351,14 +355,12 @@ class ExploreDomainFilters extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 padding: EdgeInsets.symmetric(horizontal: 13.w, vertical: 8.h),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.primaryColor
-                      : AppColors.whiteColor.withValues(alpha: 0.92),
+                  color: isSelected ? AppColors.primaryColor : semantic.surface,
                   borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                   border: Border.all(
                     color: isSelected
                         ? AppColors.primaryColor
-                        : AppColors.primaryColor.withValues(alpha: 0.14),
+                        : semantic.border,
                   ),
                   boxShadow: isSelected
                       ? [
@@ -389,7 +391,7 @@ class ExploreDomainFilters extends StatelessWidget {
                         fontFamily: AppFonts.Poppins,
                         color: isSelected
                             ? AppColors.whiteColor
-                            : AppColors.textColor,
+                            : Theme.of(context).colorScheme.onSurface,
                         fontWeight: isSelected
                             ? FontWeight.w600
                             : FontWeight.w500,

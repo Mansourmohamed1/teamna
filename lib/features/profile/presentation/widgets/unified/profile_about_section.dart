@@ -23,7 +23,7 @@ class ProfileAboutSection extends StatelessWidget {
           SizedBox(height: 8.h),
           Text(
             bio.trim(),
-            style: WorkspaceTokens.bodyStyle(fontSize: 13.sp),
+            style: WorkspaceTokens.bodyStyle(context: context, fontSize: 13.sp),
           ),
         ],
       ),

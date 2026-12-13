@@ -21,12 +21,12 @@ class HandoffSummaryCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(AppSizes.xl.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
         boxShadow: [
           BoxShadow(
-            color: AppColors.blackColor.withValues(alpha: 0.03),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.03),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -86,7 +86,7 @@ class SummaryCheckItem extends StatelessWidget {
                 title,
                 style: TextStyles.caption.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.blackColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -95,7 +95,7 @@ class SummaryCheckItem extends StatelessWidget {
                 subtitle,
                 style: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.blurcl,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

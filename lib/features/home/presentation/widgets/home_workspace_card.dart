@@ -67,7 +67,10 @@ class HomeWorkspaceCard extends StatelessWidget {
                     projectName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: WorkspaceTokens.cardTitleStyle(fontSize: 14.5.sp),
+                    style: WorkspaceTokens.cardTitleStyle(
+                      context: context,
+                      fontSize: 14.5.sp,
+                    ),
                   ),
                   SizedBox(height: 3.h),
                   Text(
@@ -75,7 +78,10 @@ class HomeWorkspaceCard extends StatelessWidget {
                     '${totalTasks == 0 ? 'No tasks yet' : '${item.openTasksCount} open · ${item.completedTasksCount} done'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: WorkspaceTokens.captionStyle(fontSize: 11.5.sp),
+                    style: WorkspaceTokens.captionStyle(
+                      context: context,
+                      fontSize: 11.5.sp,
+                    ),
                   ),
                 ],
               ),
@@ -222,6 +228,7 @@ class HomeWorkspaceCard extends StatelessWidget {
                                 ? '1 team member'
                                 : '$membersCount team members',
                             style: WorkspaceTokens.captionStyle(
+                              context: context,
                               color: AppColors.whiteColor.withValues(
                                 alpha: 0.85,
                               ),
@@ -258,7 +265,8 @@ class HomeWorkspaceCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: WorkspaceTokens.captionStyle(
-                          color: AppColors.textColor,
+                          context: context,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w600,
                           fontSize: 12.5.sp,
                         ),
@@ -295,6 +303,7 @@ class HomeWorkspaceCard extends StatelessWidget {
                         ? '1 overdue task needs attention'
                         : '${item.overdueTasksCount} overdue tasks need attention',
                     style: WorkspaceTokens.captionStyle(
+                      context: context,
                       color: HomeDesignTokens.redText,
                       fontWeight: FontWeight.w600,
                       fontSize: 11.sp,

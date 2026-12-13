@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
 
 class WorkspaceSurface extends StatefulWidget {
@@ -38,6 +39,7 @@ class _WorkspaceSurfaceState extends State<WorkspaceSurface> {
     final effectiveRadius = widget.radius ?? WorkspaceTokens.cardRadius;
     final card = Container(
       decoration: WorkspaceTokens.cardDecoration(
+        context: context,
         color: widget.color,
         borderColor: widget.borderColor,
         radius: effectiveRadius,
@@ -110,7 +112,9 @@ class WorkspaceSectionHeader extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: WorkspaceTokens.sectionTitleStyle(),
+                      style: WorkspaceTokens.sectionTitleStyle(
+                        context: context,
+                      ),
                     ),
                   ),
                   if (count != null) ...[
@@ -141,7 +145,10 @@ class WorkspaceSectionHeader extends StatelessWidget {
               ),
               if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
                 SizedBox(height: 2.h),
-                Text(subtitle!, style: WorkspaceTokens.captionStyle()),
+                Text(
+                  subtitle!,
+                  style: WorkspaceTokens.captionStyle(context: context),
+                ),
               ],
             ],
           ),
@@ -209,7 +216,7 @@ class WorkspaceMetricCard extends StatelessWidget {
       padding: EdgeInsets.all(13.w),
       radius: 16.r,
       borderColor: selected ? color.withValues(alpha: 0.55) : null,
-      color: selected ? color.withValues(alpha: 0.06) : AppColors.whiteColor,
+      color: selected ? color.withValues(alpha: 0.06) : context.appColors.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -242,6 +249,7 @@ class WorkspaceMetricCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: WorkspaceTokens.captionStyle(
+              context: context,
               color: AppColors.textColor,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
@@ -253,7 +261,10 @@ class WorkspaceMetricCard extends StatelessWidget {
               subtitle!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: WorkspaceTokens.captionStyle(fontSize: 10.5.sp),
+              style: WorkspaceTokens.captionStyle(
+                context: context,
+                fontSize: 10.5.sp,
+              ),
             ),
           ],
         ],

@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
@@ -19,6 +20,7 @@ class ProfileHeroSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     final name = profile.fullName.trim().isEmpty
         ? 'Developer'
         : profile.fullName.trim();
@@ -27,7 +29,7 @@ class ProfileHeroSection extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.whiteColor.withValues(alpha: 0.94),
+        color: semantic.card,
         borderRadius: BorderRadius.circular(22.r),
         border: Border.all(
           color: AppColors.primaryColor.withValues(alpha: 0.12),
@@ -50,10 +52,7 @@ class ProfileHeroSection extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  AppColors.primaryColor,
-                  AppColors.purple500,
-                ],
+                colors: [AppColors.primaryColor, AppColors.purple500],
               ),
             ),
             child: Row(
@@ -155,10 +154,7 @@ class ProfileHeroSection extends StatelessWidget {
 }
 
 class _ProfileAvatar extends StatelessWidget {
-  const _ProfileAvatar({
-    required this.photoUrl,
-    required this.initials,
-  });
+  const _ProfileAvatar({required this.photoUrl, required this.initials});
 
   final String photoUrl;
   final String initials;

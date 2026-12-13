@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_buttons.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
 
@@ -25,6 +26,7 @@ class WorkspaceBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final maxHeight = MediaQuery.sizeOf(context).height * maxHeightFactor;
 
@@ -35,7 +37,7 @@ class WorkspaceBottomSheet extends StatelessWidget {
         child: Container(
           constraints: BoxConstraints(maxHeight: maxHeight),
           decoration: BoxDecoration(
-            color: AppColors.backgroundColor,
+            color: semantic.elevatedSurface,
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(WorkspaceTokens.sheetRadius),
             ),
@@ -63,6 +65,7 @@ class WorkspaceBottomSheet extends StatelessWidget {
                           Text(
                             title,
                             style: WorkspaceTokens.headingStyle(
+                              context: context,
                               fontSize: 18.sp,
                             ),
                           ),
@@ -71,7 +74,9 @@ class WorkspaceBottomSheet extends StatelessWidget {
                             SizedBox(height: 2.h),
                             Text(
                               subtitle!,
-                              style: WorkspaceTokens.captionStyle(),
+                              style: WorkspaceTokens.captionStyle(
+                                context: context,
+                              ),
                             ),
                           ],
                         ],
@@ -88,7 +93,7 @@ class WorkspaceBottomSheet extends StatelessWidget {
                   ],
                 ),
               ),
-              Divider(height: 1, color: AppColors.bordercl),
+              Divider(height: 1, color: semantic.divider),
               Flexible(
                 child: scrollable
                     ? SingleChildScrollView(
@@ -113,9 +118,9 @@ class WorkspaceBottomSheet extends StatelessWidget {
               if (footer != null)
                 Container(
                   padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 16.h),
-                  decoration: const BoxDecoration(
-                    color: AppColors.whiteColor,
-                    border: Border(top: BorderSide(color: AppColors.bordercl)),
+                  decoration: BoxDecoration(
+                    color: semantic.surface,
+                    border: Border(top: BorderSide(color: semantic.border)),
                   ),
                   child: footer!,
                 ),
@@ -170,12 +175,13 @@ class WorkspaceConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     final accent = isDestructive ? AppColors.redColor : AppColors.primaryColor;
     final softBg = isDestructive
         ? AppColors.lighRedColor
         : AppColors.lightPurpleColor;
     return Dialog(
-      backgroundColor: AppColors.whiteColor,
+      backgroundColor: semantic.elevatedSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
       child: Padding(
         padding: EdgeInsets.all(22.w),
@@ -202,14 +208,19 @@ class WorkspaceConfirmationDialog extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: WorkspaceTokens.headingStyle(fontSize: 17.sp),
+              style: WorkspaceTokens.headingStyle(
+                context: context,
+                fontSize: 17.sp,
+              ),
             ),
             SizedBox(height: 8.h),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: WorkspaceTokens.captionStyle(fontSize: 12.5.sp)
-                  .copyWith(height: 1.5),
+              style: WorkspaceTokens.captionStyle(
+                context: context,
+                fontSize: 12.5.sp,
+              ).copyWith(height: 1.5),
             ),
             SizedBox(height: 20.h),
             Row(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class PrivacyTipCard extends StatelessWidget {
   const PrivacyTipCard({super.key});
@@ -9,15 +10,15 @@ class PrivacyTipCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFEEE7FB),
+        color: context.appColors.selectedSurface,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 20, color: Color(0xFF5B3AA8)),
+          Icon(Icons.info_outline, size: 20, color: context.appColors.selected),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -27,7 +28,7 @@ class PrivacyTipCard extends StatelessWidget {
                     fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF2D1B55),
+                    color: context.appColors.textPrimary,
                   ),
                 ),
                 SizedBox(height: 2),
@@ -37,7 +38,7 @@ class PrivacyTipCard extends StatelessWidget {
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     height: 1.5,
-                    color: Color(0xFF6E6584),
+                    color: context.appColors.textSecondary,
                   ),
                 ),
               ],

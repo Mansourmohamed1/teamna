@@ -10,6 +10,7 @@ import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/shared/widgets/project_shared_components.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/Explore/domain/entities/explore_project_entity.dart';
 import 'package:t2mna/features/Explore/presentation/cubit/explore_cubit.dart';
@@ -95,9 +96,12 @@ class _ProjectScreenBodyState extends State<_ProjectScreenBody> {
 
   HomeSummaryEntity? _maybeHomeSummary(BuildContext context) {
     try {
-      final homeState = context.watch<HomeCubit>().state;
-      if (homeState is HomeLoaded) return homeState.summary;
-      if (homeState is HomeError) return homeState.previousSummary;
+      return context.select<HomeCubit, HomeSummaryEntity?>((cubit) {
+        final homeState = cubit.state;
+        if (homeState is HomeLoaded) return homeState.summary;
+        if (homeState is HomeError) return homeState.previousSummary;
+        return null;
+      });
     } catch (_) {}
     return null;
   }
@@ -109,7 +113,7 @@ class _ProjectScreenBodyState extends State<_ProjectScreenBody> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
@@ -159,7 +163,7 @@ class _ProjectScreenBodyState extends State<_ProjectScreenBody> {
     final result = await showModalBottomSheet<ExploreFilterState>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),
       ),
@@ -223,13 +227,13 @@ class _ProjectScreenBodyState extends State<_ProjectScreenBody> {
         final sortOption = loaded?.sortOption ?? ExploreSortOption.mostRelevant;
 
         return Scaffold(
-          backgroundColor: AppColors.backgroundColor,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: TeamnaHomeBackground(
             child: SafeArea(
               bottom: false,
               child: RefreshIndicator(
                 color: AppColors.primaryColor,
-                backgroundColor: AppColors.whiteColor,
+                backgroundColor: Theme.of(context).colorScheme.surface,
                 onRefresh: () => _onRefresh(cubit),
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -408,100 +412,96 @@ class _ProjectScreenBodyState extends State<_ProjectScreenBody> {
                             horizontalPad,
                             118.h,
                           ),
-                          sliver: SliverToBoxAdapter(
-                            child: LayoutBuilder(
-                              builder: (context, constraints) {
-                                final width = constraints.maxWidth;
-                                final columns = width >= 920
-                                    ? 3
-                                    : (width >= 560 ? 2 : 1);
+                          sliver:
+                              (MediaQuery.sizeOf(context).width -
+                                      (horizontalPad * 2)) <
+                                  560
+                              ? SliverList.separated(
+                                  itemCount: visibleProjects.length,
+                                  separatorBuilder: (_, _) =>
+                                      SizedBox(height: 14.h),
+                                  itemBuilder: (context, i) {
+                                    final project = visibleProjects[i];
+                                    final card = ProjectCard(
+                                      key: ValueKey(project.id),
+                                      project: project,
+                                      onTap: () => _openProjectDetails(
+                                        context,
+                                        cubit,
+                                        project.id,
+                                      ),
+                                    );
+                                    if (disableAnimations || i > 5) {
+                                      return card;
+                                    }
+                                    return card
+                                        .animate()
+                                        .fadeIn(
+                                          delay: (40 * i).ms,
+                                          duration: 220.ms,
+                                        )
+                                        .slideY(
+                                          begin: 0.04,
+                                          end: 0,
+                                          duration: 220.ms,
+                                        );
+                                  },
+                                )
+                              : SliverToBoxAdapter(
+                                  child: LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      final width = constraints.maxWidth;
+                                      final columns = width >= 920 ? 3 : 2;
 
-                                if (columns == 1) {
-                                  return Column(
-                                    children: [
+                                      final rows = <Widget>[];
                                       for (
                                         var i = 0;
                                         i < visibleProjects.length;
-                                        i++
-                                      ) ...[
-                                        Builder(
-                                          builder: (context) {
-                                            final project = visibleProjects[i];
-                                            final card = ProjectCard(
-                                              project: project,
-                                              onTap: () => _openProjectDetails(
-                                                context,
-                                                cubit,
-                                                project.id,
-                                              ),
-                                            );
-                                            if (disableAnimations || i > 5) {
-                                              return card;
-                                            }
-                                            return card
-                                                .animate()
-                                                .fadeIn(
-                                                  delay: (40 * i).ms,
-                                                  duration: 220.ms,
-                                                )
-                                                .slideY(
-                                                  begin: 0.04,
-                                                  end: 0,
-                                                  duration: 220.ms,
-                                                );
-                                          },
-                                        ),
-                                        if (i < visibleProjects.length - 1)
-                                          SizedBox(height: 14.h),
-                                      ],
-                                    ],
-                                  );
-                                }
-
-                                final rows = <Widget>[];
-                                for (
-                                  var i = 0;
-                                  i < visibleProjects.length;
-                                  i += columns
-                                ) {
-                                  final rowItems = visibleProjects
-                                      .skip(i)
-                                      .take(columns)
-                                      .toList();
-                                  rows.add(
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        for (var c = 0; c < columns; c++) ...[
-                                          Expanded(
-                                            child: c < rowItems.length
-                                                ? ProjectCard(
-                                                    project: rowItems[c],
-                                                    compactGrid: true,
-                                                    onTap: () =>
-                                                        _openProjectDetails(
-                                                          context,
-                                                          cubit,
-                                                          rowItems[c].id,
-                                                        ),
-                                                  )
-                                                : const SizedBox.shrink(),
+                                        i += columns
+                                      ) {
+                                        final rowItems = visibleProjects
+                                            .skip(i)
+                                            .take(columns)
+                                            .toList();
+                                        rows.add(
+                                          Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              for (
+                                                var c = 0;
+                                                c < columns;
+                                                c++
+                                              ) ...[
+                                                Expanded(
+                                                  child: c < rowItems.length
+                                                      ? ProjectCard(
+                                                          project: rowItems[c],
+                                                          compactGrid: true,
+                                                          onTap: () =>
+                                                              _openProjectDetails(
+                                                                context,
+                                                                cubit,
+                                                                rowItems[c].id,
+                                                              ),
+                                                        )
+                                                      : const SizedBox.shrink(),
+                                                ),
+                                                if (c < columns - 1)
+                                                  SizedBox(width: 12.w),
+                                              ],
+                                            ],
                                           ),
-                                          if (c < columns - 1)
-                                            SizedBox(width: 12.w),
-                                        ],
-                                      ],
-                                    ),
-                                  );
-                                  if (i + columns < visibleProjects.length) {
-                                    rows.add(SizedBox(height: 14.h));
-                                  }
-                                }
-                                return Column(children: rows);
-                              },
-                            ),
-                          ),
+                                        );
+                                        if (i + columns <
+                                            visibleProjects.length) {
+                                          rows.add(SizedBox(height: 14.h));
+                                        }
+                                      }
+                                      return Column(children: rows);
+                                    },
+                                  ),
+                                ),
                         ),
                     ],
                   ],
@@ -528,11 +528,12 @@ class _SortDropdownButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return PopupMenuButton<ExploreSortOption>(
       initialValue: current,
       onSelected: onSelected,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
-      color: AppColors.whiteColor,
+      color: semantic.elevatedSurface,
       itemBuilder: (context) => ExploreSortOption.values
           .map(
             (option) => PopupMenuItem<ExploreSortOption>(
@@ -568,7 +569,7 @@ class _SortDropdownButton extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 6.h),
         decoration: BoxDecoration(
-          color: AppColors.whiteColor.withValues(alpha: 0.92),
+          color: semantic.surface,
           borderRadius: BorderRadius.circular(AppSizes.radiusRound),
           border: Border.all(
             color: AppColors.primaryColor.withValues(alpha: 0.14),

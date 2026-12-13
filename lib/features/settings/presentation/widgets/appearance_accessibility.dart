@@ -36,7 +36,7 @@ class AppearanceAccessibility extends StatelessWidget {
               fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: AppearanceColors.secondary(isDark),
+              color: AppearanceColors.secondary(context),
             ),
           ),
         ),
@@ -44,9 +44,9 @@ class AppearanceAccessibility extends StatelessWidget {
 
         Container(
           decoration: BoxDecoration(
-            color: AppearanceColors.surface(isDark),
+            color: AppearanceColors.surface(context),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppearanceColors.border(isDark)),
+            border: Border.all(color: AppearanceColors.border(context)),
           ),
           child: Column(
             children: [
@@ -58,7 +58,7 @@ class AppearanceAccessibility extends StatelessWidget {
                 value: enhancedContrast,
                 onChanged: onEnhancedContrastChanged,
               ),
-              _divider(),
+              _divider(context),
               _AccessibilityTile(
                 isDark: isDark,
                 icon: Icons.format_bold,
@@ -67,7 +67,7 @@ class AppearanceAccessibility extends StatelessWidget {
                 value: boldText,
                 onChanged: onBoldTextChanged,
               ),
-              _divider(),
+              _divider(context),
               _AccessibilityTile(
                 isDark: isDark,
                 icon: Icons.motion_photos_off_outlined,
@@ -120,12 +120,12 @@ class AppearanceAccessibility extends StatelessWidget {
     );
   }
 
-  Widget _divider() {
+  Widget _divider(BuildContext context) {
     return Divider(
       height: 1,
       thickness: 1,
       indent: 62,
-      color: AppearanceColors.border(isDark),
+      color: AppearanceColors.border(context),
     );
   }
 }
@@ -149,8 +149,8 @@ class _AccessibilityTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = AppearanceColors.primary(isDark);
-    final secondary = AppearanceColors.secondary(isDark);
+    final primary = AppearanceColors.primary(context);
+    final secondary = AppearanceColors.secondary(context);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),

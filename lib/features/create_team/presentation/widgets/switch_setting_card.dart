@@ -24,9 +24,9 @@ class SwitchSettingCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Row(
         children: [
@@ -38,7 +38,7 @@ class SwitchSettingCard extends StatelessWidget {
                   title,
                   style: TextStyles.caption.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.blackColor,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -47,7 +47,7 @@ class SwitchSettingCard extends StatelessWidget {
                   subtitle,
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.lightPrimaryColor,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],

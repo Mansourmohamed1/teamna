@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -31,6 +32,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return AppBar(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -44,6 +46,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
           ? Padding(
               padding: const EdgeInsets.only(left: 8),
               child: _roundButton(
+                context: context,
                 child: leading ?? const Icon(Icons.arrow_back),
                 onTap: onLeadingPressed ?? () => Navigator.maybePop(context),
               ),
@@ -52,7 +55,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
 
       title: Text(
         title,
-        style: TextStyles.title1.copyWith(color: AppColors.textColor),
+        style: TextStyles.title1.copyWith(color: semantic.textPrimary),
       ),
 
       actions: showAction
@@ -60,6 +63,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: _roundButton(
+                  context: context,
                   child: action ?? const Icon(Icons.star_border),
                   onTap: onActionPressed,
                 ),
@@ -69,9 +73,14 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _roundButton({required Widget child, VoidCallback? onTap}) {
+  Widget _roundButton({
+    required BuildContext context,
+    required Widget child,
+    VoidCallback? onTap,
+  }) {
+    final semantic = context.appColors;
     return Material(
-      color: Colors.white,
+      color: semantic.surface,
       shape: const CircleBorder(),
       child: InkWell(
         onTap: onTap,

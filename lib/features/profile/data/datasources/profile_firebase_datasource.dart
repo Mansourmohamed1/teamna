@@ -68,10 +68,7 @@ class ProfileFirebaseDataSource {
           recentActivities: const [],
         );
       }
-      return UserProfileModel.fromJson({
-        ...doc.data()!,
-        'uid': doc.id,
-      });
+      return UserProfileModel.fromJson({...doc.data()!, 'uid': doc.id});
     });
   }
 
@@ -92,9 +89,10 @@ class ProfileFirebaseDataSource {
     final resolvedCity = profile.city.trim().isNotEmpty
         ? profile.city.trim()
         : (roleParts.length > 1 ? roleParts.sublist(1).join('·').trim() : '');
-    final resolvedRoleAndCity = [resolvedRole, resolvedCity]
-        .where((e) => e.isNotEmpty)
-        .join(' · ');
+    final resolvedRoleAndCity = [
+      resolvedRole,
+      resolvedCity,
+    ].where((e) => e.isNotEmpty).join(' · ');
 
     final data = <String, dynamic>{
       'name': profile.fullName.trim(),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class SettingsGroup extends StatelessWidget {
   final String title;
@@ -15,22 +16,22 @@ class SettingsGroup extends StatelessWidget {
           padding: const EdgeInsets.only(left: 2, bottom: 8),
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: Color(0xFF6E6584),
+              color: context.appColors.textSecondary,
             ),
           ),
         ),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: const Color(0xFFEBDDCF)),
+            color: Theme.of(context).colorScheme.surface,
+            border: Border.all(color: Theme.of(context).dividerColor),
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF2D1B55).withOpacity(0.05),
+                color: context.appColors.overlay.withValues(alpha: 0.05),
                 blurRadius: 14,
                 offset: const Offset(0, 4),
               ),
@@ -40,10 +41,10 @@ class SettingsGroup extends StatelessWidget {
             children: [
               for (int i = 0; i < children.length; i++) ...[
                 if (i != 0)
-                  const Divider(
+                  Divider(
                     height: 1,
                     thickness: 1,
-                    color: Color(0xFFEBDDCF),
+                    color: Theme.of(context).dividerColor,
                   ),
                 children[i],
               ],
@@ -97,29 +98,29 @@ class SettingsItem extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF2D1B55),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
               if (trailingText != null) ...[
                 Text(
                   trailingText!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
-                    color: Color(0xFF6E6584),
+                    color: context.appColors.textSecondary,
                   ),
                 ),
                 const SizedBox(width: 10),
               ],
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: Color(0xFF6E6584),
+                color: context.appColors.textSecondary,
               ),
             ],
           ),

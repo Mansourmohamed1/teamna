@@ -62,12 +62,18 @@ class NextMoveSection extends StatelessWidget {
                     children: [
                       Text(
                         'All caught up!',
-                        style: WorkspaceTokens.cardTitleStyle(fontSize: 14.sp),
+                        style: WorkspaceTokens.cardTitleStyle(
+                          context: context,
+                          fontSize: 14.sp,
+                        ),
                       ),
                       SizedBox(height: 2.h),
                       Text(
                         'No overdue tasks, pending handoffs, or urgent updates right now.',
-                        style: WorkspaceTokens.captionStyle(fontSize: 11.5.sp),
+                        style: WorkspaceTokens.captionStyle(
+                          context: context,
+                          fontSize: 11.5.sp,
+                        ),
                       ),
                     ],
                   ),
@@ -134,14 +140,20 @@ class HomeActionCard extends StatelessWidget {
                   item.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: WorkspaceTokens.cardTitleStyle(fontSize: 13.5.sp),
+                  style: WorkspaceTokens.cardTitleStyle(
+                    context: context,
+                    fontSize: 13.5.sp,
+                  ),
                 ),
                 SizedBox(height: 2.h),
                 Text(
                   item.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: WorkspaceTokens.captionStyle(fontSize: 11.5.sp),
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    fontSize: 11.5.sp,
+                  ),
                 ),
               ],
             ),

@@ -8,6 +8,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class EditProfilePhotoRow extends StatelessWidget {
   final String initials;
@@ -85,7 +86,7 @@ class EditProfilePhotoRow extends StatelessWidget {
                 'Profile photo',
                 style: TextStyles.caption.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.blackColor,
+                  color: context.appColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -95,7 +96,7 @@ class EditProfilePhotoRow extends StatelessWidget {
                 style: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,
                   fontSize: 11.sp,
-                  color: AppColors.blurcl,
+                  color: context.appColors.mutedText,
                 ),
               ),
             ],
@@ -104,7 +105,7 @@ class EditProfilePhotoRow extends StatelessWidget {
         OutlinedButton(
           onPressed: onChangeTap,
           style: OutlinedButton.styleFrom(
-            backgroundColor: AppColors.whiteColor,
+            backgroundColor: context.appColors.surface,
             foregroundColor: AppColors.primaryColor,
             side: BorderSide(
               color: AppColors.purple500.withValues(alpha: 0.35),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 import 'about_teamna_colors.dart';
 
@@ -16,13 +17,13 @@ class AboutHeader extends StatelessWidget {
           IconButton(
             onPressed: onBack,
             icon: const Icon(Icons.arrow_back),
-            color: AboutColors.primary,
+            color: context.appColors.textPrimary,
             style: IconButton.styleFrom(
-              backgroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.surface,
               fixedSize: const Size(40, 40),
             ),
           ),
-          const Expanded(
+          Expanded(
             child: Center(
               child: Text(
                 'About Teamna',
@@ -30,7 +31,7 @@ class AboutHeader extends StatelessWidget {
                   fontFamily: 'Poppins',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: AboutColors.primary,
+                  color: context.appColors.textPrimary,
                 ),
               ),
             ),
@@ -68,29 +69,29 @@ class TeamnaBrand extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             'Find your people. Build real teams.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 14,
-              color: AboutColors.secondary,
+              color: context.appColors.textSecondary,
             ),
           ),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AboutColors.lightPurple,
+              color: context.appColors.selectedSurface,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Text(
+            child: Text(
               'Version 1.0.0 · Build 24',
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: AboutColors.purple,
+                color: context.appColors.selected,
               ),
             ),
           ),
@@ -109,18 +110,18 @@ class AboutStoryCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AboutColors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AboutColors.border),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
         ],
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -129,7 +130,7 @@ class AboutStoryCard extends StatelessWidget {
               fontFamily: 'Poppins',
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AboutColors.primary,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           SizedBox(height: 8),
@@ -139,7 +140,7 @@ class AboutStoryCard extends StatelessWidget {
               fontFamily: 'Poppins',
               fontSize: 14,
               height: 1.43,
-              color: AboutColors.secondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -176,7 +177,11 @@ class AboutActionTile extends StatelessWidget {
         decoration: BoxDecoration(
           border: isLast
               ? null
-              : const Border(bottom: BorderSide(color: AboutColors.border)),
+              : Border(
+                  bottom: BorderSide(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
         ),
         child: Row(
           children: [
@@ -193,17 +198,17 @@ class AboutActionTile extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: AboutColors.primary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right,
-              color: AboutColors.secondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               size: 22,
             ),
           ],

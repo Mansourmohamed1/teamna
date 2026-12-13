@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
@@ -43,7 +44,7 @@ class PeopleRecommendationsSection extends StatelessWidget {
                   'New community recommendations will appear here as public profiles become available.',
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.textColor,
+                    color: context.appColors.textPrimary,
                     height: 1.4,
                   ),
                 ),
@@ -95,10 +96,7 @@ class _PersonCard extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  AppColors.primaryColor,
-                  AppColors.purple500,
-                ],
+                colors: [AppColors.primaryColor, AppColors.purple500],
               ),
             ),
             child: Row(
@@ -159,7 +157,7 @@ class _PersonCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.textColor,
+                      color: context.appColors.textPrimary,
                       height: 1.3,
                       fontSize: 10.5.sp,
                     ),
@@ -229,7 +227,7 @@ class _MatchLine extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyles.caption2.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.lightPrimaryColor,
+            color: context.appColors.textSecondary,
             fontSize: 10.sp,
             fontWeight: FontWeight.w600,
           ),
@@ -246,7 +244,7 @@ class _SkillChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 3.h),
     decoration: BoxDecoration(
-      color: AppColors.lightPurpleColor,
+      color: context.appColors.selectedSurface,
       borderRadius: BorderRadius.circular(20.r),
     ),
     child: Text(
@@ -255,7 +253,9 @@ class _SkillChip extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyles.caption2.copyWith(
         fontFamily: AppFonts.Poppins,
-        color: AppColors.primaryColor,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? context.appColors.selected
+            : AppColors.primaryColor,
         fontSize: 9.5.sp,
         fontWeight: FontWeight.w600,
       ),

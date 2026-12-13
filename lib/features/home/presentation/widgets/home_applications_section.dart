@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_state.dart';
 import 'package:t2mna/features/home/presentation/widgets/application_empty_state.dart';
@@ -151,12 +152,18 @@ class _ApplicationStatusSummaryBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final semantic = context.appColors;
     return HomeGlassSurface(
       elevated: false,
       radius: 16.r,
       padding: EdgeInsets.all(4.w),
-      tintColor: AppColors.whiteColor.withValues(alpha: 0.78),
-      borderColor: AppColors.primaryColor.withValues(alpha: 0.10),
+      tintColor: isDark
+          ? semantic.surface
+          : AppColors.whiteColor.withValues(alpha: 0.78),
+      borderColor: isDark
+          ? semantic.border
+          : AppColors.primaryColor.withValues(alpha: 0.10),
       child: Row(
         children: [
           Expanded(
@@ -165,7 +172,9 @@ class _ApplicationStatusSummaryBar extends StatelessWidget {
               count: stats.total,
               selected: selectedFilter == HomeApplicationFilter.all,
               fg: AppColors.primaryColor,
-              bg: AppColors.lightPurpleColor,
+              bg: isDark
+                  ? semantic.selectedSurface
+                  : AppColors.lightPurpleColor,
               onTap: () => onSelectFilter(HomeApplicationFilter.all),
             ),
           ),
@@ -227,8 +236,10 @@ class _CompactSegment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedColor = isDark ? context.appColors.selectedSurface : bg;
     return Material(
-      color: selected ? bg : Colors.transparent,
+      color: selected ? selectedColor : Colors.transparent,
       borderRadius: BorderRadius.circular(12.r),
       child: InkWell(
         onTap: onTap,
@@ -256,7 +267,7 @@ class _CompactSegment extends StatelessWidget {
                     '$count',
                     style: TextStyles.caption.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: selected ? fg : AppColors.textColor,
+                      color: selected ? fg : context.appColors.textPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 13.sp,
                     ),
@@ -271,7 +282,7 @@ class _CompactSegment extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: selected ? fg : AppColors.lightPrimaryColor,
+                    color: selected ? fg : context.appColors.textSecondary,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     fontSize: 10.sp,
                   ),

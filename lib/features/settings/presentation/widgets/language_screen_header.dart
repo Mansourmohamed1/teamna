@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class LanguageScreenHeader extends StatelessWidget {
   const LanguageScreenHeader({super.key});
@@ -18,17 +19,26 @@ class LanguageScreenHeader extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.appColors.surface,
+                  border: Border.all(color: context.appColors.border),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.arrow_back, size: 20),
+                child: Icon(
+                  Icons.arrow_back,
+                  size: 20,
+                  color: context.appColors.textPrimary,
+                ),
               ),
             ),
-            const Expanded(
+            Expanded(
               child: Center(
                 child: Text(
                   'Language',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: context.appColors.textPrimary,
+                  ),
                 ),
               ),
             ),

@@ -25,11 +25,11 @@ class CustomSearchBar extends StatelessWidget {
       height: AppSizes.inputHeight,
       padding: EdgeInsets.symmetric(horizontal: AppSizes.lg.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppSizes.radiusRound),
         boxShadow: [
           BoxShadow(
-            color: AppColors.blackColor.withValues(alpha: 0.03),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -52,7 +52,7 @@ class CustomSearchBar extends StatelessWidget {
               },
               style: TextStyles.caption.copyWith(
                 fontFamily: AppFonts.Poppins,
-                color: AppColors.blackColor,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
               decoration: InputDecoration(
                 hintText: hintText,

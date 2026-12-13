@@ -12,6 +12,7 @@ import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
 import 'package:t2mna/core/shared/widgets/project_cover_image.dart';
 import 'package:t2mna/core/shared/widgets/project_shared_components.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/Explore/domain/entities/explore_project_entity.dart';
 import 'package:t2mna/features/Explore/presentation/cubit/explore_cubit.dart';
@@ -154,7 +155,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
             loaded.detailStatus == ExploreDetailStatus.initial ||
             loaded.detailStatus == ExploreDetailStatus.loading) {
           return Scaffold(
-            backgroundColor: AppColors.backgroundColor,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             appBar: const MainAppBar(
               title: 'Project Details',
               showAction: false,
@@ -170,7 +171,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
 
         if (loaded.detailStatus == ExploreDetailStatus.notFound) {
           return Scaffold(
-            backgroundColor: AppColors.backgroundColor,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             appBar: const MainAppBar(
               title: 'Project Details',
               showAction: false,
@@ -182,8 +183,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                   child: ProjectEmptyState(
                     icon: Icons.layers_clear_outlined,
                     title: 'Project Unavailable',
-                    subtitle:
-                        'This project may have been removed, archived, or switched back to draft.',
+                    subtitle: 'This project may have been removed, archived, or switched back to draft.',
                     actionLabel: 'Back to Explore',
                     onAction: () => Navigator.maybePop(context),
                   ),
@@ -197,7 +197,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
             loaded.detailProject == null ||
             loaded.detailProject!.id != widget.projectId.trim()) {
           return Scaffold(
-            backgroundColor: AppColors.backgroundColor,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             appBar: const MainAppBar(
               title: 'Project Details',
               showAction: false,
@@ -232,7 +232,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
         );
 
         return Scaffold(
-          backgroundColor: AppColors.backgroundColor,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: TeamnaHomeBackground(
             child: CustomScrollView(
               slivers: [
@@ -291,7 +291,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                         project.title,
                         style: TextStyles.headline1.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.textColor,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w700,
                           fontSize: 24.sp,
                           height: 1.2,
@@ -321,7 +321,9 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                               : 'No overview description has been added yet.',
                           style: TextStyles.caption.copyWith(
                             fontFamily: AppFonts.Poppins,
-                            color: AppColors.greyColor,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                             fontSize: 13.5.sp,
                             height: 1.55,
                           ),
@@ -449,7 +451,9 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                                           '${project.members} active member${project.members == 1 ? '' : 's'} · ${project.resolvedOpenSeats} open seat${project.resolvedOpenSeats == 1 ? '' : 's'}',
                                           style: TextStyles.caption.copyWith(
                                             fontFamily: AppFonts.Poppins,
-                                            color: AppColors.textColor,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
                                             fontWeight: FontWeight.w600,
                                             fontSize: 13.sp,
                                           ),
@@ -459,7 +463,9 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                                           'Full team roster is visible once you join this workspace.',
                                           style: TextStyles.caption2.copyWith(
                                             fontFamily: AppFonts.Poppins,
-                                            color: AppColors.lightPrimaryColor,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
                                             fontSize: 11.5.sp,
                                           ),
                                         ),
@@ -615,15 +621,14 @@ class _DetailSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor.withValues(alpha: 0.96),
+        color: semantic.card,
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: AppColors.primaryColor.withValues(alpha: 0.08),
-        ),
+        border: Border.all(color: semantic.border),
         boxShadow: [
           BoxShadow(
             color: AppColors.primaryColor.withValues(alpha: 0.04),
@@ -659,7 +664,7 @@ class _DetailSectionHeader extends StatelessWidget {
             title,
             style: TextStyles.body.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: AppColors.textColor,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w700,
               fontSize: 15.5.sp,
             ),
@@ -717,7 +722,7 @@ class _InfoTileRow extends StatelessWidget {
             label,
             style: TextStyles.caption2.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: AppColors.lightPrimaryColor,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12.sp,
             ),
           ),
@@ -729,7 +734,7 @@ class _InfoTileRow extends StatelessWidget {
             textAlign: TextAlign.end,
             style: TextStyles.caption2.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: AppColors.textColor,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),
@@ -804,7 +809,7 @@ class _TeamMemberRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyles.caption.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.textColor,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                       fontSize: 13.sp,
                     ),
@@ -819,7 +824,7 @@ class _TeamMemberRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.lightPrimaryColor,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 11.sp,
                     ),
                   ),
@@ -952,7 +957,7 @@ class _StickyProjectCtaBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.lightPrimaryColor,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
                     fontSize: 11.5.sp,
                   ),

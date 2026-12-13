@@ -5,10 +5,7 @@ import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
 class ProfilePreferencesSection extends StatelessWidget {
-  const ProfilePreferencesSection({
-    super.key,
-    required this.profile,
-  });
+  const ProfilePreferencesSection({super.key, required this.profile});
 
   final UserProfileModel profile;
 
@@ -56,10 +53,7 @@ class ProfilePreferencesSection extends StatelessWidget {
 }
 
 class _PreferenceChip extends StatelessWidget {
-  const _PreferenceChip({
-    required this.icon,
-    required this.label,
-  });
+  const _PreferenceChip({required this.icon, required this.label});
 
   final IconData icon;
   final String label;
@@ -79,8 +73,10 @@ class _PreferenceChip extends StatelessWidget {
           SizedBox(width: 6.w),
           Text(
             label,
-            style: WorkspaceTokens.bodyStyle(fontSize: 12.sp)
-                .copyWith(fontWeight: FontWeight.w500),
+            style: WorkspaceTokens.bodyStyle(
+              context: context,
+              fontSize: 12.sp,
+            ).copyWith(fontWeight: FontWeight.w500),
           ),
         ],
       ),

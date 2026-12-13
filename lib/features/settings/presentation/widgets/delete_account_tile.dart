@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'account_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class DeleteAccountTile extends StatelessWidget {
   const DeleteAccountTile({super.key});
@@ -10,12 +10,12 @@ class DeleteAccountTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AccountColors.white,
-        border: Border.all(color: AccountColors.border),
+        color: Theme.of(context).colorScheme.surface,
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x082D1B55),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.03),
             blurRadius: 14,
             offset: Offset(0, 4),
           ),
@@ -27,17 +27,17 @@ class DeleteAccountTile extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AccountColors.lightRed,
+              color: context.appColors.error.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.delete_outline,
-              color: AccountColors.red,
+              color: context.appColors.error,
               size: 20,
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -47,7 +47,7 @@ class DeleteAccountTile extends StatelessWidget {
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AccountColors.red,
+                    color: context.appColors.error,
                   ),
                 ),
                 SizedBox(height: 2),
@@ -56,15 +56,15 @@ class DeleteAccountTile extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
-                    color: AccountColors.secondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
-          const Icon(
+          Icon(
             Icons.chevron_right,
-            color: AccountColors.secondary,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             size: 20,
           ),
         ],

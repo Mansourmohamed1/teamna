@@ -6,6 +6,7 @@ class CacheKeys {
   static const String hasSeenOnboarding = 'has_seen_onboarding';
   static const String profileCompleted = 'profile_completed';
   static const String wizardDraft = 'profile_wizard_draft';
+  static const String themePreference = 'theme_preference';
 }
 
 class CacheHelper {
@@ -39,4 +40,10 @@ class CacheHelper {
     await _prefs.remove(CacheKeys.profileCompleted);
     await _prefs.remove(CacheKeys.wizardDraft);
   }
+
+  Future<bool> setThemePreference(String value) =>
+      _prefs.setString(CacheKeys.themePreference, value);
+
+  String get themePreference =>
+      _prefs.getString(CacheKeys.themePreference) ?? 'system';
 }

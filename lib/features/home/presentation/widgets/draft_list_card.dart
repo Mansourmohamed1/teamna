@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/home/domain/entities/home_project_entity.dart';
 
 class DraftListCard extends StatelessWidget {
@@ -13,15 +14,16 @@ class DraftListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return InkWell(
       borderRadius: BorderRadius.circular(20.r),
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
-          color: AppColors.whiteColor,
+          color: semantic.card,
           borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: AppColors.bordercl),
+          border: Border.all(color: semantic.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -33,7 +35,7 @@ class DraftListCard extends StatelessWidget {
                     draft.projectName,
                     style: TextStyles.body.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.blackColor,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -50,7 +52,7 @@ class DraftListCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.lightPrimaryColor,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.4,
                 ),
               ),
@@ -69,14 +71,14 @@ class DraftListCard extends StatelessWidget {
                           vertical: 4.h,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.backgroundColor,
+                          color: context.appColors.elevatedSurface,
                           borderRadius: BorderRadius.circular(12.r),
                         ),
                         child: Text(
                           tech,
                           style: TextStyles.caption2.copyWith(
                             fontFamily: AppFonts.Poppins,
-                            color: AppColors.blackColor,
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 11.sp,
                           ),
                         ),

@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 import 'step_progress_indicator.dart';
 
@@ -38,14 +39,14 @@ class BuildTeamAppBar extends StatelessWidget {
                 width: 40.w,
                 height: 40.w,
                 decoration: BoxDecoration(
-                  color: AppColors.whiteColor,
+                  color: context.appColors.surface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.bordercl),
+                  border: Border.all(color: context.appColors.border),
                 ),
                 child: Icon(
                   leadingIcon,
                   size: AppSizes.iconMedium.sp,
-                  color: AppColors.blackColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
@@ -53,7 +54,7 @@ class BuildTeamAppBar extends StatelessWidget {
               'Build my team · $currentStep/$totalSteps',
               style: TextStyles.caption.copyWith(
                 fontFamily: AppFonts.Poppins,
-                color: AppColors.lightPrimaryColor,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w500,
               ),
             ),

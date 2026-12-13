@@ -119,7 +119,7 @@ class _SegmentedTaskDistributionBar extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.all(10.w),
-      decoration: WorkspaceOverviewStyle.cardDecoration(),
+      decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppSizes.radiusRound),
         child: SizedBox(
@@ -130,7 +130,10 @@ class _SegmentedTaskDistributionBar extends StatelessWidget {
                 Expanded(
                   flex: segments[i].$2,
                   child: Container(
-                    color: WorkspaceOverviewStyle.statusColor(segments[i].$1),
+                    color: WorkspaceOverviewStyle.statusColor(
+                      segments[i].$1,
+                      context: context,
+                    ),
                   ),
                 ),
                 if (i < segments.length - 1) SizedBox(width: 2.w),
@@ -156,8 +159,14 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = WorkspaceOverviewStyle.statusColor(item.status);
-    final softColor = WorkspaceOverviewStyle.statusSoftColor(item.status);
+    final color = WorkspaceOverviewStyle.statusColor(
+      item.status,
+      context: context,
+    );
+    final softColor = WorkspaceOverviewStyle.statusSoftColor(
+      item.status,
+      context: context,
+    );
     final icon = WorkspaceOverviewStyle.statusIcon(item.status);
     final ratio = totalActiveTasks > 0
         ? (item.count / totalActiveTasks).clamp(0.0, 1.0)
@@ -171,6 +180,7 @@ class _StatCard extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.all(14.w),
           decoration: WorkspaceOverviewStyle.cardDecoration(
+            context: context,
             borderColor:
                 item.status == WorkspaceTaskStatus.blocked && item.count > 0
                 ? AppColors.redColor.withValues(alpha: 0.3)
@@ -195,7 +205,7 @@ class _StatCard extends StatelessWidget {
                     '${item.count}',
                     style: TextStyles.title2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.textColor,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w700,
                       fontSize: 20.sp,
                     ),
@@ -209,7 +219,7 @@ class _StatCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyles.caption.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.textColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                   fontSize: 13.sp,
                 ),
@@ -245,8 +255,14 @@ class _DoneWideStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = WorkspaceOverviewStyle.statusColor(item.status);
-    final softColor = WorkspaceOverviewStyle.statusSoftColor(item.status);
+    final color = WorkspaceOverviewStyle.statusColor(
+      item.status,
+      context: context,
+    );
+    final softColor = WorkspaceOverviewStyle.statusSoftColor(
+      item.status,
+      context: context,
+    );
     final pct = totalActiveTasks > 0
         ? ((item.count / totalActiveTasks) * 100).round()
         : 0;
@@ -258,7 +274,7 @@ class _DoneWideStatCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
-          decoration: WorkspaceOverviewStyle.cardDecoration(),
+          decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
           child: Row(
             children: [
               Container(
@@ -283,7 +299,7 @@ class _DoneWideStatCard extends StatelessWidget {
                       item.status.label,
                       style: TextStyles.caption.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.textColor,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                         fontSize: 13.5.sp,
                       ),
@@ -295,7 +311,7 @@ class _DoneWideStatCard extends StatelessWidget {
                           : 'No active tasks completed yet',
                       style: TextStyles.caption2.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.greyColor,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 11.sp,
                       ),
                     ),

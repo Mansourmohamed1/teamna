@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
@@ -22,6 +23,7 @@ class TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     final assignee = TaskVisuals.findMember(members, task.assigneeId);
     final isOverdue = TaskVisuals.isTaskOverdue(task);
     final subtasks = allTasks
@@ -58,6 +60,7 @@ class TaskCard extends StatelessWidget {
                         color: statusColor,
                         backgroundColor: TaskVisuals.statusSoftColor(
                           task.status,
+                          context: context,
                         ),
                         icon: TaskVisuals.statusIcon(task.status),
                         compact: true,
@@ -67,6 +70,7 @@ class TaskCard extends StatelessWidget {
                         color: priorityColor,
                         backgroundColor: TaskVisuals.prioritySoftColor(
                           task.priority,
+                          context: context,
                         ),
                         icon: TaskVisuals.priorityIcon(task.priority),
                         compact: true,
@@ -87,8 +91,10 @@ class TaskCard extends StatelessWidget {
               task.title.trim().isEmpty ? 'Untitled task' : task.title.trim(),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: WorkspaceTokens.cardTitleStyle(fontSize: 15.5.sp)
-                  .copyWith(height: 1.3),
+              style: WorkspaceTokens.cardTitleStyle(
+                context: context,
+                fontSize: 15.5.sp,
+              ).copyWith(height: 1.3),
             ),
             if (task.description.trim().isNotEmpty) ...[
               SizedBox(height: 5.h),
@@ -97,7 +103,8 @@ class TaskCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: WorkspaceTokens.captionStyle(
-                  color: AppColors.lightPrimaryColor,
+                  context: context,
+                  color: semantic.textSecondary,
                   fontSize: 12.sp,
                 ).copyWith(height: 1.4),
               ),
@@ -115,7 +122,8 @@ class TaskCard extends StatelessWidget {
                   Text(
                     '$completedSubtasks/${subtasks.length} subtasks',
                     style: WorkspaceTokens.captionStyle(
-                      color: AppColors.textColor,
+                      context: context,
+                      color: semantic.textPrimary,
                       fontWeight: FontWeight.w600,
                       fontSize: 11.5.sp,
                     ),
@@ -124,6 +132,7 @@ class TaskCard extends StatelessWidget {
                   Text(
                     '${(completedSubtasks / subtasks.length * 100).round()}%',
                     style: WorkspaceTokens.captionStyle(
+                      context: context,
                       color: completedSubtasks == subtasks.length
                           ? AppColors.greenColor
                           : AppColors.primaryColor,
@@ -139,7 +148,7 @@ class TaskCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   minHeight: 5.h,
                   value: completedSubtasks / subtasks.length,
-                  backgroundColor: AppColors.lightPurpleColor,
+                  backgroundColor: context.appColors.selectedSurface,
                   valueColor: const AlwaysStoppedAnimation(
                     AppColors.greenColor,
                   ),
@@ -147,7 +156,7 @@ class TaskCard extends StatelessWidget {
               ),
             ],
             SizedBox(height: 12.h),
-            Divider(height: 1, color: AppColors.bordercl),
+            Divider(height: 1, color: semantic.divider),
             SizedBox(height: 10.h),
             Row(
               children: [
@@ -166,7 +175,7 @@ class TaskCard extends StatelessWidget {
                           size: 13.sp,
                           color: isOverdue
                               ? AppColors.redColor
-                              : AppColors.greyColor,
+                              : semantic.textSecondary,
                         ),
                         SizedBox(width: 4.w),
                         Flexible(
@@ -175,9 +184,10 @@ class TaskCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: WorkspaceTokens.captionStyle(
+                              context: context,
                               color: isOverdue
                                   ? AppColors.redColor
-                                  : AppColors.greyColor,
+                                  : semantic.textSecondary,
                               fontWeight: isOverdue
                                   ? FontWeight.w700
                                   : FontWeight.w500,
@@ -210,7 +220,8 @@ class TaskCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: WorkspaceTokens.captionStyle(
-                                    color: AppColors.textColor,
+                                    context: context,
+                                    color: semantic.textPrimary,
                                     fontWeight: FontWeight.w600,
                                     fontSize: 11.5.sp,
                                   ),
@@ -223,6 +234,7 @@ class TaskCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: WorkspaceTokens.captionStyle(
+                              context: context,
                               fontSize: 11.sp,
                             ),
                           ),

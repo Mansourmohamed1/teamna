@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class LanguageTipCard extends StatelessWidget {
   const LanguageTipCard({super.key});
@@ -9,12 +10,12 @@ class LanguageTipCard extends StatelessWidget {
       height: 79,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1E9F8),
+        color: context.appColors.selectedSurface,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.info_outline, color: Color(0xFF8056B5), size: 20),
+          Icon(Icons.info_outline, color: context.appColors.selected, size: 20),
           SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -23,7 +24,7 @@ class LanguageTipCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 height: 1.5,
-                color: Color(0xFF63458A),
+                color: context.appColors.textSecondary,
               ),
             ),
           ),

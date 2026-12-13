@@ -23,9 +23,9 @@ class ScopeDiffCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,7 +35,7 @@ class ScopeDiffCard extends StatelessWidget {
             style: TextStyles.caption2.copyWith(
               fontFamily: AppFonts.Poppins,
               fontSize: 11.sp,
-              color: AppColors.blurcl,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -49,9 +49,11 @@ class ScopeDiffCard extends StatelessWidget {
                 oldValue,
                 style: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.blurcl,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   decoration: TextDecoration.lineThrough,
-                  decorationColor: AppColors.blurcl,
+                  decorationColor: Theme.of(context)
+                      .colorScheme
+                      .onSurfaceVariant,
                 ),
               ),
               Icon(
@@ -63,7 +65,7 @@ class ScopeDiffCard extends StatelessWidget {
                 newValue,
                 style: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.primaryColor,
+                  color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w600,
                 ),
               ),

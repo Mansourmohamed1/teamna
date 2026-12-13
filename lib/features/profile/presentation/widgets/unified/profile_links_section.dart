@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
@@ -34,6 +35,7 @@ class ProfileLinksSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     final entries = <_LinkEntry>[
       if (profile.githubUrl.trim().isNotEmpty)
         _LinkEntry('GitHub', profile.githubUrl.trim(), Icons.code_rounded),
@@ -97,7 +99,7 @@ class ProfileLinksSection extends StatelessWidget {
                     vertical: 10.h,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.accentColor.withValues(alpha: 0.55),
+                    color: semantic.inputBackground,
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Row(
@@ -121,12 +123,17 @@ class ProfileLinksSection extends StatelessWidget {
                           children: [
                             Text(
                               entry.label,
-                              style: WorkspaceTokens.bodyStyle(fontSize: 12.5.sp)
-                                  .copyWith(fontWeight: FontWeight.w600),
+                              style: WorkspaceTokens.bodyStyle(
+                                context: context,
+                                fontSize: 12.5.sp,
+                              ).copyWith(fontWeight: FontWeight.w600),
                             ),
                             Text(
                               entry.url,
-                              style: WorkspaceTokens.captionStyle(fontSize: 11.5.sp),
+                              style: WorkspaceTokens.captionStyle(
+                                context: context,
+                                fontSize: 11.5.sp,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),

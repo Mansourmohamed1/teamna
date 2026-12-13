@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import 'account_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class ConnectedAccountTile extends StatelessWidget {
   final String title;
@@ -32,7 +31,7 @@ class ConnectedAccountTile extends StatelessWidget {
               color: iconBackground,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 20, color: AccountColors.primary),
+            child: Icon(icon, size: 20, color: context.appColors.selected),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -42,61 +41,61 @@ class ConnectedAccountTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AccountColors.primary,
+                    color: context.appColors.textPrimary,
                   ),
                 ),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
-                    color: AccountColors.secondary,
+                    color: context.appColors.textSecondary,
                   ),
                 ),
               ],
             ),
           ),
-          connected ? _connectedBadge() : _connectButton(),
+          connected ? _connectedBadge(context) : _connectButton(context),
         ],
       ),
     );
   }
 
-  Widget _connectedBadge() {
+  Widget _connectedBadge(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AccountColors.green,
+        color: context.appColors.success.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const Text(
+      child: Text(
         'Connected',
         style: TextStyle(
           fontFamily: 'Poppins',
           fontSize: 12,
-          color: AccountColors.greenText,
+          color: context.appColors.success,
         ),
       ),
     );
   }
 
-  Widget _connectButton() {
+  Widget _connectButton(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: AccountColors.lightPurple,
+        color: context.appColors.selectedSurface,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: const Text(
+      child: Text(
         'Connect',
         style: TextStyle(
           fontFamily: 'Poppins',
           fontSize: 14,
-          color: AccountColors.purple,
+          color: context.appColors.selected,
         ),
       ),
     );

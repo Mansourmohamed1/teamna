@@ -71,6 +71,7 @@ class HomeApplicationCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: WorkspaceTokens.cardTitleStyle(
+                            context: context,
                             fontSize: 14.sp,
                           ),
                         ),
@@ -89,7 +90,8 @@ class HomeApplicationCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: WorkspaceTokens.captionStyle(
-                      color: AppColors.lightPrimaryColor,
+                      context: context,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w500,
                       fontSize: 11.sp,
                     ),
@@ -100,7 +102,9 @@ class HomeApplicationCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: WorkspaceTokens.captionStyle(
-                      color: AppColors.textColor.withValues(alpha: 0.78),
+                      context: context,
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.78),
                       fontSize: 11.sp,
                     ),
                   ),
@@ -147,7 +151,10 @@ class HomeApplicationCard extends StatelessWidget {
                       application.projectName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: WorkspaceTokens.cardTitleStyle(fontSize: 15.5.sp),
+                      style: WorkspaceTokens.cardTitleStyle(
+                        context: context,
+                        fontSize: 15.5.sp,
+                      ),
                     ),
                     SizedBox(height: 3.h),
                     Text(
@@ -155,6 +162,7 @@ class HomeApplicationCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: WorkspaceTokens.captionStyle(
+                        context: context,
                         color: AppColors.primaryColor,
                         fontWeight: FontWeight.w600,
                         fontSize: 12.sp,
@@ -200,7 +208,8 @@ class HomeApplicationCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: WorkspaceTokens.captionStyle(
-                      color: AppColors.textColor,
+                      context: context,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 11.5.sp,
                       fontWeight: FontWeight.w500,
                     ).copyWith(height: 1.35),
@@ -215,7 +224,7 @@ class HomeApplicationCard extends StatelessWidget {
               Icon(
                 Icons.access_time_rounded,
                 size: 13.sp,
-                color: AppColors.greyColor,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               SizedBox(width: 5.w),
               Expanded(
@@ -223,7 +232,10 @@ class HomeApplicationCard extends StatelessWidget {
                   dateText,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    fontSize: 11.sp,
+                  ),
                 ),
               ),
               Container(

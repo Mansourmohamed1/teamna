@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.dart';
@@ -116,148 +116,157 @@ class _BuildTeamStackViewState extends State<BuildTeamStackView> {
         }).toSet();
 
         return Scaffold(
-          backgroundColor: AppColors.backgroundColor,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: TeamnaHomeBackground(
             child: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSizes.screenHorizontalPadding.w,
-              ),
-              child: Column(
-                children: [
-                  SizedBox(height: AppSizes.sm.h),
-                  BuildTeamAppBar(
-                    currentStep: 2,
-                    totalSteps: 5,
-                    leadingIcon: Icons.arrow_back,
-                    onLeadingTap: () => Navigator.pop(context),
-                    onDraftTap: () => cubit.submitProject(isDraft: true),
-                  ),
-                  Expanded(
-                    child: Skeletonizer(
-                      enabled: isLoading,
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.only(
-                          top: AppSizes.xxl.h,
-                          bottom: AppSizes.lg.h,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Pick your tech stack',
-                              style: TextStyles.headline2.copyWith(
-                                fontFamily: AppFonts.Poppins,
-                                color: AppColors.blackColor,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppSizes.screenHorizontalPadding.w,
+                ),
+                child: Column(
+                  children: [
+                    SizedBox(height: AppSizes.sm.h),
+                    BuildTeamAppBar(
+                      currentStep: 2,
+                      totalSteps: 5,
+                      leadingIcon: Icons.arrow_back,
+                      onLeadingTap: () => Navigator.pop(context),
+                      onDraftTap: () => cubit.submitProject(isDraft: true),
+                    ),
+                    Expanded(
+                      child: Skeletonizer(
+                        enabled: isLoading,
+                        effect: AppTheme.shimmerEffect(context),
+                        containersColor: context.appColors.card,
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.only(
+                            top: AppSizes.xxl.h,
+                            bottom: AppSizes.lg.h,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Pick your tech stack',
+                                style: TextStyles.headline2.copyWith(
+                                  fontFamily: AppFonts.Poppins,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                ),
                               ),
-                            ),
-                            SizedBox(height: AppSizes.sm.h),
-                            Text(
-                              'Tell people what they will work with.',
-                              style: TextStyles.caption.copyWith(
-                                fontFamily: AppFonts.Poppins,
-                                color: AppColors.lightPrimaryColor,
+                              SizedBox(height: AppSizes.sm.h),
+                              Text(
+                                'Tell people what they will work with.',
+                                style: TextStyles.caption.copyWith(
+                                  fontFamily: AppFonts.Poppins,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                            SizedBox(height: AppSizes.xxl.h),
-                            ...categories.entries.map((entry) {
-                              final categoryName = entry.key;
-                              final presetItems = entry.value;
-                              final isFirstCategory =
-                                  categoryName == categories.keys.first;
+                              SizedBox(height: AppSizes.xxl.h),
+                              ...categories.entries.map((entry) {
+                                final categoryName = entry.key;
+                                final presetItems = entry.value;
+                                final isFirstCategory =
+                                    categoryName == categories.keys.first;
 
-                              final customForThisCategory =
-                                  (_categoryCustomItems[categoryName] ??
-                                          const <String>{})
-                                      .where(
-                                        (item) => normalizedSelected.contains(
-                                          item.trim().toLowerCase(),
+                                final customForThisCategory =
+                                    (_categoryCustomItems[categoryName] ??
+                                            const <String>{})
+                                        .where(
+                                          (item) => normalizedSelected.contains(
+                                            item.trim().toLowerCase(),
+                                          ),
+                                        )
+                                        .toSet();
+
+                                final displayItems = <String>[
+                                  ...presetItems,
+                                  ...customForThisCategory,
+                                  if (isFirstCategory)
+                                    ...untrackedDraftCustomStacks,
+                                ];
+
+                                final matchedItems = <String>{
+                                  ...presetItems.where(
+                                    (item) => normalizedSelected.contains(
+                                      item.trim().toLowerCase(),
+                                    ),
+                                  ),
+                                  ...customForThisCategory,
+                                  if (isFirstCategory)
+                                    ...untrackedDraftCustomStacks,
+                                };
+
+                                return Padding(
+                                  padding: EdgeInsets.only(
+                                    bottom: AppSizes.xl.h,
+                                  ),
+                                  child: SelectableChipGroup(
+                                    title: categoryName,
+                                    items: displayItems,
+                                    selectedItems: matchedItems,
+                                    allowOther: true,
+                                    singleSelect: false,
+                                    otherHintText:
+                                        'Add custom $categoryName stack...',
+                                    onItemToggle: (item) =>
+                                        _onCategoryItemToggle(
+                                          cubit,
+                                          categoryName,
+                                          item,
+                                          presetItems,
                                         ),
-                                      )
-                                      .toSet();
-
-                              final displayItems = <String>[
-                                ...presetItems,
-                                ...customForThisCategory,
-                                if (isFirstCategory)
-                                  ...untrackedDraftCustomStacks,
-                              ];
-
-                              final matchedItems = <String>{
-                                ...presetItems.where(
-                                  (item) => normalizedSelected.contains(
-                                    item.trim().toLowerCase(),
                                   ),
-                                ),
-                                ...customForThisCategory,
-                                if (isFirstCategory)
-                                  ...untrackedDraftCustomStacks,
-                              };
-
-                              return Padding(
-                                padding: EdgeInsets.only(bottom: AppSizes.xl.h),
-                                child: SelectableChipGroup(
-                                  title: categoryName,
-                                  items: displayItems,
-                                  selectedItems: matchedItems,
-                                  allowOther: true,
-                                  singleSelect: false,
-                                  otherHintText:
-                                      'Add custom $categoryName stack...',
-                                  onItemToggle: (item) => _onCategoryItemToggle(
-                                    cubit,
-                                    categoryName,
-                                    item,
-                                    presetItems,
-                                  ),
-                                ),
-                              );
-                            }),
-                            SizedBox(height: AppSizes.sm.h),
-                            const TipInfoCard(
-                              description: 'Your stack decides which roles we suggest in the next step.',
-                            ),
-                          ],
+                                );
+                              }),
+                              SizedBox(height: AppSizes.sm.h),
+                              const TipInfoCard(
+                                description: 'Your stack decides which roles we suggest in the next step.',
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: AppSizes.sm.h,
-                      bottom: AppSizes.lg.h,
-                    ),
-                    child: AppButton(
-                      text: 'Continue',
-                      width: double.infinity,
-                      onPressed: isLoading
-                          ? () {}
-                          : () {
-                              if (form.selectedStacks.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Please select at least one technology',
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: AppSizes.sm.h,
+                        bottom: AppSizes.lg.h,
+                      ),
+                      child: AppButton(
+                        text: 'Continue',
+                        width: double.infinity,
+                        onPressed: isLoading
+                            ? () {}
+                            : () {
+                                if (form.selectedStacks.isEmpty) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Please select at least one technology',
+                                      ),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => BlocProvider.value(
+                                      value: cubit,
+                                      child: const BuildTeamRolesView(),
                                     ),
                                   ),
                                 );
-                                return;
-                              }
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => BlocProvider.value(
-                                    value: cubit,
-                                    child: const BuildTeamRolesView(),
-                                  ),
-                                ),
-                              );
-                            },
+                              },
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             ),
           ),
         );

@@ -4,10 +4,7 @@ class CustomProfileLink {
   final String title;
   final String url;
 
-  const CustomProfileLink({
-    required this.title,
-    required this.url,
-  });
+  const CustomProfileLink({required this.title, required this.url});
 
   factory CustomProfileLink.fromDynamic(dynamic raw) {
     if (raw is Map) {
@@ -22,10 +19,7 @@ class CustomProfileLink {
     return CustomProfileLink(title: inferTitle(url), url: url);
   }
 
-  Map<String, dynamic> toJson() => {
-        'title': title.trim(),
-        'url': url.trim(),
-      };
+  Map<String, dynamic> toJson() => {'title': title.trim(), 'url': url.trim()};
 
   static String inferTitle(String url) {
     final lower = url.toLowerCase();
@@ -160,7 +154,9 @@ class UserProfileModel {
         : const <String, dynamic>{};
 
     return UserProfileModel(
-      uid: _string(json['uid']).isNotEmpty ? _string(json['uid']) : _string(json['id']),
+      uid: _string(json['uid']).isNotEmpty
+          ? _string(json['uid'])
+          : _string(json['id']),
       initials: _generateInitials(fullName),
       fullName: fullName,
       role: role,

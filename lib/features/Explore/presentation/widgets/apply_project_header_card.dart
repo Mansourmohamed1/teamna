@@ -24,7 +24,7 @@ class ApplyProjectHeaderCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
           color: AppColors.primaryColor.withValues(alpha: .10),
@@ -71,7 +71,7 @@ class ApplyProjectHeaderCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyles.body.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.textColor,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                     fontSize: 14.5.sp,
                   ),
@@ -82,7 +82,7 @@ class ApplyProjectHeaderCard extends StatelessWidget {
                     Icon(
                       Icons.access_time_rounded,
                       size: 13.sp,
-                      color: AppColors.greyColor,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     SizedBox(width: 4.w),
                     Flexible(
@@ -92,7 +92,7 @@ class ApplyProjectHeaderCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyles.caption2.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.greyColor,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11.5.sp,
                         ),
                       ),

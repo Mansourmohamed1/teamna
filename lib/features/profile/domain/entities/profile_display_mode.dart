@@ -1,5 +1,1 @@
-enum ProfileDisplayMode {
-  owner,
-  public,
-  applicant,
-}
+enum ProfileDisplayMode { owner, public, applicant }

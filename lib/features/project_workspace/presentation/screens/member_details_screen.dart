@@ -78,14 +78,17 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
             .toList();
 
         return Scaffold(
-          backgroundColor: AppColors.backgroundColor,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            backgroundColor: AppColors.backgroundColor,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(
               'Member Profile',
-              style: WorkspaceTokens.headingStyle(fontSize: 18.sp),
+              style: WorkspaceTokens.headingStyle(
+                context: context,
+                fontSize: 18.sp,
+              ),
             ),
           ),
           body: ListView(
@@ -113,7 +116,8 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                       Text(
                         profile.bio.trim(),
                         style: WorkspaceTokens.bodyStyle(
-                          color: AppColors.lightPrimaryColor,
+                          context: context,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 13.sp,
                         ),
                       ),
@@ -170,6 +174,7 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                             Text(
                               'GitHub / Portfolio',
                               style: WorkspaceTokens.cardTitleStyle(
+                                context: context,
                                 fontSize: 13.5.sp,
                               ),
                             ),
@@ -179,6 +184,7 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: WorkspaceTokens.captionStyle(
+                                context: context,
                                 color: AppColors.primaryColor,
                               ),
                             ),
@@ -188,7 +194,7 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                       Icon(
                         Icons.copy_rounded,
                         size: 18.sp,
-                        color: AppColors.greyColor,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ),
@@ -235,7 +241,8 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                       Text(
                         'Granted co-leader permissions',
                         style: WorkspaceTokens.captionStyle(
-                          color: AppColors.textColor,
+                          context: context,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -466,6 +473,7 @@ class _ProfileHeroCard extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: WorkspaceTokens.headingStyle(
+                              context: context,
                               color: AppColors.whiteColor,
                               fontSize: 19.sp,
                             ),
@@ -481,6 +489,7 @@ class _ProfileHeroCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: WorkspaceTokens.captionStyle(
+                        context: context,
                         color: AppColors.whiteColor.withValues(alpha: 0.85),
                         fontSize: 12.5.sp,
                       ),
@@ -569,7 +578,10 @@ class _MembershipRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: WorkspaceTokens.captionStyle(fontSize: 12.5.sp),
+              style: WorkspaceTokens.captionStyle(
+                context: context,
+                fontSize: 12.5.sp,
+              ),
             ),
           ),
           Flexible(
@@ -579,7 +591,8 @@ class _MembershipRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: WorkspaceTokens.captionStyle(
-                color: AppColors.textColor,
+                context: context,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
                 fontSize: 12.5.sp,
               ),
@@ -668,12 +681,15 @@ class _CoLeaderAccessSheetState extends State<CoLeaderAccessSheet> {
                     children: [
                       Text(
                         'Co-leader role',
-                        style: WorkspaceTokens.cardTitleStyle(fontSize: 14.sp),
+                        style: WorkspaceTokens.cardTitleStyle(
+                          context: context,
+                          fontSize: 14.sp,
+                        ),
                       ),
                       SizedBox(height: 2.h),
                       Text(
                         'Delegate selected leadership controls in this project.',
-                        style: WorkspaceTokens.captionStyle(),
+                        style: WorkspaceTokens.captionStyle(context: context),
                       ),
                     ],
                   ),
@@ -718,7 +734,7 @@ class _CoLeaderAccessSheetState extends State<CoLeaderAccessSheet> {
                             : Icons.check_box_outline_blank_rounded,
                         color: enabled
                             ? AppColors.primaryColor
-                            : AppColors.greyColor,
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
                         size: 20.sp,
                       ),
                       SizedBox(width: 11.w),
@@ -729,6 +745,7 @@ class _CoLeaderAccessSheetState extends State<CoLeaderAccessSheet> {
                             Text(
                               _title(permission),
                               style: WorkspaceTokens.cardTitleStyle(
+                                context: context,
                                 fontSize: 13.5.sp,
                               ),
                             ),
@@ -736,6 +753,7 @@ class _CoLeaderAccessSheetState extends State<CoLeaderAccessSheet> {
                             Text(
                               _description(permission),
                               style: WorkspaceTokens.captionStyle(
+                                context: context,
                                 fontSize: 11.sp,
                               ),
                             ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
-import 'help_support_colors.dart';
 import 'help_support_data.dart';
 
 class HelpSupportHeader extends StatelessWidget {
@@ -21,18 +21,20 @@ class HelpSupportHeader extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: HelpColors.white,
-                  border: Border.all(color: HelpColors.border),
+                  color: Theme.of(context).colorScheme.surface,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.arrow_back,
-                  color: HelpColors.primary,
+                  color: context.appColors.textPrimary,
                   size: 20,
                 ),
               ),
             ),
-            const Expanded(
+            Expanded(
               child: Text(
                 'Help & Support',
                 textAlign: TextAlign.center,
@@ -40,7 +42,7 @@ class HelpSupportHeader extends StatelessWidget {
                   fontFamily: 'Poppins',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: HelpColors.primary,
+                  color: context.appColors.textPrimary,
                 ),
               ),
             ),
@@ -63,28 +65,28 @@ class HelpSearchField extends StatelessWidget {
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: HelpColors.white,
-        border: Border.all(color: HelpColors.border),
+        color: Theme.of(context).inputDecorationTheme.fillColor,
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          const Icon(Icons.search, color: HelpColors.secondary, size: 23),
+          Icon(Icons.search, color: context.appColors.textSecondary, size: 23),
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
               onChanged: onChanged,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
-                color: HelpColors.primary,
+                color: context.appColors.textPrimary,
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Search for help...',
                 hintStyle: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 13,
-                  color: HelpColors.secondary,
+                  color: context.appColors.hint,
                 ),
                 border: InputBorder.none,
                 isCollapsed: true,
@@ -112,13 +114,13 @@ class HelpTopicsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Popular topics',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: HelpColors.primary,
+            color: context.appColors.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -126,8 +128,8 @@ class HelpTopicsSection extends StatelessWidget {
         if (topics.isNotEmpty)
           Container(
             decoration: BoxDecoration(
-              color: HelpColors.white,
-              border: Border.all(color: HelpColors.border),
+              color: Theme.of(context).colorScheme.surface,
+              border: Border.all(color: Theme.of(context).colorScheme.outline),
               borderRadius: BorderRadius.circular(12),
             ),
             child: ClipRRect(
@@ -143,7 +145,7 @@ class HelpTopicsSection extends StatelessWidget {
                       Divider(
                         height: 1,
                         thickness: 1,
-                        color: HelpColors.border,
+                        color: Theme.of(context).dividerColor,
                       ),
                   ],
                 ],
@@ -151,12 +153,12 @@ class HelpTopicsSection extends StatelessWidget {
             ),
           )
         else
-          const Text(
+          Text(
             'No topics found',
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
-              color: HelpColors.secondary,
+              color: context.appColors.textSecondary,
             ),
           ),
       ],
@@ -186,7 +188,7 @@ class _TopicTile extends StatelessWidget {
     return Icons.help_outline;
   }
 
-  Color get topicIconColor {
+  Color topicIconColor(BuildContext context) {
     final title = topic.title.toLowerCase();
 
     if (title.contains('verification')) {
@@ -199,10 +201,10 @@ class _TopicTile extends StatelessWidget {
       return const Color(0xFFE58A32);
     }
 
-    return HelpColors.primary;
+    return context.appColors.selected;
   }
 
-  Color get topicIconBackground {
+  Color topicIconBackground(BuildContext context) {
     final title = topic.title.toLowerCase();
 
     if (title.contains('verification')) {
@@ -215,7 +217,7 @@ class _TopicTile extends StatelessWidget {
       return const Color(0xFFFFE9D2);
     }
 
-    return const Color(0xFFEEE7FB);
+    return context.appColors.selectedSurface;
   }
 
   @override
@@ -230,10 +232,10 @@ class _TopicTile extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: topicIconBackground,
+                color: topicIconBackground(context),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(topicIcon, color: topicIconColor, size: 20),
+              child: Icon(topicIcon, color: topicIconColor(context), size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -242,28 +244,28 @@ class _TopicTile extends StatelessWidget {
                 children: [
                   Text(
                     topic.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: HelpColors.primary,
+                      color: context.appColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     topic.subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 11,
-                      color: HelpColors.secondary,
+                      color: context.appColors.textSecondary,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right,
-              color: HelpColors.secondary,
+              color: context.appColors.textSecondary,
               size: 22,
             ),
           ],
@@ -288,21 +290,21 @@ class HelpContactSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Still need a hand?',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: HelpColors.primary,
+            color: context.appColors.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
 
         Container(
           decoration: BoxDecoration(
-            color: HelpColors.white,
-            border: Border.all(color: HelpColors.border),
+            color: Theme.of(context).colorScheme.surface,
+            border: Border.all(color: Theme.of(context).colorScheme.outline),
             borderRadius: BorderRadius.circular(12),
           ),
           child: ClipRRect(
@@ -317,7 +319,11 @@ class HelpContactSection extends StatelessWidget {
                   subtitle: 'support@teamna.app',
                   onTap: onEmailTap,
                 ),
-                Divider(height: 1, thickness: 1, color: HelpColors.border),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Theme.of(context).dividerColor,
+                ),
                 _ContactTile(
                   icon: Icons.flag_outlined,
                   iconColor: const Color(0xFFC84B7A),
@@ -376,28 +382,28 @@ class _ContactTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: HelpColors.primary,
+                      color: context.appColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 11,
-                      color: HelpColors.secondary,
+                      color: context.appColors.textSecondary,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right,
-              color: HelpColors.secondary,
+              color: context.appColors.textSecondary,
               size: 22,
             ),
           ],
@@ -415,13 +421,13 @@ class HelpResponseTip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: HelpColors.lightGold,
+        color: context.appColors.warning.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.access_time, color: HelpColors.gold, size: 20),
+          Icon(Icons.access_time, color: context.appColors.warning, size: 20),
           SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -433,7 +439,7 @@ class HelpResponseTip extends StatelessWidget {
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: HelpColors.gold,
+                    color: context.appColors.warning,
                   ),
                 ),
                 SizedBox(height: 4),
@@ -442,7 +448,7 @@ class HelpResponseTip extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
-                    color: HelpColors.gold,
+                    color: context.appColors.warning,
                   ),
                 ),
               ],

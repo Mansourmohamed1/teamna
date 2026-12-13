@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_handoff.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
@@ -9,22 +10,48 @@ import 'package:t2mna/features/task_management/data/models/project_task_model.da
 import 'package:t2mna/features/task_management/presentation/widgets/task_visual_helpers.dart';
 
 class HandoffVisuals {
-  static Color statusColor(WorkspaceHandoffStatus status) => switch (status) {
+  static Color statusColor(
+    WorkspaceHandoffStatus status, {
+    BuildContext? context,
+  }) => switch (status) {
     WorkspaceHandoffStatus.pending => AppColors.orangeColor,
     WorkspaceHandoffStatus.accepted => AppColors.greenColor,
     WorkspaceHandoffStatus.rejected => AppColors.redColor,
-    WorkspaceHandoffStatus.cancelled => AppColors.greyColor,
-    WorkspaceHandoffStatus.completed => AppColors.primaryColor,
+    WorkspaceHandoffStatus.cancelled =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.textSecondary
+          : AppColors.greyColor,
+    WorkspaceHandoffStatus.completed =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.selected
+          : AppColors.primaryColor,
   };
 
-  static Color statusSoftColor(WorkspaceHandoffStatus status) =>
-      switch (status) {
-        WorkspaceHandoffStatus.pending => WorkspaceTokens.softOrange,
-        WorkspaceHandoffStatus.accepted => AppColors.lightGreenColor,
-        WorkspaceHandoffStatus.rejected => AppColors.lighRedColor,
-        WorkspaceHandoffStatus.cancelled => WorkspaceTokens.softSlate,
-        WorkspaceHandoffStatus.completed => AppColors.lightPurpleColor,
-      };
+  static Color statusSoftColor(
+    WorkspaceHandoffStatus status, {
+    BuildContext? context,
+  }) => switch (status) {
+    WorkspaceHandoffStatus.pending =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.warning.withValues(alpha: 0.16)
+          : WorkspaceTokens.softOrange,
+    WorkspaceHandoffStatus.accepted =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.success.withValues(alpha: 0.16)
+          : AppColors.lightGreenColor,
+    WorkspaceHandoffStatus.rejected =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.error.withValues(alpha: 0.16)
+          : AppColors.lighRedColor,
+    WorkspaceHandoffStatus.cancelled =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.selectedSurface
+          : WorkspaceTokens.softSlate,
+    WorkspaceHandoffStatus.completed =>
+      context != null && Theme.of(context).brightness == Brightness.dark
+          ? context.appColors.selectedSurface
+          : AppColors.lightPurpleColor,
+  };
 
   static IconData statusIcon(WorkspaceHandoffStatus status) => switch (status) {
     WorkspaceHandoffStatus.pending => Icons.schedule_rounded,
@@ -214,8 +241,14 @@ class HandoffDetailsSheet extends StatelessWidget {
             children: [
               WorkspaceStatusBadge(
                 label: HandoffVisuals.statusLabel(handoff.status),
-                color: HandoffVisuals.statusColor(handoff.status),
-                backgroundColor: HandoffVisuals.statusSoftColor(handoff.status),
+                color: HandoffVisuals.statusColor(
+                  handoff.status,
+                  context: context,
+                ),
+                backgroundColor: HandoffVisuals.statusSoftColor(
+                  handoff.status,
+                  context: context,
+                ),
                 icon: HandoffVisuals.statusIcon(handoff.status),
               ),
               WorkspaceTagPill(
@@ -231,7 +264,10 @@ class HandoffDetailsSheet extends StatelessWidget {
             handoff.title.trim().isEmpty
                 ? 'Untitled Handoff'
                 : handoff.title.trim(),
-            style: WorkspaceTokens.headingStyle(fontSize: 17.sp),
+            style: WorkspaceTokens.headingStyle(
+              context: context,
+              fontSize: 17.sp,
+            ),
           ),
           SizedBox(height: 8.h),
           WorkspaceSurface(
@@ -242,7 +278,10 @@ class HandoffDetailsSheet extends StatelessWidget {
               handoff.description.trim().isEmpty
                   ? 'No context provided.'
                   : handoff.description.trim(),
-              style: WorkspaceTokens.bodyStyle(fontSize: 13.sp),
+              style: WorkspaceTokens.bodyStyle(
+                context: context,
+                fontSize: 13.sp,
+              ),
             ),
           ),
           if ((handoff.reason ?? '').trim().isNotEmpty) ...[
@@ -257,6 +296,7 @@ class HandoffDetailsSheet extends StatelessWidget {
               child: Text(
                 'Note: ${handoff.reason!.trim()}',
                 style: WorkspaceTokens.captionStyle(
+                  context: context,
                   color: AppColors.redColor,
                   fontWeight: FontWeight.w600,
                 ),
@@ -299,7 +339,7 @@ class HandoffDetailsSheet extends StatelessWidget {
                   if (relatedTasks.isEmpty)
                     Text(
                       '${handoff.relatedTaskIds.length} linked task(s) are no longer active on the board.',
-                      style: WorkspaceTokens.captionStyle(),
+                      style: WorkspaceTokens.captionStyle(context: context),
                     )
                   else
                     ...relatedTasks.map(
@@ -322,6 +362,7 @@ class HandoffDetailsSheet extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: WorkspaceTokens.cardTitleStyle(
+                                    context: context,
                                     fontSize: 12.5.sp,
                                   ),
                                 ),
@@ -332,6 +373,7 @@ class HandoffDetailsSheet extends StatelessWidget {
                                 color: TaskVisuals.statusColor(task.status),
                                 backgroundColor: TaskVisuals.statusSoftColor(
                                   task.status,
+                                  context: context,
                                 ),
                                 compact: true,
                               ),
@@ -380,7 +422,10 @@ class HandoffDetailsSheet extends StatelessWidget {
                                 )
                               : null),
                     icon: HandoffVisuals.statusIcon(handoff.status),
-                    color: HandoffVisuals.statusColor(handoff.status),
+                    color: HandoffVisuals.statusColor(
+                      handoff.status,
+                      context: context,
+                    ),
                     isLast: true,
                   ),
               ],
@@ -418,7 +463,10 @@ class _PersonTile extends StatelessWidget {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: WorkspaceTokens.cardTitleStyle(fontSize: 13.sp),
+                style: WorkspaceTokens.cardTitleStyle(
+                  context: context,
+                  fontSize: 13.sp,
+                ),
               ),
               Text(
                 member?.subtitle.isNotEmpty == true
@@ -426,7 +474,10 @@ class _PersonTile extends StatelessWidget {
                     : 'Team member',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                style: WorkspaceTokens.captionStyle(
+                  context: context,
+                  fontSize: 11.sp,
+                ),
               ),
             ],
           ),

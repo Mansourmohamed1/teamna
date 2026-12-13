@@ -67,26 +67,23 @@ class ProjectWorkspaceRemoteDatasources {
     final entries = await Future.wait(
       cleanIds.map((projectId) async {
         try {
-          final snapshot = await _firestore
+          final tasksRef = _firestore
               .collection('projects')
               .doc(projectId)
-              .collection('tasks')
-              .get();
-          var total = 0;
-          var done = 0;
-          for (final doc in snapshot.docs) {
-            final data = doc.data();
-            if (data['archivedAt'] != null) continue;
-            total++;
-            if (data['status'] == 'done') {
-              done++;
-            }
-          }
+              .collection('tasks');
+          final results = await Future.wait([
+            tasksRef.where('archivedAt', isNull: true).count().get(),
+            tasksRef
+                .where('archivedAt', isNull: true)
+                .where('status', isEqualTo: 'done')
+                .count()
+                .get(),
+          ]);
           return MapEntry(
             projectId,
             WorkspaceProjectTaskStats(
-              totalActiveTasks: total,
-              completedTasks: done,
+              totalActiveTasks: results[0].count ?? 0,
+              completedTasks: results[1].count ?? 0,
             ),
           );
         } catch (_) {
@@ -142,6 +139,19 @@ class ProjectWorkspaceRemoteDatasources {
               'requiredRoles': data['requiredRoles'],
             }),
           );
+        }
+
+        if (currentProjectIds.isNotEmpty && projects.isEmpty) {
+          final anyStillHydrating = currentProjectIds.any((id) {
+            final data = projectCache[id];
+            return data == null ||
+                data['projectLoaded'] != true ||
+                data['membersLoaded'] != true ||
+                data['rolesLoaded'] != true;
+          });
+          if (anyStillHydrating) {
+            return;
+          }
         }
 
         controller.add(projects);

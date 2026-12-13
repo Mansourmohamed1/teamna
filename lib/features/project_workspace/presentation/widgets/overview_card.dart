@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 
 class OverviewCard extends StatelessWidget {
@@ -16,11 +17,12 @@ class OverviewCard extends StatelessWidget {
       Container(
         padding: EdgeInsets.all(AppDesign.padding),
         decoration: BoxDecoration(
-          color: AppColors.whiteColor,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: .04),
+              color: Theme.of(context).colorScheme.shadow
+                  .withValues(alpha: .04),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -32,7 +34,7 @@ class OverviewCard extends StatelessWidget {
             Text(
               project.projectName,
               style: TextStyles.title2.copyWith(
-                color: AppColors.textColor,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -40,7 +42,7 @@ class OverviewCard extends StatelessWidget {
             Text(
               project.problemStatement,
               style: TextStyles.caption.copyWith(
-                color: AppColors.textColor,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w400,
               ),
               maxLines: 10,
@@ -70,7 +72,9 @@ class OverviewCard extends StatelessWidget {
                             child: Text(
                               tech,
                               style: TextStyles.caption2.copyWith(
-                                color: AppColors.primaryColor,
+                                color: Theme.of(context).brightness == Brightness.dark
+                                    ? context.appColors.selected
+                                    : AppColors.primaryColor,
                                 fontWeight: .w600,
                               ),
                             ),
@@ -98,11 +102,12 @@ class OverviewCard extends StatelessWidget {
       Container(
         padding: EdgeInsets.all(AppDesign.padding),
         decoration: BoxDecoration(
-          color: AppColors.whiteColor,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: .04),
+              color: Theme.of(context).colorScheme.shadow
+                  .withValues(alpha: .04),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -114,7 +119,7 @@ class OverviewCard extends StatelessWidget {
             Text(
               "Team Members",
               style: TextStyles.title2.copyWith(
-                color: AppColors.textColor,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -150,7 +155,7 @@ class _InfoRow extends StatelessWidget {
         Text(
           label,
           style: TextStyles.caption2.copyWith(
-            color: AppColors.textColor,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w400,
           ),
         ),
@@ -159,7 +164,7 @@ class _InfoRow extends StatelessWidget {
           value,
           textAlign: TextAlign.end,
           style: TextStyles.caption2.copyWith(
-            color: valueColor ?? AppColors.textColor,
+            color: valueColor ?? Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),

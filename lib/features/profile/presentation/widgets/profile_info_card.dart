@@ -6,6 +6,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 import '../../data/models/user_profile_model.dart';
 
@@ -21,12 +22,13 @@ class ProfileInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = Theme.of(context).extension<AppSemanticColors>()!;
     return Container(
       padding: EdgeInsets.all(AppSizes.lg.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: semantic.card,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: semantic.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,7 +91,7 @@ class ProfileInfoCard extends StatelessWidget {
                       profile.fullName,
                       style: TextStyles.subtitle.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.blackColor,
+                        color: semantic.textPrimary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -98,7 +100,7 @@ class ProfileInfoCard extends StatelessWidget {
                       profile.roleAndCity,
                       style: TextStyles.caption2.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.blurcl,
+                        color: semantic.textSecondary,
                       ),
                     ),
                     SizedBox(height: 8.h),
@@ -137,14 +139,14 @@ class ProfileInfoCard extends StatelessWidget {
                   width: 38.w,
                   height: 38.w,
                   decoration: BoxDecoration(
-                    color: AppColors.whiteColor,
+                    color: semantic.surface,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.bordercl),
+                    border: Border.all(color: semantic.border),
                   ),
                   child: Icon(
                     Icons.edit_outlined,
                     size: 18.sp,
-                    color: AppColors.blackColor,
+                    color: semantic.textPrimary,
                   ),
                 ),
               ),
@@ -183,8 +185,8 @@ class ProfileInfoCard extends StatelessWidget {
                     profile.level != 'Not added yet')
                   _TagPill(
                     text: profile.level,
-                    bgColor: AppColors.backgroundColor,
-                    textColor: AppColors.lightPrimaryColor,
+                    bgColor: semantic.elevatedSurface,
+                    textColor: semantic.textSecondary,
                   ),
               ],
             ),
@@ -196,14 +198,14 @@ class ProfileInfoCard extends StatelessWidget {
               width: double.infinity,
               padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
               decoration: BoxDecoration(
-                color: AppColors.backgroundColor.withValues(alpha: 0.75),
+                color: semantic.inputBackground,
                 borderRadius: BorderRadius.circular(AppSizes.radiusLg),
               ),
               child: Text(
                 profile.bio,
                 style: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.lightPrimaryColor,
+                  color: semantic.textSecondary,
                   height: 1.45,
                 ),
               ),
@@ -231,13 +233,13 @@ class _InfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 17.sp, color: AppColors.primaryColor),
+        Icon(icon, size: 17.sp, color: context.appColors.selected),
         SizedBox(width: 7.w),
         Text(
           '$label: ',
           style: TextStyles.caption2.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.blurcl,
+            color: context.appColors.mutedText,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -246,7 +248,7 @@ class _InfoRow extends StatelessWidget {
             value,
             style: TextStyles.caption2.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: AppColors.blackColor,
+              color: context.appColors.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),

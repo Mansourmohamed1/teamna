@@ -5,6 +5,7 @@ import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_task_model.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/overview/workspace_overview_theme.dart';
 
@@ -29,7 +30,7 @@ class WorkspaceTaskDetailSheet extends StatelessWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.whiteColor,
+      backgroundColor: context.appColors.elevatedSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppSizes.radiusXxl),
@@ -45,8 +46,14 @@ class WorkspaceTaskDetailSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = WorkspaceOverviewStyle.statusColor(task.status);
-    final statusSoftColor = WorkspaceOverviewStyle.statusSoftColor(task.status);
+    final statusColor = WorkspaceOverviewStyle.statusColor(
+      task.status,
+      context: context,
+    );
+    final statusSoftColor = WorkspaceOverviewStyle.statusSoftColor(
+      task.status,
+      context: context,
+    );
     final resolvedAssignee =
         assigneeDisplayName ??
         (task.assigneeName.isNotEmpty ? task.assigneeName : null);
@@ -128,7 +135,7 @@ class WorkspaceTaskDetailSheet extends StatelessWidget {
               task.title.isNotEmpty ? task.title : 'Untitled task',
               style: TextStyles.title2.copyWith(
                 fontFamily: AppFonts.Poppins,
-                color: AppColors.textColor,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w700,
                 fontSize: 18.sp,
               ),
@@ -139,7 +146,7 @@ class WorkspaceTaskDetailSheet extends StatelessWidget {
                 task.description,
                 style: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.greyColor,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 13.sp,
                   height: 1.5,
                 ),
@@ -169,7 +176,7 @@ class WorkspaceTaskDetailSheet extends StatelessWidget {
                         task.blockerReason,
                         style: TextStyles.caption2.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.textColor,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -251,7 +258,7 @@ class WorkspaceTaskListSheet extends StatelessWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.whiteColor,
+      backgroundColor: context.appColors.elevatedSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppSizes.radiusXxl),
@@ -296,7 +303,7 @@ class WorkspaceTaskListSheet extends StatelessWidget {
                 title,
                 style: TextStyles.title2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.textColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -305,7 +312,7 @@ class WorkspaceTaskListSheet extends StatelessWidget {
                 subtitle,
                 style: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.greyColor,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               SizedBox(height: 14.h),
@@ -318,9 +325,10 @@ class WorkspaceTaskListSheet extends StatelessWidget {
                     final task = tasks[index];
                     final statusColor = WorkspaceOverviewStyle.statusColor(
                       task.status,
+                      context: context,
                     );
                     return Material(
-                      color: const Color(0xFFF9F8FC),
+                      color: context.appColors.surface,
                       borderRadius: BorderRadius.circular(14.r),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14.r),
@@ -360,7 +368,9 @@ class WorkspaceTaskListSheet extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyles.caption.copyWith(
                                         fontFamily: AppFonts.Poppins,
-                                        color: AppColors.textColor,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
                                         fontWeight: FontWeight.w600,
                                         fontSize: 13.sp,
                                       ),
@@ -431,13 +441,17 @@ class _DetailMetaRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 16.sp, color: AppColors.lightPrimaryColor),
+        Icon(
+          icon,
+          size: 16.sp,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         SizedBox(width: 8.w),
         Text(
           label,
           style: TextStyles.caption2.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.greyColor,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 12.sp,
           ),
         ),
@@ -450,7 +464,7 @@ class _DetailMetaRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyles.caption2.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: AppColors.textColor,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),

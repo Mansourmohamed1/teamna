@@ -21,14 +21,14 @@ class ProjectCard extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 11),
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(16),
       border: task.status == TaskStatus.blocked
           ? Border.all(color: AppColors.redColor, width: 1.2)
           : null,
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: .025),
+          color: Theme.of(context).colorScheme.shadow.withValues(alpha: .025),
           blurRadius: 10,
           offset: const Offset(0, 3),
         ),

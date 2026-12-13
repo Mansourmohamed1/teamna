@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
@@ -145,6 +146,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
               child: Text(
                 _validationError!,
                 style: WorkspaceTokens.captionStyle(
+                  context: context,
                   color: AppColors.redColor,
                   fontWeight: FontWeight.w600,
                 ),
@@ -169,7 +171,8 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
           Text(
             'Task Type',
             style: WorkspaceTokens.captionStyle(
-              color: AppColors.textColor,
+              context: context,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),
@@ -183,8 +186,8 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
               return _SelectorChip(
                 label: TaskVisuals.typeLabel(type),
                 icon: TaskVisuals.typeIcon(type),
-                color: AppColors.primaryColor,
-                softColor: AppColors.lightPurpleColor,
+                color: context.appColors.selected,
+                softColor: context.appColors.selectedSurface,
                 selected: selected,
                 onTap: () => setState(() => _type = type),
               );
@@ -194,7 +197,8 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
           Text(
             'Priority',
             style: WorkspaceTokens.captionStyle(
-              color: AppColors.textColor,
+              context: context,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),
@@ -209,7 +213,10 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                 label: TaskVisuals.priorityLabel(priority),
                 icon: TaskVisuals.priorityIcon(priority),
                 color: TaskVisuals.priorityColor(priority),
-                softColor: TaskVisuals.prioritySoftColor(priority),
+                softColor: TaskVisuals.prioritySoftColor(
+                  priority,
+                  context: context,
+                ),
                 selected: selected,
                 onTap: () => setState(() => _priority = priority),
               );
@@ -219,7 +226,8 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
           Text(
             'Assignee',
             style: WorkspaceTokens.captionStyle(
-              color: AppColors.textColor,
+              context: context,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),
@@ -262,6 +270,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: WorkspaceTokens.cardTitleStyle(
+                          context: context,
                           fontSize: 13.5.sp,
                         ),
                       ),
@@ -273,7 +282,10 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                                   : selectedMember.subtitle),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                        style: WorkspaceTokens.captionStyle(
+                          context: context,
+                          fontSize: 11.sp,
+                        ),
                       ),
                     ],
                   ),
@@ -281,7 +293,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 19.sp,
-                  color: AppColors.greyColor,
+                  color: context.appColors.mutedText,
                 ),
               ],
             ),
@@ -292,7 +304,8 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
               Text(
                 'Due Date',
                 style: WorkspaceTokens.captionStyle(
-                  color: AppColors.textColor,
+                  context: context,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                   fontSize: 12.sp,
                 ),
@@ -304,6 +317,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                   child: Text(
                     'Clear date',
                     style: WorkspaceTokens.captionStyle(
+                      context: context,
                       color: AppColors.redColor,
                       fontWeight: FontWeight.w600,
                       fontSize: 11.5.sp,
@@ -352,8 +366,8 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                     ? 'Pick date'
                     : WorkspaceTokens.formatShortDate(_dueDate!),
                 icon: Icons.calendar_today_outlined,
-                color: AppColors.primaryColor,
-                softColor: AppColors.lightPurpleColor,
+                color: context.appColors.selected,
+                softColor: context.appColors.selectedSurface,
                 selected: _dueDate != null,
                 onTap: _pickDueDate,
               ),
@@ -464,10 +478,10 @@ class _SelectorChip extends StatelessWidget {
           duration: WorkspaceTokens.fastDuration,
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
           decoration: BoxDecoration(
-            color: selected ? softColor : AppColors.whiteColor,
+            color: selected ? softColor : Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(
-              color: selected ? color : AppColors.bordercl,
+              color: selected ? color : Theme.of(context).colorScheme.outline,
               width: selected ? 1.4 : 1,
             ),
           ),
@@ -477,13 +491,18 @@ class _SelectorChip extends StatelessWidget {
               Icon(
                 icon,
                 size: 15.sp,
-                color: selected ? color : AppColors.greyColor,
+                color: selected
+                    ? color
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               SizedBox(width: 6.w),
               Text(
                 label,
                 style: WorkspaceTokens.captionStyle(
-                  color: selected ? color : AppColors.textColor,
+                  context: context,
+                  color: selected
+                      ? color
+                      : Theme.of(context).colorScheme.onSurface,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   fontSize: 12.sp,
                 ),
@@ -518,16 +537,23 @@ class _QuickDateChip extends StatelessWidget {
           duration: WorkspaceTokens.fastDuration,
           padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 8.h),
           decoration: BoxDecoration(
-            color: selected ? AppColors.lightPurpleColor : AppColors.whiteColor,
+            color: selected
+                ? context.appColors.selectedSurface
+                : Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(
-              color: selected ? AppColors.primaryColor : AppColors.bordercl,
+              color: selected
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.outline,
             ),
           ),
           child: Text(
             label,
             style: WorkspaceTokens.captionStyle(
-              color: selected ? AppColors.primaryColor : AppColors.textColor,
+              context: context,
+              color: selected
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.onSurface,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               fontSize: 12.sp,
             ),

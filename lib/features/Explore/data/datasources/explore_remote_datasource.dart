@@ -352,10 +352,13 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
               ),
         );
 
+        final rolesCache = <String, List<ExploreRoleEntity>>{};
+
         subs.add(
           _firestore
               .collection('projects')
               .where('status', isEqualTo: 'published')
+              .limit(30)
               .snapshots()
               .listen(
                 (snap) async {
@@ -363,15 +366,18 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
                   final generation = ++fetchGeneration;
                   rawProjectDocs = snap.docs;
 
-                  final rolesFutures = snap.docs.map((doc) async {
+                  final missingRoleDocs = snap.docs
+                      .where((doc) => !rolesCache.containsKey(doc.id))
+                      .toList();
+
+                  final rolesFutures = missingRoleDocs.map((doc) async {
                     try {
                       final rolesSnap = await doc.reference
                           .collection('requiredRoles')
                           .get();
-                      return MapEntry(
-                        doc.id,
-                        _parseRequiredRolesSnapshot(rolesSnap),
-                      );
+                      final parsed = _parseRequiredRolesSnapshot(rolesSnap);
+                      rolesCache[doc.id] = parsed;
+                      return MapEntry(doc.id, parsed);
                     } catch (_) {
                       return MapEntry(doc.id, const <ExploreRoleEntity>[]);
                     }

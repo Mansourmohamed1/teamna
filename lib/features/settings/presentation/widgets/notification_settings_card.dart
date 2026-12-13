@@ -10,12 +10,12 @@ class NotificationSettingsCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFEBDDCF)),
+        color: Theme.of(context).colorScheme.surface,
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0D2D1B55),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.05),
             blurRadius: 14,
             offset: Offset(0, 4),
           ),
@@ -27,10 +27,10 @@ class NotificationSettingsCard extends StatelessWidget {
           children: [
             for (int i = 0; i < children.length; i++) ...[
               if (i > 0)
-                const Divider(
+                Divider(
                   height: 1,
                   thickness: 1,
-                  color: Color(0xFFEBDDCF),
+                  color: Theme.of(context).dividerColor,
                 ),
               children[i],
             ],
