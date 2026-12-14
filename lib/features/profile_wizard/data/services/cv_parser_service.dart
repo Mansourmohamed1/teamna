@@ -21,7 +21,7 @@ class CvParserService {
       allowedExtensions: ['pdf'],
     );
 
-    if (result == null || result.single.path == null || result.isEmpty) {
+    if (result.isEmpty || result.single.path == null) {
       return null;
     }
 

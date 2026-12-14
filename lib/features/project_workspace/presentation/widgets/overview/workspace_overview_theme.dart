@@ -62,23 +62,23 @@ abstract final class WorkspaceOverviewStyle {
     switch (status) {
       case WorkspaceTaskStatus.todo:
         return isDark
-            ? context!.appColors.selectedSurface
+            ? context.appColors.selectedSurface
             : const Color(0xFFF1F5F9);
       case WorkspaceTaskStatus.inProgress:
         return isDark
-            ? context!.appColors.info.withValues(alpha: 0.16)
+            ? context.appColors.info.withValues(alpha: 0.16)
             : AppColors.lightPurpleColor;
       case WorkspaceTaskStatus.inReview:
         return isDark
-            ? context!.appColors.warning.withValues(alpha: 0.16)
+            ? context.appColors.warning.withValues(alpha: 0.16)
             : const Color(0xFFFFF1E4);
       case WorkspaceTaskStatus.blocked:
         return isDark
-            ? context!.appColors.error.withValues(alpha: 0.16)
+            ? context.appColors.error.withValues(alpha: 0.16)
             : AppColors.lighRedColor;
       case WorkspaceTaskStatus.done:
         return isDark
-            ? context!.appColors.success.withValues(alpha: 0.16)
+            ? context.appColors.success.withValues(alpha: 0.16)
             : AppColors.lightGreenColor;
     }
   }

@@ -11,7 +11,20 @@ service cloud.firestore {
     function taskManager(projectId) { return hasPermission(projectId, 'manageTasks'); }
     function taskCreator(projectId) { return taskManager(projectId) || hasPermission(projectId, 'createTasks'); }
 
-    match /users/{uid} { allow read: if signedIn(); allow create, update: if signedIn() && request.auth.uid == uid; allow delete: if false; }
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+      match /notifications/{notificationId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow update: if signedIn() && request.auth.uid == uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']);
+        allow create, delete: if false;
+      }
+      match /fcmTokens/{tokenId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
     match /projects/{projectId} {
       allow read: if signedIn() && (resource.data.status == 'published' || isMember(projectId));
       allow create: if signedIn() && request.resource.data.createdByUserId == request.auth.uid;

@@ -8,7 +8,9 @@ import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/core/theme/theme_controller.dart';
 
 class TeamnaApp extends StatelessWidget {
-  const TeamnaApp({super.key});
+  const TeamnaApp({super.key, this.navigatorKey});
+
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +48,7 @@ class TeamnaApp extends StatelessWidget {
             );
 
             return MaterialApp(
+              navigatorKey: navigatorKey,
               debugShowCheckedModeBanner: false,
               initialRoute: RouteNames.splash,
               onGenerateRoute: AppRoutes.onGenerateRoute,

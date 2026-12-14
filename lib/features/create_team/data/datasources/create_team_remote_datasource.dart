@@ -113,26 +113,6 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     return null;
   }
 
-  static String _contentTypeForExtension(String ext) {
-    switch (ext.toLowerCase()) {
-      case 'png':
-        return 'image/png';
-      case 'webp':
-        return 'image/webp';
-      default:
-        return 'image/jpeg';
-    }
-  }
-
-  Future<void> _bestEffortDeleteStorageRef(Reference? ref) async {
-    if (ref == null) return;
-    try {
-      await ref.delete();
-    } catch (e) {
-      debugPrint('Cover image ref cleanup skipped: $e');
-    }
-  }
-
   Future<void> _bestEffortDeleteStorageUrl(String? url) async {
     final clean = url?.trim() ?? '';
     if (clean.isEmpty) return;

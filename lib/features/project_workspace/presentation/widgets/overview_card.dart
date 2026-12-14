@@ -143,9 +143,8 @@ class OverviewCard extends StatelessWidget {
 class _InfoRow extends StatelessWidget {
   final String label;
   final String value;
-  final Color? valueColor;
 
-  const _InfoRow({required this.label, required this.value, this.valueColor});
+  const _InfoRow({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +163,7 @@ class _InfoRow extends StatelessWidget {
           value,
           textAlign: TextAlign.end,
           style: TextStyles.caption2.copyWith(
-            color: valueColor ?? Theme.of(context).colorScheme.onSurface,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),

@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:t2mna/core/di/injection.dart';
+import 'package:t2mna/features/notifications/data/services/notification_outbox_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
@@ -254,6 +257,17 @@ class WorkspaceManagementRemoteDataSourceImpl
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
+
+    if (getIt.isRegistered<NotificationOutboxService>()) {
+      unawaited(
+        getIt<NotificationOutboxService>().enqueueAndFlush(
+          eventId:
+              'member_role_${projectId}_${memberId}_${DateTime.now().millisecondsSinceEpoch}',
+          endpoint: '/events/member-changed',
+          payload: {'projectId': projectId, 'targetUid': memberId},
+        ),
+      );
+    }
   }
 
   @override
@@ -313,6 +327,17 @@ class WorkspaceManagementRemoteDataSourceImpl
 
       transaction.update(project, projectUpdates);
     });
+
+    if (getIt.isRegistered<NotificationOutboxService>()) {
+      unawaited(
+        getIt<NotificationOutboxService>().enqueueAndFlush(
+          eventId:
+              'member_removed_${projectId}_${memberId}_${DateTime.now().millisecondsSinceEpoch}',
+          endpoint: '/events/member-removed',
+          payload: {'projectId': projectId, 'targetUid': memberId},
+        ),
+      );
+    }
   }
 
   @override
@@ -384,6 +409,15 @@ class WorkspaceManagementRemoteDataSourceImpl
       }
       transaction.set(ref, handoff.toCreateMap());
     });
+    if (getIt.isRegistered<NotificationOutboxService>()) {
+      unawaited(
+        getIt<NotificationOutboxService>().enqueueAndFlush(
+          eventId: 'handoff_created_${ref.id}',
+          endpoint: '/events/handoff-created',
+          payload: {'projectId': handoff.projectId, 'handoffId': ref.id},
+        ),
+      );
+    }
     return ref.id;
   }
 
@@ -423,6 +457,16 @@ class WorkspaceManagementRemoteDataSourceImpl
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
+
+    if (getIt.isRegistered<NotificationOutboxService>()) {
+      unawaited(
+        getIt<NotificationOutboxService>().enqueueAndFlush(
+          eventId: 'handoff_status_${handoffId}_${status.name}',
+          endpoint: '/events/handoff-updated',
+          payload: {'projectId': projectId, 'handoffId': handoffId},
+        ),
+      );
+    }
   }
 
   @override

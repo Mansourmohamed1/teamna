@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:t2mna/core/di/injection.dart';
+import 'package:t2mna/features/notifications/data/services/notification_outbox_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
@@ -224,5 +227,16 @@ class LeaderWorkspaceRemoteDataSourceImpl
         'reviewedAt': FieldValue.serverTimestamp(),
       });
     });
+
+    if (getIt.isRegistered<NotificationOutboxService>()) {
+      final status = accepted ? 'accepted' : 'rejected';
+      unawaited(
+        getIt<NotificationOutboxService>().enqueueAndFlush(
+          eventId: 'app_${status}_$applicationId',
+          endpoint: '/events/application-updated',
+          payload: {'applicationId': applicationId},
+        ),
+      );
+    }
   }
 }

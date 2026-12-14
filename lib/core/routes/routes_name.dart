@@ -15,4 +15,5 @@ abstract final class RouteNames {
   static const String taskBoard = '/task-board';
   static const String verifyEmail = '/verify-email';
   static const String forgotPassword = '/forgot-password';
+  static const String notifications = '/notifications';
 }

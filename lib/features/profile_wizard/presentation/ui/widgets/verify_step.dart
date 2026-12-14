@@ -25,7 +25,7 @@ class VerifyStep extends StatelessWidget {
       allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
     );
 
-    if (result == null || result.isEmpty) return;
+    if (result.isEmpty) return;
 
     final file = result.single;
 

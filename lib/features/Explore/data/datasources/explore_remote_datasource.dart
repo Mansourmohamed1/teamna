@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:t2mna/core/di/injection.dart';
+import 'package:t2mna/features/notifications/data/services/notification_outbox_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
@@ -792,9 +794,18 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
       );
     }
 
-    await _firestore
+    final appRef = await _firestore
         .collection('applications')
         .add(application.toFirestore(uid));
+    if (getIt.isRegistered<NotificationOutboxService>()) {
+      unawaited(
+        getIt<NotificationOutboxService>().enqueueAndFlush(
+          eventId: 'app_created_${appRef.id}',
+          endpoint: '/events/application-created',
+          payload: {'applicationId': appRef.id},
+        ),
+      );
+    }
   }
 
   @override

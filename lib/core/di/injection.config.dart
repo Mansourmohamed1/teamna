@@ -11,6 +11,20 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
 import 'package:get_it/get_it.dart' as _i174;
+import 'package:t2mna/features/notifications/data/datasources/notification_remote_datasource.dart'
+    as _i901;
+import 'package:t2mna/features/notifications/data/repositories/notification_repository_impl.dart'
+    as _i902;
+import 'package:t2mna/features/notifications/data/services/notification_outbox_service.dart'
+    as _i908;
+import 'package:t2mna/features/notifications/data/services/push_notification_service.dart'
+    as _i903;
+import 'package:t2mna/features/notifications/domain/repositories/notification_repository.dart'
+    as _i905;
+import 'package:t2mna/features/notifications/domain/usecases/notification_usecases.dart'
+    as _i906;
+import 'package:t2mna/features/notifications/presentation/cubit/notification_cubit.dart'
+    as _i907;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:t2mna/features/create_team/data/datasources/create_team_remote_datasource.dart'
     as _i925;
@@ -155,6 +169,61 @@ extension GetItInjectableX on _i174.GetIt {
         watchProjectDetailsUseCase: gh<_i863.WatchProjectDetailsUseCase>(),
         resolveExploreWorkspaceUseCase:
             gh<_i862.ResolveExploreWorkspaceUseCase>(),
+      ),
+    );
+    gh.lazySingleton<_i901.NotificationRemoteDataSource>(
+      () => _i901.NotificationRemoteDataSourceImpl(),
+    );
+    gh.lazySingleton<_i905.NotificationRepositoryInterface>(
+      () => _i902.NotificationRepositoryImpl(
+        gh<_i901.NotificationRemoteDataSource>(),
+      ),
+    );
+    gh.factory<_i906.WatchNotificationsUseCase>(
+      () => _i906.WatchNotificationsUseCase(
+        gh<_i905.NotificationRepositoryInterface>(),
+      ),
+    );
+    gh.factory<_i906.WatchUnreadNotificationCountUseCase>(
+      () => _i906.WatchUnreadNotificationCountUseCase(
+        gh<_i905.NotificationRepositoryInterface>(),
+      ),
+    );
+    gh.factory<_i906.MarkNotificationReadUseCase>(
+      () => _i906.MarkNotificationReadUseCase(
+        gh<_i905.NotificationRepositoryInterface>(),
+      ),
+    );
+    gh.factory<_i906.MarkAllNotificationsReadUseCase>(
+      () => _i906.MarkAllNotificationsReadUseCase(
+        gh<_i905.NotificationRepositoryInterface>(),
+      ),
+    );
+    gh.factory<_i906.RegisterDeviceTokenUseCase>(
+      () => _i906.RegisterDeviceTokenUseCase(
+        gh<_i905.NotificationRepositoryInterface>(),
+      ),
+    );
+    gh.factory<_i906.RemoveDeviceTokenUseCase>(
+      () => _i906.RemoveDeviceTokenUseCase(
+        gh<_i905.NotificationRepositoryInterface>(),
+      ),
+    );
+    gh.lazySingleton<_i908.NotificationOutboxService>(
+      () => _i908.NotificationOutboxService(),
+    );
+    gh.lazySingleton<_i903.PushNotificationService>(
+      () => _i903.PushNotificationService(
+        gh<_i906.RegisterDeviceTokenUseCase>(),
+        gh<_i906.RemoveDeviceTokenUseCase>(),
+      ),
+    );
+    gh.factory<_i907.NotificationCubit>(
+      () => _i907.NotificationCubit(
+        watchNotifications: gh<_i906.WatchNotificationsUseCase>(),
+        watchUnreadCount: gh<_i906.WatchUnreadNotificationCountUseCase>(),
+        markNotificationRead: gh<_i906.MarkNotificationReadUseCase>(),
+        markAllNotificationsRead: gh<_i906.MarkAllNotificationsReadUseCase>(),
       ),
     );
 
