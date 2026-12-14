@@ -11,8 +11,8 @@ class ProjectLiveAnimation extends StatelessWidget {
   Widget build(BuildContext context) {
     return Lottie.asset(
       lottieAssetPath,
-      width: 220.w,
-      height: 220.w,
+      width: 250.w,
+      height: 250.w,
       fit: BoxFit.contain,
       repeat: true,
     );

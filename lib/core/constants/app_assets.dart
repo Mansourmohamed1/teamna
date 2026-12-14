@@ -28,7 +28,7 @@ abstract final class AppAssets {
   static const String inviteSvg = 'assets/icons/invite.svg';
   static const String splash = 'assets/images/logllogin.png';
   static const String splashWaves = 'assets/icons/wave.svg';
-  static const String successJson = 'assets/translations/Success.json';
+  static const String successJson = 'assets/animation/success_check.json';
   static const String homeBackground = 'assets/images/backgraund.jpeg';
   static const String background = 'assets/images/back.jpeg';
 
