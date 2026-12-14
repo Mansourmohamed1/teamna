@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:toastification/toastification.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class TermsDownloadButton extends StatelessWidget {
   const TermsDownloadButton({super.key});
@@ -7,8 +9,11 @@ class TermsDownloadButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('PDF download is not connected yet.')),
+        AppToast.showToast(
+          context: context,
+          title: 'Not available yet',
+          description: 'PDF download is not connected yet.',
+          type: ToastificationType.info,
         );
       },
       borderRadius: BorderRadius.circular(10),

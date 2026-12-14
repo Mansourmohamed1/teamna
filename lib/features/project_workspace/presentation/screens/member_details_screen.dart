@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/services/external_link_service.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
@@ -9,6 +10,7 @@ import 'package:t2mna/features/project_workspace/data/models/workspace_member.da
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_management_cubit.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class MemberDetailsScreen extends StatefulWidget {
   const MemberDetailsScreen({
@@ -40,8 +42,13 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
       listener: (context, state) {
         final msg = state.error ?? state.successMessage;
         if (msg != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+          AppToast.showToast(
+            context: context,
+            title: state.error != null ? 'Action failed' : 'Member updated',
+            description: msg,
+            type: state.error != null
+                ? ToastificationType.error
+                : ToastificationType.success,
           );
           context.read<WorkspaceManagementCubit>().clearFeedback();
           if (state.successMessage == 'Member removed from project.' &&

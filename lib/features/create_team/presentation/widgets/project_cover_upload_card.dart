@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/project_image_resolver.dart';
@@ -11,6 +12,7 @@ import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/create_team/data/datasources/create_team_remote_datasource.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 /// Optional project cover uploader with live domain-artwork fallback preview.
 class ProjectCoverUploadCard extends StatefulWidget {
@@ -80,18 +82,24 @@ class _ProjectCoverUploadCardState extends State<ProjectCoverUploadCard> {
         File(pickedPath),
       );
       if (error != null) {
-        ScaffoldMessenger.of(context)
-          ..clearSnackBars()
-          ..showSnackBar(SnackBar(content: Text(error)));
+        AppToast.showToast(
+          context: context,
+          title: 'Something went wrong',
+          description: error,
+          type: ToastificationType.error,
+        );
         return;
       }
 
       widget.onImageSelected(pickedPath);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text('Could not select image: $e')));
+      AppToast.showToast(
+        context: context,
+        title: 'Something went wrong',
+        description: 'Could not select image: $e',
+        type: ToastificationType.error,
+      );
     } finally {
       if (mounted) {
         setState(() => _picking = false);

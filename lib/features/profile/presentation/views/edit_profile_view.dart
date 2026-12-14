@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/core/services/external_link_service.dart';
@@ -16,6 +17,7 @@ import 'package:t2mna/features/profile/presentation/widgets/edit_links_section.d
 import 'package:t2mna/features/profile/presentation/widgets/edit_profile_photo_row.dart';
 import 'package:t2mna/features/profile/presentation/widgets/edit_skills_section.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class EditProfileView extends StatefulWidget {
   final UserProfileModel profile;
@@ -128,8 +130,12 @@ class _EditProfileViewState extends State<EditProfileView> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not select image: $e')));
+      AppToast.showToast(
+        context: context,
+        title: 'Something went wrong',
+        description: 'Could not select image: $e',
+        type: ToastificationType.error,
+      );
     }
   }
 
@@ -174,15 +180,21 @@ class _EditProfileViewState extends State<EditProfileView> {
       await _useCases.updateProfile(updated);
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile updated successfully')),
+      AppToast.showToast(
+        context: context,
+        title: 'Completed successfully',
+        description: 'Profile updated successfully',
+        type: ToastificationType.success,
       );
       Navigator.pop(context, updated);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to update profile: $e')));
+      AppToast.showToast(
+        context: context,
+        title: 'Something went wrong',
+        description: 'Failed to update profile: $e',
+        type: ToastificationType.error,
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

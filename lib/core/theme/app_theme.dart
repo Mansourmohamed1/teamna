@@ -302,16 +302,6 @@ class AppTheme {
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: isDark
-            ? const Color(0xFFF4F0FA)
-            : const Color(0xFF2D1B55),
-        contentTextStyle: TextStyle(
-          color: isDark ? const Color(0xFF17131F) : Colors.white,
-          fontFamily: 'Poppins',
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: semantic.inputBackground,
