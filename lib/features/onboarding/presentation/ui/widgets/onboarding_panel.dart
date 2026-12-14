@@ -76,7 +76,9 @@ class OnboardingBottomPanel extends StatelessWidget {
                             description,
                             style: TextStyles.caption2.copyWith(
                               fontFamily: AppFonts.Poppins,
-                              color: AppColors.blackColor2.withValues(alpha: 0.7),
+                              color: AppColors.blackColor2.withValues(
+                                alpha: 0.7,
+                              ),
                               height: 1.5,
                             ),
                           ),

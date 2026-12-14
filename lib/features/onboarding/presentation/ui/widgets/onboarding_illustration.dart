@@ -17,7 +17,7 @@ class OnboardingIllustration extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: Padding(
-        padding: EdgeInsets.only(top: 60.h), 
+        padding: EdgeInsets.only(top: 60.h),
         child: Lottie.asset(
           imagePath,
           height: imageHeight.h,

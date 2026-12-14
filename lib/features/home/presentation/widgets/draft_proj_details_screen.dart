@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/di/injection.dart';
+import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
@@ -89,9 +90,12 @@ class _DraftProjectDetailsScreenState extends State<DraftProjectDetailsScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         iconTheme: const IconThemeData(color: AppColors.primaryColor),
         title: Text(
           'Draft Preview',
@@ -103,7 +107,8 @@ class _DraftProjectDetailsScreenState extends State<DraftProjectDetailsScreen> {
         ),
       ),
       body: TeamnaHomeBackground(
-        child: SafeArea(
+        child: MainAppBarContent(
+          toolbarHeight: kToolbarHeight,
           child: Padding(
             padding: EdgeInsets.symmetric(
               horizontal: AppSizes.screenHorizontalPadding.w,

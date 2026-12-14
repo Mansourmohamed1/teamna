@@ -140,13 +140,16 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
           ? _buildBoard(context)
           : Scaffold(
               backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              extendBodyBehindAppBar: true,
               appBar: MainAppBar(
                 title: widget.onlyAssignedToCurrentUser
                     ? 'My Tasks'
                     : 'Task Board',
                 showAction: false,
               ),
-              body: TeamnaHomeBackground(child: _buildBoard(context)),
+              body: TeamnaHomeBackground(
+                child: MainAppBarContent(child: _buildBoard(context)),
+              ),
             ),
     );
   }

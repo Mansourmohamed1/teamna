@@ -151,83 +151,83 @@ class _DeveloperWorkspaceScreenState extends State<DeveloperWorkspaceScreen> {
                 backgroundColor: AppColors.backgroundColor,
                 body: TeamnaHomeBackground(
                   child: Column(
-                  children: [
-                    WorkspaceShellHeader(
-                      project: activeProject,
-                      roleLabel: _roleLabel(activeProject, mgmtState.members),
-                      isLeaderRole: false,
-                      onSettingsTap: () => _openSettings(activeProject),
-                    ),
-                    WorkspaceTabs(
-                      selectedIndex: selectedTab,
-                      labels: const [
-                        'Overview',
-                        'Team',
-                        'My Tasks',
-                        'Handoffs',
-                      ],
-                      icons: const [
-                        Icons.dashboard_outlined,
-                        Icons.groups_outlined,
-                        Icons.task_alt_rounded,
-                        Icons.swap_horiz_rounded,
-                      ],
-                      badgeCounts: {
-                        if (pendingHandoffsCount > 0) 3: pendingHandoffsCount,
-                      },
-                      onChanged: (index) {
-                        setState(() => selectedTab = index);
-                      },
-                    ),
-                    Expanded(
-                      child: IndexedStack(
-                        index: selectedTab,
-                        children: [
-                          WorkspaceOverview(
-                            project: activeProject,
-                            onOpenTeam: () {
-                              setState(() => selectedTab = 1);
-                            },
-                            onOpenBoard: (filterIndex) {
-                              setState(() {
-                                selectedTab = 2;
-                                if (filterIndex != null) {
-                                  selectedBoardFilter = filterIndex;
-                                  _boardFilterTrigger++;
-                                }
-                              });
-                            },
-                          ),
-                          BlocBuilder<TaskCubit, TaskState>(
-                            bloc: _taskCubit,
-                            builder: (context, taskState) => WorkspaceTeam(
-                              showManagementActions: false,
-                              project: activeProject,
-                              currentUserId: _userId,
-                              projectTasks: taskState.tasks,
-                            ),
-                          ),
-                          TaskBoardScreen(
-                            project: activeProject,
-                            cubit: _taskCubit,
-                            onlyAssignedToCurrentUser: true,
-                            embedded: true,
-                            members: mgmtState.members,
-                            currentUserId: _userId,
-                            statusFilterIndex: selectedBoardFilter,
-                            statusFilterTrigger: _boardFilterTrigger,
-                          ),
-                          WorkspaceHandoffs(
-                            project: activeProject,
-                            taskCubit: _taskCubit,
-                            isLeader: false,
-                            currentUserId: _userId,
-                          ),
-                        ],
+                    children: [
+                      WorkspaceShellHeader(
+                        project: activeProject,
+                        roleLabel: _roleLabel(activeProject, mgmtState.members),
+                        isLeaderRole: false,
+                        onSettingsTap: () => _openSettings(activeProject),
                       ),
-                    ),
-                  ],
-                ),
+                      WorkspaceTabs(
+                        selectedIndex: selectedTab,
+                        labels: const [
+                          'Overview',
+                          'Team',
+                          'My Tasks',
+                          'Handoffs',
+                        ],
+                        icons: const [
+                          Icons.dashboard_outlined,
+                          Icons.groups_outlined,
+                          Icons.task_alt_rounded,
+                          Icons.swap_horiz_rounded,
+                        ],
+                        badgeCounts: {
+                          if (pendingHandoffsCount > 0) 3: pendingHandoffsCount,
+                        },
+                        onChanged: (index) {
+                          setState(() => selectedTab = index);
+                        },
+                      ),
+                      Expanded(
+                        child: IndexedStack(
+                          index: selectedTab,
+                          children: [
+                            WorkspaceOverview(
+                              project: activeProject,
+                              onOpenTeam: () {
+                                setState(() => selectedTab = 1);
+                              },
+                              onOpenBoard: (filterIndex) {
+                                setState(() {
+                                  selectedTab = 2;
+                                  if (filterIndex != null) {
+                                    selectedBoardFilter = filterIndex;
+                                    _boardFilterTrigger++;
+                                  }
+                                });
+                              },
+                            ),
+                            BlocBuilder<TaskCubit, TaskState>(
+                              bloc: _taskCubit,
+                              builder: (context, taskState) => WorkspaceTeam(
+                                showManagementActions: false,
+                                project: activeProject,
+                                currentUserId: _userId,
+                                projectTasks: taskState.tasks,
+                              ),
+                            ),
+                            TaskBoardScreen(
+                              project: activeProject,
+                              cubit: _taskCubit,
+                              onlyAssignedToCurrentUser: true,
+                              embedded: true,
+                              members: mgmtState.members,
+                              currentUserId: _userId,
+                              statusFilterIndex: selectedBoardFilter,
+                              statusFilterTrigger: _boardFilterTrigger,
+                            ),
+                            WorkspaceHandoffs(
+                              project: activeProject,
+                              taskCubit: _taskCubit,
+                              isLeader: false,
+                              currentUserId: _userId,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               );
             },

@@ -6,6 +6,7 @@ import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_state.dart';
+import 'package:t2mna/features/notifications/data/services/push_notification_service.dart';
 import 'package:t2mna/features/splash/presentation/splash_screen.dart';
 import 'package:t2mna/core/utils/app_toast.dart';
 
@@ -34,6 +35,8 @@ class SettingsScreen extends StatelessWidget {
     final authCubit = sl<AuthCubit>();
 
     try {
+      // This must happen while FirebaseAuth still exposes the current UID.
+      await sl<PushNotificationService>().unregisterCurrentTokenOnLogout();
       await authCubit.logout();
 
       if (authCubit.state is AuthLoggedOut) {

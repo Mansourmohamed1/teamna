@@ -58,7 +58,8 @@ class TrackRoundStep extends StatelessWidget {
             AppTextField(
               label: 'Specify your round',
               hint: 'e.g. Round 4, Round 9',
-              controller: data.otherRoundController, prefixIcon: Icons.info_outline,
+              controller: data.otherRoundController,
+              prefixIcon: Icons.info_outline,
             ),
           ],
         ],
@@ -77,7 +78,8 @@ class TrackRoundStep extends StatelessWidget {
           AppTextField(
             label: 'Specify your status',
             hint: 'e.g. Freelancer, Mentor',
-            controller: data.otherStatusController, prefixIcon: Icons.info_outline,
+            controller: data.otherStatusController,
+            prefixIcon: Icons.info_outline,
           ),
         ],
       ],

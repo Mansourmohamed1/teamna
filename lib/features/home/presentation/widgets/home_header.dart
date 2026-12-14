@@ -3,10 +3,12 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
+import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
+import 'package:t2mna/features/notifications/domain/usecases/notification_usecases.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_avatar.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
 
@@ -110,9 +112,12 @@ class HomeHeader extends StatelessWidget {
               ),
             ),
             SizedBox(width: 10.w),
-            _NotificationActionButton(
-              attentionCount: attentionCount,
-              onTap: onNotificationTap,
+            StreamBuilder<int>(
+              stream: getIt<WatchUnreadNotificationCountUseCase>()(),
+              builder: (context, snapshot) => _NotificationActionButton(
+                attentionCount: snapshot.data ?? 0,
+                onTap: onNotificationTap,
+              ),
             ),
           ],
         ),

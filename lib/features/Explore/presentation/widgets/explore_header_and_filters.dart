@@ -208,7 +208,6 @@ class ExploreSearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semantic = context.appColors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       height: 50.h,
       padding: EdgeInsets.symmetric(horizontal: 14.w),

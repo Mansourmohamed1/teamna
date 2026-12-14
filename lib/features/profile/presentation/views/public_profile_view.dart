@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
+import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
 import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/core/services/external_link_service.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
@@ -38,7 +39,8 @@ class PublicProfileView extends StatelessWidget {
           elevation: 0,
           scrolledUnderElevation: 0,
         ),
-        body: SafeArea(
+        body: MainAppBarContent(
+          toolbarHeight: kToolbarHeight,
           child: BlocBuilder<ProfileCubit, ProfileState>(
             builder: (context, state) {
               if (state is ProfileLoading || state is ProfileInitial) {

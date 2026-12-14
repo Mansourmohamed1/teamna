@@ -157,14 +157,17 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
             loaded.detailStatus == ExploreDetailStatus.loading) {
           return Scaffold(
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            extendBodyBehindAppBar: true,
             appBar: const MainAppBar(
               title: 'Project Details',
               showAction: false,
             ),
             body: TeamnaHomeBackground(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(horizontalPad),
-                child: const ProjectLoadingSkeleton(isDetail: true),
+              child: MainAppBarContent(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(horizontalPad),
+                  child: const ProjectLoadingSkeleton(isDetail: true),
+                ),
               ),
             ),
           );
@@ -173,20 +176,23 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
         if (loaded.detailStatus == ExploreDetailStatus.notFound) {
           return Scaffold(
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            extendBodyBehindAppBar: true,
             appBar: const MainAppBar(
               title: 'Project Details',
               showAction: false,
             ),
             body: TeamnaHomeBackground(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.all(horizontalPad),
-                  child: ProjectEmptyState(
-                    icon: Icons.layers_clear_outlined,
-                    title: 'Project Unavailable',
-                    subtitle: 'This project may have been removed, archived, or switched back to draft.',
-                    actionLabel: 'Back to Explore',
-                    onAction: () => Navigator.maybePop(context),
+              child: MainAppBarContent(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(horizontalPad),
+                    child: ProjectEmptyState(
+                      icon: Icons.layers_clear_outlined,
+                      title: 'Project Unavailable',
+                      subtitle: 'This project may have been removed, archived, or switched back to draft.',
+                      actionLabel: 'Back to Explore',
+                      onAction: () => Navigator.maybePop(context),
+                    ),
                   ),
                 ),
               ),
@@ -199,20 +205,24 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
             loaded.detailProject!.id != widget.projectId.trim()) {
           return Scaffold(
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            extendBodyBehindAppBar: true,
             appBar: const MainAppBar(
               title: 'Project Details',
               showAction: false,
             ),
             body: TeamnaHomeBackground(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.all(horizontalPad),
-                  child: ProjectErrorState(
-                    title: 'Could Not Load Project',
-                    message:
-                        loaded.detailErrorMessage ??
-                        'Unable to load this project right now.',
-                    onRetry: () => _cubit.loadProjectDetails(widget.projectId),
+              child: MainAppBarContent(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(horizontalPad),
+                    child: ProjectErrorState(
+                      title: 'Could Not Load Project',
+                      message:
+                          loaded.detailErrorMessage ??
+                          'Unable to load this project right now.',
+                      onRetry: () =>
+                          _cubit.loadProjectDetails(widget.projectId),
+                    ),
                   ),
                 ),
               ),

@@ -59,6 +59,8 @@ class _LoginScreenState extends State<LoginScreen> {
               type: ToastificationType.error,
             );
           } else if (state is AuthEmailNotVerified) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Please verify your email first.')),
             AppToast.showToast(
               context: context,
               title: 'Verify your email',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/features/notifications/presentation/pages/notification_center_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/di/service_locator.dart';
@@ -111,9 +112,16 @@ abstract final class AppRoutes {
           settings: settings,
         );
       case RouteNames.leaderWorkspace:
+        final arguments = settings.arguments;
+        final workspaceArguments = arguments is LeaderWorkspaceRouteArguments
+            ? arguments
+            : null;
         return MaterialPageRoute(
           builder: (_) => LeaderWorkspaceScreen(
-            project: settings.arguments as ProjectWorkspaceModel,
+            project:
+                workspaceArguments?.project ??
+                arguments as ProjectWorkspaceModel,
+            initialTab: workspaceArguments?.initialTab ?? 0,
           ),
           settings: settings,
         );
@@ -146,6 +154,12 @@ abstract final class AppRoutes {
             onlyAssignedToCurrentUser:
                 taskBoardArguments.onlyAssignedToCurrentUser,
           ),
+          settings: settings,
+        );
+
+      case RouteNames.notifications:
+        return MaterialPageRoute(
+          builder: (_) => const NotificationCenterScreen(),
           settings: settings,
         );
 

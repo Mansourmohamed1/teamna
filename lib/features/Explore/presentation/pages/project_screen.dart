@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -22,7 +23,6 @@ import 'package:t2mna/features/Explore/presentation/widgets/project_filters_shee
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_state.dart';
-import 'package:t2mna/features/home/presentation/widgets/home_updates_sheet.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 import 'project_details_screen.dart';
@@ -110,33 +110,7 @@ class _ProjectScreenBodyState extends State<_ProjectScreenBody> {
     BuildContext context,
     HomeSummaryEntity summary,
   ) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-      ),
-      builder: (_) => HomeUpdatesSheet(
-        summary: summary,
-        onActionTap: (action) {
-          if (action.projectWorkspace != null ||
-              action.applicationItem != null) {
-            final projectId =
-                action.projectWorkspace?.id ??
-                action.applicationItem?.projectId ??
-                '';
-            if (projectId.isNotEmpty) {
-              _openProjectDetails(
-                context,
-                context.read<ExploreCubit>(),
-                projectId,
-              );
-            }
-          }
-        },
-      ),
-    );
+    Navigator.pushNamed(context, RouteNames.notifications);
   }
 
   void _openProjectDetails(

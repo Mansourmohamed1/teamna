@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'dart:io';
+
+import 'package:t2mna/core/di/injection.dart';
+import 'package:t2mna/features/notifications/data/services/notification_outbox_service.dart';
 
 import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/features/task_management/data/datasources/task_remote_datasource.dart';
@@ -23,38 +27,91 @@ class TaskRepositoryImpl implements TaskRepository {
     String projectId,
     String taskId,
   ) => _remoteDataSource.watchActivity(projectId, taskId);
+  void _enqueueTaskEvent(
+    String eventId,
+    String endpoint,
+    String projectId,
+    String taskId,
+  ) {
+    if (getIt.isRegistered<NotificationOutboxService>()) {
+      unawaited(
+        getIt<NotificationOutboxService>().enqueueAndFlush(
+          eventId: eventId,
+          endpoint: endpoint,
+          payload: {'projectId': projectId, 'taskId': taskId},
+        ),
+      );
+    }
+  }
+
   @override
-  Future<String> createTask(ProjectTaskModel task) =>
-      _remoteDataSource.createTask(task);
+  Future<String> createTask(ProjectTaskModel task) async {
+    final taskId = await _remoteDataSource.createTask(task);
+    _enqueueTaskEvent(
+      'task_created_${taskId}_${DateTime.now().millisecondsSinceEpoch}',
+      '/events/task-created',
+      task.projectId,
+      taskId,
+    );
+    return taskId;
+  }
+
   @override
   Future<void> updateStatus({
     required String projectId,
     required String taskId,
     required ProjectTaskStatus status,
     required String actorId,
-  }) => _remoteDataSource.updateStatus(
-    projectId: projectId,
-    taskId: taskId,
-    status: status,
-    actorId: actorId,
-  );
+  }) async {
+    await _remoteDataSource.updateStatus(
+      projectId: projectId,
+      taskId: taskId,
+      status: status,
+      actorId: actorId,
+    );
+    _enqueueTaskEvent(
+      'task_status_${taskId}_${status.name}_${DateTime.now().millisecondsSinceEpoch}',
+      '/events/task-updated',
+      projectId,
+      taskId,
+    );
+  }
+
   @override
   Future<void> updateAssignee({
     required String projectId,
     required String taskId,
     required String actorId,
     required String? assigneeId,
-  }) => _remoteDataSource.updateAssignee(
-    projectId: projectId,
-    taskId: taskId,
-    actorId: actorId,
-    assigneeId: assigneeId,
-  );
+  }) async {
+    await _remoteDataSource.updateAssignee(
+      projectId: projectId,
+      taskId: taskId,
+      actorId: actorId,
+      assigneeId: assigneeId,
+    );
+    _enqueueTaskEvent(
+      'task_assignee_${taskId}_${assigneeId ?? 'none'}_${DateTime.now().millisecondsSinceEpoch}',
+      '/events/task-updated',
+      projectId,
+      taskId,
+    );
+  }
+
   @override
   Future<void> updateTask({
     required ProjectTaskModel task,
     required String actorId,
-  }) => _remoteDataSource.updateTask(task: task, actorId: actorId);
+  }) async {
+    await _remoteDataSource.updateTask(task: task, actorId: actorId);
+    _enqueueTaskEvent(
+      'task_updated_${task.id}_${DateTime.now().millisecondsSinceEpoch}',
+      '/events/task-updated',
+      task.projectId,
+      task.id,
+    );
+  }
+
   @override
   Future<void> addComment({
     required String projectId,
@@ -62,13 +119,22 @@ class TaskRepositoryImpl implements TaskRepository {
     required String authorId,
     required String content,
     String? parentCommentId,
-  }) => _remoteDataSource.addComment(
-    projectId: projectId,
-    taskId: taskId,
-    authorId: authorId,
-    content: content,
-    parentCommentId: parentCommentId,
-  );
+  }) async {
+    await _remoteDataSource.addComment(
+      projectId: projectId,
+      taskId: taskId,
+      authorId: authorId,
+      content: content,
+      parentCommentId: parentCommentId,
+    );
+    _enqueueTaskEvent(
+      'task_comment_${taskId}_${DateTime.now().millisecondsSinceEpoch}',
+      '/events/task-comment-created',
+      projectId,
+      taskId,
+    );
+  }
+
   @override
   Future<void> archiveTask({
     required String projectId,

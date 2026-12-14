@@ -27,12 +27,10 @@ import 'package:t2mna/features/home/presentation/widgets/home_hero_banner.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_scaffold.dart';
 import 'package:t2mna/features/home/presentation/widgets/people_recommendations_section.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_skeleton.dart';
-import 'package:t2mna/features/home/presentation/widgets/home_updates_sheet.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_states.dart';
 import 'package:t2mna/features/profile/presentation/views/public_profile_view.dart';
-import 'package:t2mna/features/task_management/presentation/screens/task_detail_screen.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({
@@ -116,57 +114,8 @@ class HomeView extends StatelessWidget {
     );
   }
 
-  void _openNextAction(BuildContext context, HomeNextActionItem item) {
-    if (item.applicationItem != null) {
-      _openApplicationDetails(context, item.applicationItem!);
-      return;
-    }
-    if (item.task != null && item.projectWorkspace != null) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => TaskDetailScreen(
-            project: item.projectWorkspace!,
-            task: item.task!,
-            canManage: item.isLeaderForProject,
-          ),
-        ),
-      );
-      return;
-    }
-    if (item.projectWorkspace != null) {
-      _openProjectWorkspace(
-        context,
-        item.projectWorkspace!,
-        item.isLeaderForProject,
-      );
-      return;
-    }
-    if (item.draftProject != null) {
-      final cubit = context.read<HomeCubit>();
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => BlocProvider.value(
-            value: cubit,
-            child: const DraftProjectsScreen(),
-          ),
-        ),
-      );
-    }
-  }
-
   void _openUpdatesSheet(BuildContext context, HomeSummaryEntity summary) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-      ),
-      builder: (_) => HomeUpdatesSheet(
-        summary: summary,
-        onActionTap: (action) => _openNextAction(context, action),
-      ),
-    );
+    Navigator.pushNamed(context, RouteNames.notifications);
   }
 
   @override

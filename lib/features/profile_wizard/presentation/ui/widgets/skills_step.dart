@@ -20,8 +20,7 @@ class SkillsStep extends StatelessWidget {
   Widget build(BuildContext context) {
     return WizardStepLayout(
       title: 'Show what you build with',
-      subtitle:
-          'Pick your stack. Self-rated skills are labeled separately from verified ones.',
+      subtitle: 'Pick your stack. Self-rated skills are labeled separately from verified ones.',
       children: [
         const SectionLabel('Skills'),
         ChipGroup(
@@ -39,7 +38,8 @@ class SkillsStep extends StatelessWidget {
           AppTextField(
             label: 'Other skills',
             hint: 'e.g. Python, Docker, GraphQL',
-            controller: data.otherSkillController, prefixIcon: Icons.info_outline,
+            controller: data.otherSkillController,
+            prefixIcon: Icons.info_outline,
           ),
         ],
         SizedBox(height: AppSizes.xl.h),
@@ -64,8 +64,7 @@ class SkillsStep extends StatelessWidget {
         const InfoBanner(
           icon: Icons.shield_outlined,
           title: 'Self-rated, not verified',
-          message:
-              'Your verified badge comes from the initiative review in the next step.',
+          message: 'Your verified badge comes from the initiative review in the next step.',
           backgroundColor: AppColors.lightPurpleColor,
           accentColor: AppColors.primaryColor,
         ),

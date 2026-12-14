@@ -12,8 +12,8 @@ TaskSubmissionStatus taskSubmissionStatusFromValue(String? value) {
 DateTime? _submissionDate(dynamic value) => value is Timestamp
     ? value.toDate()
     : value is DateTime
-        ? value
-        : null;
+    ? value
+    : null;
 
 class TaskAttachmentModel {
   const TaskAttachmentModel({
@@ -43,14 +43,14 @@ class TaskAttachmentModel {
   }
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'url': url,
-        'type': type,
-        'size': size,
-        'uploadedAt': uploadedAt != null
-            ? Timestamp.fromDate(uploadedAt!)
-            : Timestamp.now(),
-      };
+    'name': name,
+    'url': url,
+    'type': type,
+    'size': size,
+    'uploadedAt': uploadedAt != null
+        ? Timestamp.fromDate(uploadedAt!)
+        : Timestamp.now(),
+  };
 }
 
 class TaskSubmissionModel {
@@ -89,9 +89,12 @@ class TaskSubmissionModel {
     final rawAttachments = map['attachments'];
     final attachments = rawAttachments is List
         ? rawAttachments
-            .whereType<Map>()
-            .map((e) => TaskAttachmentModel.fromMap(Map<String, dynamic>.from(e)))
-            .toList()
+              .whereType<Map>()
+              .map(
+                (e) =>
+                    TaskAttachmentModel.fromMap(Map<String, dynamic>.from(e)),
+              )
+              .toList()
         : const <TaskAttachmentModel>[];
 
     return TaskSubmissionModel(
