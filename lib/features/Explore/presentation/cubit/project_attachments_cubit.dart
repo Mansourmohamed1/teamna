@@ -49,11 +49,11 @@ final class ProjectAttachmentsLoaded extends ProjectAttachmentsState {
 
   @override
   List<Object?> get props => [
-        attachments,
-        isUploading,
-        uploadProgress,
-        actionError,
-      ];
+    attachments,
+    isUploading,
+    uploadProgress,
+    actionError,
+  ];
 }
 
 final class ProjectAttachmentsError extends ProjectAttachmentsState {
@@ -67,7 +67,7 @@ final class ProjectAttachmentsError extends ProjectAttachmentsState {
 
 class ProjectAttachmentsCubit extends Cubit<ProjectAttachmentsState> {
   ProjectAttachmentsCubit(this._repository)
-      : super(const ProjectAttachmentsInitial());
+    : super(const ProjectAttachmentsInitial());
 
   final ProjectAttachmentsRepository _repository;
   StreamSubscription<List<ProjectAttachmentModel>>? _subscription;
@@ -77,21 +77,23 @@ class ProjectAttachmentsCubit extends Cubit<ProjectAttachmentsState> {
     if (isClosed) return;
     emit(const ProjectAttachmentsLoading());
 
-    _subscription = _repository.watchAttachments(projectId).listen(
-      (items) {
-        if (isClosed) return;
-        final current = state;
-        if (current is ProjectAttachmentsLoaded) {
-          emit(current.copyWith(attachments: items, actionError: null));
-        } else {
-          emit(ProjectAttachmentsLoaded(attachments: items));
-        }
-      },
-      onError: (e) {
-        if (isClosed) return;
-        emit(ProjectAttachmentsError(e.toString()));
-      },
-    );
+    _subscription = _repository
+        .watchAttachments(projectId)
+        .listen(
+          (items) {
+            if (isClosed) return;
+            final current = state;
+            if (current is ProjectAttachmentsLoaded) {
+              emit(current.copyWith(attachments: items, actionError: null));
+            } else {
+              emit(ProjectAttachmentsLoaded(attachments: items));
+            }
+          },
+          onError: (e) {
+            if (isClosed) return;
+            emit(ProjectAttachmentsError(e.toString()));
+          },
+        );
   }
 
   Future<void> uploadFiles({
@@ -101,11 +103,13 @@ class ProjectAttachmentsCubit extends Cubit<ProjectAttachmentsState> {
     if (files.isEmpty) return;
     final current = state;
     if (current is ProjectAttachmentsLoaded) {
-      emit(current.copyWith(
-        isUploading: true,
-        uploadProgress: 0.0,
-        actionError: null,
-      ));
+      emit(
+        current.copyWith(
+          isUploading: true,
+          uploadProgress: 0.0,
+          actionError: null,
+        ),
+      );
     }
 
     try {
@@ -124,22 +128,21 @@ class ProjectAttachmentsCubit extends Cubit<ProjectAttachmentsState> {
       if (isClosed) return;
       final s = state;
       if (s is ProjectAttachmentsLoaded) {
-        emit(s.copyWith(
-          isUploading: false,
-          uploadProgress: 1.0,
-          actionError: result.hasFailures
-              ? 'Failed to upload: ${result.failedFileNames.join(', ')}'
-              : null,
-        ));
+        emit(
+          s.copyWith(
+            isUploading: false,
+            uploadProgress: 1.0,
+            actionError: result.hasFailures
+                ? 'Failed to upload: ${result.failedFileNames.join(', ')}'
+                : null,
+          ),
+        );
       }
     } catch (e) {
       if (isClosed) return;
       final s = state;
       if (s is ProjectAttachmentsLoaded) {
-        emit(s.copyWith(
-          isUploading: false,
-          actionError: 'Upload failed: $e',
-        ));
+        emit(s.copyWith(isUploading: false, actionError: 'Upload failed: $e'));
       }
     }
   }

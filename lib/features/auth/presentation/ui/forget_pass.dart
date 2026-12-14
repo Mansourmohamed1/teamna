@@ -132,9 +132,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         ),
                         SizedBox(height: AppSizes.xl.h),
                         isLoading
-                            ? const Center(
-                                child: const AppLoadingIndicator(),
-                              )
+                            ? const Center(child: const AppLoadingIndicator())
                             : AppButton(
                                 text: 'Send reset link',
                                 onPressed: () => _onResetPassword(context),

@@ -137,16 +137,18 @@ class BuildTeamReviewView extends StatelessWidget {
                               StatefulBuilder(
                                 builder: (context, setLocalState) =>
                                     ProjectAttachmentsPickerCard(
-                                  selectedFiles: cubit.pendingAttachments,
-                                  onFilesAdded: (files) => setLocalState(
-                                    () => cubit.addPendingAttachments(files),
-                                  ),
-                                  onFileRemoved: (index) => setLocalState(
-                                    () =>
-                                        cubit.removePendingAttachmentAt(index),
-                                  ),
-                                  isDisabled: isLoading,
-                                ),
+                                      selectedFiles: cubit.pendingAttachments,
+                                      onFilesAdded: (files) => setLocalState(
+                                        () =>
+                                            cubit.addPendingAttachments(files),
+                                      ),
+                                      onFileRemoved: (index) => setLocalState(
+                                        () => cubit.removePendingAttachmentAt(
+                                          index,
+                                        ),
+                                      ),
+                                      isDisabled: isLoading,
+                                    ),
                               ),
                               SizedBox(height: AppSizes.lg.h),
                               TipInfoCard(

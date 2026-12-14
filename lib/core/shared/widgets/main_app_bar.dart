@@ -130,7 +130,7 @@ class MainAppBarContent extends StatelessWidget {
       bottom: bottom,
       child: Padding(
         padding: EdgeInsets.only(
-          top: MediaQuery.paddingOf(context).top + toolbarHeight-50,
+          top: MediaQuery.paddingOf(context).top + toolbarHeight - 50,
         ),
         child: child,
       ),

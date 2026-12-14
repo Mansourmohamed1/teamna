@@ -226,14 +226,18 @@ class ProfileFirebaseDataSource {
       final existing = projectsById[entry.key];
       if (existing != null) {
         final mData = entry.value;
-        final memberStatus =
-            (mData['status'] ?? 'active').toString().trim().toLowerCase();
-        final isActive = memberStatus != 'inactive' &&
+        final memberStatus = (mData['status'] ?? 'active')
+            .toString()
+            .trim()
+            .toLowerCase();
+        final isActive =
+            memberStatus != 'inactive' &&
             memberStatus != 'left' &&
             memberStatus != 'removed';
-        final role = (mData['leadershipRole'] ?? mData['role'] ?? existing.userRole)
-            .toString()
-            .trim();
+        final role =
+            (mData['leadershipRole'] ?? mData['role'] ?? existing.userRole)
+                .toString()
+                .trim();
         projectsById[entry.key] = ProfileProjectEntity(
           id: existing.id,
           title: existing.title,
@@ -283,13 +287,17 @@ class ProfileFirebaseDataSource {
   }) {
     final ownerId = (data['createdByUserId'] ?? '').toString().trim();
     final isOwner = ownerId == targetUid;
-    final memberStatus =
-        (memberData?['status'] ?? 'active').toString().trim().toLowerCase();
-    final isActiveMember = memberStatus != 'inactive' &&
+    final memberStatus = (memberData?['status'] ?? 'active')
+        .toString()
+        .trim()
+        .toLowerCase();
+    final isActiveMember =
+        memberStatus != 'inactive' &&
         memberStatus != 'left' &&
         memberStatus != 'removed';
-    final leadershipRole =
-        (memberData?['leadershipRole'] ?? '').toString().trim();
+    final leadershipRole = (memberData?['leadershipRole'] ?? '')
+        .toString()
+        .trim();
     final specificRole = (memberData?['role'] ?? '').toString().trim();
     final String role;
     if (isOwner || leadershipRole == 'leader') {

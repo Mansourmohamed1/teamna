@@ -318,7 +318,10 @@ class _ProfileViewState extends State<ProfileView> {
                   ),
                   SizedBox(height: AppSizes.lg.h),
 
-                  ProfileInfoCard(profile: _profile, onEditTap: _openEditProfile),
+                  ProfileInfoCard(
+                    profile: _profile,
+                    onEditTap: _openEditProfile,
+                  ),
                   SizedBox(height: AppSizes.md.h),
 
                   ProfileVerifiedBanner(

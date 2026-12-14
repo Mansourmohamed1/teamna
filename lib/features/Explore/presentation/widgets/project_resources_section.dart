@@ -31,7 +31,8 @@ class ProjectResourcesSection extends StatefulWidget {
 }
 
 class _ProjectResourcesSectionState extends State<ProjectResourcesSection> {
-  final AttachmentDownloadService _downloadService = AttachmentDownloadService();
+  final AttachmentDownloadService _downloadService =
+      AttachmentDownloadService();
   String? _openingAttachmentId;
 
   String get projectId => widget.projectId;
@@ -44,9 +45,8 @@ class _ProjectResourcesSectionState extends State<ProjectResourcesSection> {
     return BlocConsumer<ProjectAttachmentsCubit, ProjectAttachmentsState>(
       listener: (context, state) {
         if (state is ProjectAttachmentsLoaded && state.actionError != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.actionError!)),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(state.actionError!)));
         }
       },
       builder: (context, state) {
@@ -84,7 +84,8 @@ class _ProjectResourcesSectionState extends State<ProjectResourcesSection> {
                   ),
                   if (canManage)
                     TextButton.icon(
-                      onPressed: (state is ProjectAttachmentsLoaded &&
+                      onPressed:
+                          (state is ProjectAttachmentsLoaded &&
                               state.isUploading)
                           ? null
                           : () => _pickAndUpload(context),
@@ -132,15 +133,12 @@ class _ProjectResourcesSectionState extends State<ProjectResourcesSection> {
                       _AttachmentTile(
                         attachment: state.attachments[i],
                         canManage: canManage,
-                        isOpening: _openingAttachmentId == state.attachments[i].id,
-                        onOpen: () => _openAttachment(
-                          context,
-                          state.attachments[i],
-                        ),
-                        onDelete: () => _confirmDelete(
-                          context,
-                          state.attachments[i],
-                        ),
+                        isOpening:
+                            _openingAttachmentId == state.attachments[i].id,
+                        onOpen: () =>
+                            _openAttachment(context, state.attachments[i]),
+                        onDelete: () =>
+                            _confirmDelete(context, state.attachments[i]),
                       ),
                     ],
                   ],
@@ -260,9 +258,9 @@ class _ProjectResourcesSectionState extends State<ProjectResourcesSection> {
 
     if (pending.isEmpty || !context.mounted) return;
     await context.read<ProjectAttachmentsCubit>().uploadFiles(
-          projectId: projectId,
-          files: pending,
-        );
+      projectId: projectId,
+      files: pending,
+    );
   }
 
   Future<void> _openAttachment(
@@ -322,9 +320,9 @@ class _ProjectResourcesSectionState extends State<ProjectResourcesSection> {
 
     if (confirmed == true && context.mounted) {
       await context.read<ProjectAttachmentsCubit>().deleteAttachment(
-            projectId: projectId,
-            attachment: attachment,
-          );
+        projectId: projectId,
+        attachment: attachment,
+      );
     }
   }
 }

@@ -17,10 +17,7 @@ final class ProfileProjectsLoading extends ProfileProjectsState {
 }
 
 final class ProfileProjectsLoaded extends ProfileProjectsState {
-  const ProfileProjectsLoaded({
-    required this.projects,
-    required this.stats,
-  });
+  const ProfileProjectsLoaded({required this.projects, required this.stats});
 
   final List<ProfileProjectEntity> projects;
   final ProfileProjectStats stats;

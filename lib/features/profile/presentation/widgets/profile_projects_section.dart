@@ -73,8 +73,7 @@ class ProfileProjectsSection extends StatelessWidget {
                 _buildLoadingState(semantic)
               else if (state is ProfileProjectsError)
                 _buildErrorState(context, semantic, state.message)
-              else if (state is ProfileProjectsLoaded &&
-                  state.projects.isEmpty)
+              else if (state is ProfileProjectsLoaded && state.projects.isEmpty)
                 _buildEmptyState(semantic)
               else if (state is ProfileProjectsLoaded)
                 Column(
@@ -83,10 +82,8 @@ class ProfileProjectsSection extends StatelessWidget {
                       if (i > 0) SizedBox(height: 10.h),
                       _ProfileProjectCard(
                         project: state.projects[i],
-                        onTap: () => _openProjectDetails(
-                          context,
-                          state.projects[i].id,
-                        ),
+                        onTap: () =>
+                            _openProjectDetails(context, state.projects[i].id),
                       ),
                     ],
                   ],
@@ -151,8 +148,9 @@ class ProfileProjectsSection extends StatelessWidget {
           ),
           SizedBox(height: 8.h),
           TextButton.icon(
-            onPressed: () =>
-                context.read<ProfileProjectsCubit>().loadProjects(userId: userId),
+            onPressed: () => context.read<ProfileProjectsCubit>().loadProjects(
+              userId: userId,
+            ),
             icon: const Icon(Icons.refresh_rounded, size: 18),
             label: const Text('Retry'),
           ),
@@ -256,7 +254,10 @@ class ProfileProjectsSection extends StatelessWidget {
                     ),
                     IconButton(
                       onPressed: () => Navigator.pop(sheetContext),
-                      icon: Icon(Icons.close_rounded, color: semantic.textSecondary),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: semantic.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -288,10 +289,7 @@ class ProfileProjectsSection extends StatelessWidget {
 }
 
 class _ProfileProjectCard extends StatelessWidget {
-  const _ProfileProjectCard({
-    required this.project,
-    required this.onTap,
-  });
+  const _ProfileProjectCard({required this.project, required this.onTap});
 
   final ProfileProjectEntity project;
   final VoidCallback onTap;
@@ -299,8 +297,7 @@ class _ProfileProjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semantic = context.appColors;
-    final roleLabel =
-        project.userRole.isNotEmpty ? project.userRole : 'Member';
+    final roleLabel = project.userRole.isNotEmpty ? project.userRole : 'Member';
 
     return InkWell(
       onTap: onTap,
@@ -373,8 +370,8 @@ class _ProfileProjectCard extends StatelessWidget {
                   iconColor: project.isCompleted
                       ? AppColors.greenColor
                       : (project.isArchived
-                          ? semantic.textSecondary
-                          : AppColors.primaryColor),
+                            ? semantic.textSecondary
+                            : AppColors.primaryColor),
                   label: _formatStatus(project.status),
                   semantic: semantic,
                 ),

@@ -107,9 +107,7 @@ class VerifyEmailScreen extends StatelessWidget {
                       ),
                       SizedBox(height: AppSizes.xl.h),
                       isLoading
-                          ? const Center(
-                              child: const AppLoadingIndicator(),
-                            )
+                          ? const Center(child: const AppLoadingIndicator())
                           : AppButton(
                               text: "I've verified my email",
                               onPressed: () => context

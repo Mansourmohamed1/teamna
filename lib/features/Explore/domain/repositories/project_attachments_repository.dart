@@ -30,20 +30,18 @@ class ProjectAttachmentsRepositoryImpl implements ProjectAttachmentsRepository {
     required String projectId,
     required List<PendingAttachmentFile> files,
     void Function(double progress)? onProgress,
-  }) =>
-      _dataSource.uploadAttachments(
-        projectId: projectId,
-        files: files,
-        onProgress: onProgress,
-      );
+  }) => _dataSource.uploadAttachments(
+    projectId: projectId,
+    files: files,
+    onProgress: onProgress,
+  );
 
   @override
   Future<void> deleteAttachment({
     required String projectId,
     required ProjectAttachmentModel attachment,
-  }) =>
-      _dataSource.deleteAttachment(
-        projectId: projectId,
-        attachment: attachment,
-      );
+  }) => _dataSource.deleteAttachment(
+    projectId: projectId,
+    attachment: attachment,
+  );
 }

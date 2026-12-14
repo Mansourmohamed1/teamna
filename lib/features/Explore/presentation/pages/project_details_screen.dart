@@ -344,11 +344,13 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
 
                       // Project Resources
                       BlocProvider<ProjectAttachmentsCubit>(
-                        create: (_) => sl<ProjectAttachmentsCubit>()
-                          ..watchAttachments(project.id),
+                        create: (_) =>
+                            sl<ProjectAttachmentsCubit>()
+                              ..watchAttachments(project.id),
                         child: ProjectResourcesSection(
                           projectId: project.id,
-                          canManage: project.ownerId.isNotEmpty &&
+                          canManage:
+                              project.ownerId.isNotEmpty &&
                               project.ownerId ==
                                   FirebaseAuth.instance.currentUser?.uid,
                         ),

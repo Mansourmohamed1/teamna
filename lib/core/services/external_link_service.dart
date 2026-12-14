@@ -93,8 +93,6 @@ class ExternalLinkService {
   ) async {
     final result = await launchExternalUrl(rawUrl);
     if (!result.success && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.errorMessage ?? 'Could not open link.')),
       AppToast.showToast(
         context: context,
         title: 'Link could not be opened',

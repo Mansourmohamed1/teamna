@@ -203,9 +203,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         SizedBox(height: AppSizes.lg.h),
 
                         isLoading
-                            ? const Center(
-                                child: const AppLoadingIndicator(),
-                              )
+                            ? const Center(child: const AppLoadingIndicator())
                             : AppButton(
                                 text: 'Create account',
                                 onPressed: () => _onRegister(context),

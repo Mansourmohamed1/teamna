@@ -3,10 +3,7 @@ import 'package:lottie/lottie.dart';
 import 'package:t2mna/core/constants/app_assets.dart';
 
 class AppLoadingIndicator extends StatelessWidget {
-  const AppLoadingIndicator({
-    super.key,
-    this.size = 48,
-  });
+  const AppLoadingIndicator({super.key, this.size = 48});
 
   final double size;
 

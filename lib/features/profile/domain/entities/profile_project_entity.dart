@@ -37,20 +37,20 @@ class ProfileProjectEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        title,
-        description,
-        domain,
-        status,
-        coverImageUrl,
-        activeMembers,
-        totalOpenSeats,
-        attachmentCount,
-        isOwner,
-        isActiveMember,
-        userRole,
-        createdAt,
-      ];
+    id,
+    title,
+    description,
+    domain,
+    status,
+    coverImageUrl,
+    activeMembers,
+    totalOpenSeats,
+    attachmentCount,
+    isOwner,
+    isActiveMember,
+    userRole,
+    createdAt,
+  ];
 }
 
 class ProfileProjectStats extends Equatable {

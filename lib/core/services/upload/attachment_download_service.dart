@@ -5,10 +5,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
 class AttachmentOpenResult {
-  const AttachmentOpenResult({
-    required this.success,
-    this.errorMessage,
-  });
+  const AttachmentOpenResult({required this.success, this.errorMessage});
 
   final bool success;
   final String? errorMessage;
@@ -16,7 +13,7 @@ class AttachmentOpenResult {
 
 class AttachmentDownloadService {
   AttachmentDownloadService({http.Client? client})
-      : _client = client ?? http.Client();
+    : _client = client ?? http.Client();
 
   final http.Client _client;
 
@@ -87,10 +84,7 @@ class AttachmentDownloadService {
 
       final ext = _resolveExtension(safeName, fileExtension);
       final mimeType = mimeTypeForExtension(ext);
-      final openResult = await OpenFilex.open(
-        targetFile.path,
-        type: mimeType,
-      );
+      final openResult = await OpenFilex.open(targetFile.path, type: mimeType);
 
       if (openResult.type == ResultType.done) {
         return const AttachmentOpenResult(success: true);
@@ -117,8 +111,10 @@ class AttachmentDownloadService {
 
   static String _sanitizeFileName(String fileName, String? ext) {
     final trimmed = fileName.trim();
-    final safe = (trimmed.isEmpty ? 'attachment' : trimmed)
-        .replaceAll(RegExp(r'[\\/:*?"<>|]+'), '_');
+    final safe = (trimmed.isEmpty ? 'attachment' : trimmed).replaceAll(
+      RegExp(r'[\\/:*?"<>|]+'),
+      '_',
+    );
     if (ext != null &&
         ext.trim().isNotEmpty &&
         !safe.toLowerCase().endsWith('.${ext.trim().toLowerCase()}')) {

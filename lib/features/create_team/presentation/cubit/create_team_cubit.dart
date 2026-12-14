@@ -34,6 +34,7 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
       pendingAttachments.removeAt(index);
     }
   }
+
   bool _isSubmitting = false;
 
   CreateTeamCubit({
@@ -235,15 +236,17 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
       );
 
       if (pendingAttachments.isNotEmpty && result.id != null) {
-        final uploadResult =
-            await sl<ProjectAttachmentsRepository>().uploadAttachments(
-          projectId: result.id!,
-          files: List<PendingAttachmentFile>.from(pendingAttachments),
-        );
+        final uploadResult = await sl<ProjectAttachmentsRepository>()
+            .uploadAttachments(
+              projectId: result.id!,
+              files: List<PendingAttachmentFile>.from(pendingAttachments),
+            );
         if (isClosed) return;
         if (uploadResult.hasFailures) {
           final failedSet = uploadResult.failedFileNames.toSet();
-          pendingAttachments.removeWhere((f) => !failedSet.contains(f.fileName));
+          pendingAttachments.removeWhere(
+            (f) => !failedSet.contains(f.fileName),
+          );
           emit(
             CreateTeamError(
               'Project saved, but failed to upload: ${uploadResult.failedFileNames.join(', ')}. Please retry.',

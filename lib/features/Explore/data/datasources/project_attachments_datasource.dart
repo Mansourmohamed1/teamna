@@ -31,7 +31,10 @@ class ProjectAttachmentsDataSource {
   final FirebaseAuth _auth;
 
   CollectionReference<Map<String, dynamic>> _attachmentsRef(String projectId) =>
-      _firestore.collection('projects').doc(projectId).collection('attachments');
+      _firestore
+          .collection('projects')
+          .doc(projectId)
+          .collection('attachments');
 
   Stream<List<ProjectAttachmentModel>> watchAttachments(String projectId) {
     return _attachmentsRef(projectId)
@@ -39,7 +42,10 @@ class ProjectAttachmentsDataSource {
         .snapshots()
         .map(
           (snap) => snap.docs
-              .map((doc) => ProjectAttachmentModel.fromFirestore(doc.id, doc.data()))
+              .map(
+                (doc) =>
+                    ProjectAttachmentModel.fromFirestore(doc.id, doc.data()),
+              )
               .toList(),
         );
   }
@@ -67,8 +73,8 @@ class ProjectAttachmentsDataSource {
       final ext = pending.fileExtension.trim().toLowerCase();
       final fileType =
           CloudinaryUploadService.allowedImageExtensions.contains(ext)
-              ? UploadFileType.image
-              : UploadFileType.document;
+          ? UploadFileType.image
+          : UploadFileType.document;
 
       try {
         final downloadUrl = await _uploadService.uploadFile(
@@ -104,7 +110,10 @@ class ProjectAttachmentsDataSource {
     if (uploadedModels.isNotEmpty) {
       final batch = _firestore.batch();
       for (final model in uploadedModels) {
-        batch.set(_attachmentsRef(projectId).doc(model.id), model.toFirestore());
+        batch.set(
+          _attachmentsRef(projectId).doc(model.id),
+          model.toFirestore(),
+        );
       }
       batch.update(_firestore.collection('projects').doc(projectId), {
         'attachmentCount': FieldValue.increment(uploadedModels.length),

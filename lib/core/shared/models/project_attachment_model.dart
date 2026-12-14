@@ -19,7 +19,12 @@ class PendingAttachmentFile extends Equatable {
   String get formattedSize => ProjectAttachmentModel.formatBytes(fileSizeBytes);
 
   @override
-  List<Object?> get props => [file.path, fileName, fileExtension, fileSizeBytes];
+  List<Object?> get props => [
+    file.path,
+    fileName,
+    fileExtension,
+    fileSizeBytes,
+  ];
 }
 
 class ProjectAttachmentModel extends Equatable {
@@ -56,8 +61,9 @@ class ProjectAttachmentModel extends Equatable {
       size /= 1024;
       unitIndex++;
     }
-    final formatted =
-        unitIndex == 0 ? size.toStringAsFixed(0) : size.toStringAsFixed(1);
+    final formatted = unitIndex == 0
+        ? size.toStringAsFixed(0)
+        : size.toStringAsFixed(1);
     return '$formatted ${units[unitIndex]}';
   }
 
@@ -102,14 +108,14 @@ class ProjectAttachmentModel extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        fileName,
-        storagePath,
-        downloadUrl,
-        fileExtension,
-        mimeType,
-        fileSizeBytes,
-        uploadedByUserId,
-        uploadedAt,
-      ];
+    id,
+    fileName,
+    storagePath,
+    downloadUrl,
+    fileExtension,
+    mimeType,
+    fileSizeBytes,
+    uploadedByUserId,
+    uploadedAt,
+  ];
 }
