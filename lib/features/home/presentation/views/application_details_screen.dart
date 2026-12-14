@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -20,6 +21,7 @@ import 'package:t2mna/features/project_workspace/presentation/widgets/design_sys
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_states.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_surface.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class ApplicationDetailsArguments {
   const ApplicationDetailsArguments({
@@ -59,8 +61,6 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen> {
   Future<void> _handleOpenWorkspace(BuildContext context) async {
     final cubit = context.read<ApplicationDetailCubit>();
     final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-
     final resolution = await cubit.openWorkspace();
     if (!mounted || resolution == null) return;
 
@@ -75,14 +75,13 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen> {
       return;
     }
 
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
+    AppToast.showToast(
+      context: context,
+      title: 'Something went wrong',
+      description:
           resolution.message ??
-              'Workspace could not be opened for this application.',
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
+          'Workspace could not be opened for this application.',
+      type: ToastificationType.error,
     );
   }
 
@@ -571,11 +570,11 @@ class _SubmissionDetailsCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10.r),
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: link));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Portfolio link copied to clipboard'),
-                          behavior: SnackBarBehavior.floating,
-                        ),
+                      AppToast.showToast(
+                        context: context,
+                        title: 'Completed successfully',
+                        description: 'Portfolio link copied to clipboard',
+                        type: ToastificationType.success,
                       );
                     },
                     child: Container(

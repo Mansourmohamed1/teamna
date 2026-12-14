@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/profile_wizard/data/model/profile_wizard_data.dart';
@@ -10,6 +11,7 @@ import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/banner.dar
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/upload_box.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/uploaded_file_tile.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/wizard_layout.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class VerifyStep extends StatelessWidget {
   final ProfileWizardData data;
@@ -33,8 +35,11 @@ class VerifyStep extends StatelessWidget {
       final size = File(file.path!).lengthSync();
       if (size > _maxFileSizeBytes) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('File size must be 5 MB or less.')),
+          AppToast.showToast(
+            context: context,
+            title: 'Action needed',
+            description: 'File size must be 5 MB or less.',
+            type: ToastificationType.warning,
           );
         }
         return;

@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:t2mna/core/di/service_locator.dart';
+import 'package:t2mna/core/shared/models/project_attachment_model.dart';
+import 'package:t2mna/features/Explore/domain/repositories/project_attachments_repository.dart';
 import 'package:t2mna/features/create_team/domain/entities/project_entity.dart';
 import 'package:t2mna/features/create_team/domain/entities/team_role_entity.dart';
 import 'package:t2mna/features/create_team/domain/usecases/get_team_options_usecase.dart';
@@ -20,6 +23,17 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
   String? pendingDraftDuration;
   String? pendingDraftTerm;
   String? pendingDraftDomain;
+  final List<PendingAttachmentFile> pendingAttachments = [];
+
+  void addPendingAttachments(List<PendingAttachmentFile> files) {
+    pendingAttachments.addAll(files);
+  }
+
+  void removePendingAttachmentAt(int index) {
+    if (index >= 0 && index < pendingAttachments.length) {
+      pendingAttachments.removeAt(index);
+    }
+  }
   bool _isSubmitting = false;
 
   CreateTeamCubit({
@@ -219,6 +233,26 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
         clearLocalCoverImagePath: true,
         removeCoverImage: false,
       );
+
+      if (pendingAttachments.isNotEmpty && result.id != null) {
+        final uploadResult =
+            await sl<ProjectAttachmentsRepository>().uploadAttachments(
+          projectId: result.id!,
+          files: List<PendingAttachmentFile>.from(pendingAttachments),
+        );
+        if (isClosed) return;
+        if (uploadResult.hasFailures) {
+          final failedSet = uploadResult.failedFileNames.toSet();
+          pendingAttachments.removeWhere((f) => !failedSet.contains(f.fileName));
+          emit(
+            CreateTeamError(
+              'Project saved, but failed to upload: ${uploadResult.failedFileNames.join(', ')}. Please retry.',
+            ),
+          );
+          return;
+        }
+        pendingAttachments.clear();
+      }
       emit(CreateTeamSuccess(project: result, isDraft: isDraft));
     } catch (e, stack) {
       debugPrint('Error saving project: $e\n$stack');

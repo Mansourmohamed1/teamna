@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:toastification/toastification.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 import '../widgets/privacy_header.dart';
 import '../widgets/profile_visibility_selector.dart';
@@ -125,12 +127,12 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
 
                     ActiveSessionsCard(
                       onSignOut: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
+                        AppToast.showToast(
+                          context: context,
+                          title: 'Not available yet',
+                          description:
                               'Remote sign-out will be connected later.',
-                            ),
-                          ),
+                          type: ToastificationType.info,
                         );
                       },
                     ),

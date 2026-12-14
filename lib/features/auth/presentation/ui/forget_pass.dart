@@ -1,6 +1,8 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/app_text_field.dart';
@@ -10,6 +12,7 @@ import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/core/validators/validation.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_state.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -43,15 +46,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         if (state is AuthError) {
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(state.message)));
+          AppToast.showToast(
+            context: context,
+            title: 'Password reset failed',
+            description: state.message,
+            type: ToastificationType.error,
+          );
         }
 
         if (state is AuthPasswordResetSent) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Password reset link sent! Check your inbox or spam.',
-              ),
-            ),
+          AppToast.showToast(
+            context: context,
+            title: 'Reset link sent',
+            description: 'Password reset link sent! Check your inbox or spam.',
+            type: ToastificationType.success,
           );
           Navigator.pop(context);
         }
@@ -125,9 +133,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         SizedBox(height: AppSizes.xl.h),
                         isLoading
                             ? const Center(
-                                child: CircularProgressIndicator(
-                                  color: AppColors.orangeColor,
-                                ),
+                                child: const AppLoadingIndicator(),
                               )
                             : AppButton(
                                 text: 'Send reset link',

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:toastification/toastification.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 /// Result of attempting to normalize, validate, and launch an external URL.
 class ExternalLinkResult {
@@ -83,7 +85,7 @@ class ExternalLinkService {
     }
   }
 
-  /// Convenience helper for UI widgets: launches [rawUrl] and shows a SnackBar
+  /// Convenience helper for UI widgets: launches [rawUrl] and shows a toast
   /// on failure.
   static Future<void> openWithFeedback(
     BuildContext context,
@@ -93,6 +95,11 @@ class ExternalLinkService {
     if (!result.success && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result.errorMessage ?? 'Could not open link.')),
+      AppToast.showToast(
+        context: context,
+        title: 'Link could not be opened',
+        description: result.errorMessage ?? 'Could not open link.',
+        type: ToastificationType.error,
       );
     }
   }

@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -356,7 +357,7 @@ class PrimaryProjectActionButton extends StatelessWidget {
             ? SizedBox(
                 width: 18.w,
                 height: 18.w,
-                child: CircularProgressIndicator(strokeWidth: 2.2, color: fg),
+                child: const AppLoadingIndicator(),
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,

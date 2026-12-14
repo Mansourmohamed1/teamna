@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -113,7 +114,7 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: const AppLoadingIndicator(),
                   )
                 : hasPhoto
                 ? CachedNetworkImage(

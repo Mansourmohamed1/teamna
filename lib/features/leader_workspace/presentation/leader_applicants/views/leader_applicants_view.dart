@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
@@ -12,6 +13,7 @@ import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/w
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class LeaderApplicantsView extends StatelessWidget {
   const LeaderApplicantsView({
@@ -162,26 +164,23 @@ class _LeaderApplicantsContentState extends State<LeaderApplicantsContent> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-            accepted
-                ? 'Application accepted successfully.'
-                : 'Application rejected.',
-          ),
-        ),
+      AppToast.showToast(
+        context: context,
+        title: 'Completed successfully',
+        description: accepted
+            ? 'Application accepted successfully.'
+            : 'Application rejected.',
+        type: ToastificationType.success,
       );
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(
+      AppToast.showToast(
+        context: context,
+        title: 'Something went wrong',
+        description:
             'Failed to ${accepted ? 'accept' : 'reject'} application: $error',
-          ),
-        ),
+        type: ToastificationType.error,
       );
     } finally {
       if (mounted) {

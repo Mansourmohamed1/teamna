@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:toastification/toastification.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 import '../widgets/help_support_data.dart';
 import '../widgets/help_support_widgets.dart';
@@ -27,8 +29,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   void copySupportEmail() {
     Clipboard.setData(const ClipboardData(text: 'support@teamna.app'));
 
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Support email copied')));
+    AppToast.showToast(
+      context: context,
+      title: 'Completed successfully',
+      description: 'Support email copied',
+      type: ToastificationType.success,
+    );
   }
 
   @override

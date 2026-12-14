@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
@@ -191,7 +192,7 @@ class _ButtonContent extends StatelessWidget {
           SizedBox(
             width: 15.w,
             height: 15.w,
-            child: CircularProgressIndicator(strokeWidth: 2, color: color),
+            child: const AppLoadingIndicator(),
           ),
           SizedBox(width: 8.w),
         ] else if (icon != null) ...[

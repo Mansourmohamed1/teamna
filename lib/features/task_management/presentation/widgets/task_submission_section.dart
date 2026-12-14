@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/services/external_link_service.dart';
 import 'package:t2mna/core/services/upload/cloudinary_upload_service.dart';
 import 'package:t2mna/core/services/upload/media_upload_service.dart';
@@ -13,6 +14,7 @@ import 'package:t2mna/features/project_workspace/presentation/widgets/design_sys
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
 import 'package:t2mna/features/task_management/data/models/task_submission_model.dart';
 import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class TaskSubmissionSection extends StatelessWidget {
   const TaskSubmissionSection({
@@ -138,15 +140,24 @@ class TaskSubmissionSection extends StatelessWidget {
         comment: comment,
       );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(approved ? 'Submission approved' : 'Changes requested'),
-        ),
+      AppToast.showToast(
+        context: context,
+        title: approved ? 'Submission approved' : 'Changes requested',
+        description: approved
+            ? 'The task submission was approved.'
+            : 'The submitter has been asked to make changes.',
+        type: approved
+            ? ToastificationType.success
+            : ToastificationType.warning,
       );
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Review failed: $e')));
+      AppToast.showToast(
+        context: context,
+        title: 'Something went wrong',
+        description: 'Review failed: $e',
+        type: ToastificationType.error,
+      );
     }
   }
 
@@ -487,8 +498,11 @@ class _SubmitEvidenceSheetState extends State<_SubmitEvidenceSheet> {
 
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Task submitted for review')),
+      AppToast.showToast(
+        context: context,
+        title: 'Completed successfully',
+        description: 'Task submitted for review',
+        type: ToastificationType.success,
       );
     } catch (e) {
       if (!mounted) return;

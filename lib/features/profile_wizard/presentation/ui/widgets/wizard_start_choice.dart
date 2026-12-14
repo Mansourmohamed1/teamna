@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
@@ -140,10 +141,7 @@ class _ChoiceCard extends StatelessWidget {
               child: isLoading
                   ? Padding(
                       padding: EdgeInsets.all(12.r),
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white,
-                      ),
+                      child: const AppLoadingIndicator(),
                     )
                   : Icon(
                       icon,

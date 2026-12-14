@@ -1,6 +1,8 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/features/profile_wizard/data/services/cv_parser_service.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/wizard_start_choice.dart';
 import 'package:t2mna/core/constants/app_duration.dart';
@@ -21,6 +23,7 @@ import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/track_roun
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/verify_step.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/wizard_header.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/wizard_progress.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class ProfileWizardScreen extends StatefulWidget {
   const ProfileWizardScreen({super.key});
@@ -63,8 +66,14 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
 
     if (result == null) return;
 
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(result.message)));
+    AppToast.showToast(
+      context: context,
+      title: result.success ? 'CV parsed' : 'Could not parse CV',
+      description: result.message,
+      type: result.success
+          ? ToastificationType.success
+          : ToastificationType.error,
+    );
 
     if (result.success) {
       _cubit.saveDraft(_data);
@@ -91,8 +100,12 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
   void _onContinue() {
     final error = _data.validateStep(_step);
     if (error != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error)));
+      AppToast.showToast(
+        context: context,
+        title: 'Something went wrong',
+        description: error,
+        type: ToastificationType.error,
+      );
       return;
     }
 
@@ -119,8 +132,12 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
       child: BlocConsumer<ProfileWizardCubit, ProfileWizardState>(
         listener: (context, state) {
           if (state is ProfileWizardError) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(state.message)));
+            AppToast.showToast(
+              context: context,
+              title: 'Something went wrong',
+              description: state.message,
+              type: ToastificationType.error,
+            );
           } else if (state is ProfileWizardSubmitted) {
             Navigator.pushReplacement(
               context,
@@ -180,7 +197,7 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
                           child: Column(
                             children: [
                               if (isLoading)
-                                const CircularProgressIndicator()
+                                const AppLoadingIndicator()
                               else
                                 AppButton(
                                   text: _isLast

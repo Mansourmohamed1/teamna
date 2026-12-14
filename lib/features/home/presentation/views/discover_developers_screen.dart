@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -386,6 +387,30 @@ class _DiscoverDevelopersScreenState extends State<DiscoverDevelopersScreen> {
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
+                              ],
+                            )
+                          : ListView.separated(
+                              controller: _scrollController,
+                              padding: EdgeInsets.fromLTRB(
+                                AppDesign.padding,
+                                4.h,
+                                AppDesign.padding,
+                                28.h,
+                              ),
+                              itemCount:
+                                  filtered.length +
+                                  (_isLoadingMore || _hasMore ? 1 : 0),
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(height: 12.h),
+                              itemBuilder: (context, index) {
+                                if (index == filtered.length) {
+                                  if (_isLoadingMore) {
+                                    return Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: 12.h,
+                                      ),
+                                      child: const Center(
+                                        child: const AppLoadingIndicator(),
                                       ),
                                     );
                                   }

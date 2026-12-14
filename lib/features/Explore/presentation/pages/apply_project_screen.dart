@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
@@ -17,6 +18,7 @@ import 'package:t2mna/features/Explore/presentation/widgets/apply_leader_notific
 import 'package:t2mna/features/Explore/presentation/widgets/apply_portfolio_links_section.dart';
 import 'package:t2mna/features/Explore/presentation/widgets/apply_project_header_card.dart';
 import 'package:t2mna/features/Explore/presentation/widgets/apply_section_header.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class ApplyProjectScreen extends StatefulWidget {
   final ExploreProjectEntity project;
@@ -82,14 +84,12 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
               ),
             );
           } else if (state.errorMessage != null) {
-            ScaffoldMessenger.of(context)
-              ..clearSnackBars()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(state.errorMessage!),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
+            AppToast.showToast(
+              context: context,
+              title: 'Something went wrong',
+              description: state.errorMessage!,
+              type: ToastificationType.error,
+            );
           }
         }
       },
@@ -238,17 +238,21 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
 
   void submitApplication() {
     if (pitchController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please write a short pitch first')),
+      AppToast.showToast(
+        context: context,
+        title: 'Action needed',
+        description: 'Please write a short pitch first',
+        type: ToastificationType.warning,
       );
       return;
     }
 
     if (days.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select at least one available day'),
-        ),
+      AppToast.showToast(
+        context: context,
+        title: 'Action needed',
+        description: 'Please select at least one available day',
+        type: ToastificationType.warning,
       );
       return;
     }

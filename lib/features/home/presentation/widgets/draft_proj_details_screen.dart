@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -19,6 +20,7 @@ import 'package:t2mna/features/home/presentation/widgets/draft_info_row.dart';
 import 'package:t2mna/features/home/presentation/widgets/draft_pill_chiphs.dart';
 import 'package:t2mna/features/home/presentation/widgets/draft_role_card.dart';
 import 'package:t2mna/features/home/presentation/widgets/draft_section_card.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class DraftProjectDetailsScreen extends StatefulWidget {
   final HomeProjectEntity draft;
@@ -39,15 +41,22 @@ class _DraftProjectDetailsScreenState extends State<DraftProjectDetailsScreen> {
     try {
       await context.read<HomeCubit>().publishDraft(widget.draft.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Project published and live on Home!')),
+      AppToast.showToast(
+        context: context,
+        title: 'Completed successfully',
+        description: 'Project published and live on Home!',
+        type: ToastificationType.success,
       );
       Navigator.popUntil(context, (route) => route.isFirst);
     } catch (e) {
       if (!mounted) return;
       setState(() => isPublishing = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Failed to publish: $e')));
+      AppToast.showToast(
+        context: context,
+        title: 'Something went wrong',
+        description: 'Failed to publish: $e',
+        type: ToastificationType.error,
+      );
     }
   }
 

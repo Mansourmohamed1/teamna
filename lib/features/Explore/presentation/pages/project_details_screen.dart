@@ -1,8 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/di/service_locator.dart';
+import 'package:t2mna/features/Explore/presentation/cubit/project_attachments_cubit.dart';
+import 'package:t2mna/features/Explore/presentation/widgets/project_resources_section.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
@@ -25,6 +29,7 @@ import 'package:t2mna/features/home/presentation/views/application_details_scree
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/profile/presentation/views/public_profile_view.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class ProjectDetailsScreen extends StatefulWidget {
   final String projectId;
@@ -91,9 +96,8 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     ExploreProjectEntity project,
   ) async {
     final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final resolution = await _cubit.resolveProjectWorkspace(project.id);
-    if (!mounted) return;
+    if (!context.mounted) return;
 
     if (resolution.status == WorkspaceAccessStatus.granted &&
         resolution.project != null) {
@@ -106,17 +110,14 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
       return;
     }
 
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            resolution.message ??
-                'Unable to open this project workspace right now.',
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    AppToast.showToast(
+      context: context,
+      title: 'Unable to open workspace',
+      description:
+          resolution.message ??
+          'Unable to open this project workspace right now.',
+      type: ToastificationType.error,
+    );
   }
 
   void _openApplicationDetails(
@@ -337,6 +338,19 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                             fontSize: 13.5.sp,
                             height: 1.55,
                           ),
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+
+                      // Project Resources
+                      BlocProvider<ProjectAttachmentsCubit>(
+                        create: (_) => sl<ProjectAttachmentsCubit>()
+                          ..watchAttachments(project.id),
+                        child: ProjectResourcesSection(
+                          projectId: project.id,
+                          canManage: project.ownerId.isNotEmpty &&
+                              project.ownerId ==
+                                  FirebaseAuth.instance.currentUser?.uid,
                         ),
                       ),
                       SizedBox(height: 16.h),

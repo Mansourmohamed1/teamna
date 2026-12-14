@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
@@ -12,6 +13,7 @@ import 'package:t2mna/features/project_workspace/presentation/widgets/design_sys
 import 'package:t2mna/features/project_workspace/presentation/widgets/handoff_details_sheet.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
 import 'package:t2mna/features/task_management/presentation/cubit/task_cubit.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class WorkspaceHandoffs extends StatefulWidget {
   const WorkspaceHandoffs({
@@ -46,11 +48,15 @@ class _WorkspaceHandoffsState extends State<WorkspaceHandoffs> {
       listener: (context, state) {
         final message = state.error ?? state.successMessage;
         if (message != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(message),
-              behavior: SnackBarBehavior.floating,
-            ),
+          AppToast.showToast(
+            context: context,
+            title: state.error != null
+                ? 'Handoff update failed'
+                : 'Handoff updated',
+            description: message,
+            type: state.error != null
+                ? ToastificationType.error
+                : ToastificationType.success,
           );
           context.read<WorkspaceManagementCubit>().clearFeedback();
         }
