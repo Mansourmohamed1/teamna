@@ -8,14 +8,14 @@ import 'package:t2mna/core/theme/app_theme.dart';
 
 class ProfileStatsCard extends StatelessWidget {
   final int projectsCount;
-  final int applicationsCount;
-  final int avgMatchPercentage;
+  final int activeProjectsCount;
+  final int completedProjectsCount;
 
   const ProfileStatsCard({
     super.key,
     required this.projectsCount,
-    required this.applicationsCount,
-    required this.avgMatchPercentage,
+    this.activeProjectsCount = 0,
+    this.completedProjectsCount = 0,
   });
 
   @override
@@ -34,23 +34,23 @@ class ProfileStatsCard extends StatelessWidget {
             Expanded(
               child: _StatColumn(
                 value: '$projectsCount',
-                label: 'Projects',
+                label: 'Total Projects',
                 valueColor: semantic.textPrimary,
               ),
             ),
             VerticalDivider(color: semantic.divider, thickness: 1, width: 1.w),
             Expanded(
               child: _StatColumn(
-                value: '$applicationsCount',
-                label: 'Applications',
-                valueColor: semantic.textPrimary,
+                value: '$activeProjectsCount',
+                label: 'Active',
+                valueColor: AppColors.primaryColor,
               ),
             ),
             VerticalDivider(color: semantic.divider, thickness: 1, width: 1.w),
             Expanded(
               child: _StatColumn(
-                value: '$avgMatchPercentage%',
-                label: 'Avg. match',
+                value: '$completedProjectsCount',
+                label: 'Completed',
                 valueColor: AppColors.greenColor,
               ),
             ),

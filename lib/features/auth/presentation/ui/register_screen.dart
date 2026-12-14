@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -195,9 +196,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                         isLoading
                             ? const Center(
-                                child: CircularProgressIndicator(
-                                  color: AppColors.orangeColor,
-                                ),
+                                child: const AppLoadingIndicator(),
                               )
                             : AppButton(
                                 text: 'Create account',

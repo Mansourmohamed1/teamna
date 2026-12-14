@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -366,7 +367,7 @@ class _DiscoverDevelopersScreenState extends State<DiscoverDevelopersScreen> {
                                         vertical: 12.h,
                                       ),
                                       child: const Center(
-                                        child: CircularProgressIndicator(),
+                                        child: const AppLoadingIndicator(),
                                       ),
                                     );
                                   }

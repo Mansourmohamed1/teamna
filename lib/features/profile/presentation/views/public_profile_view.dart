@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -41,7 +42,7 @@ class PublicProfileView extends StatelessWidget {
           child: BlocBuilder<ProfileCubit, ProfileState>(
             builder: (context, state) {
               if (state is ProfileLoading || state is ProfileInitial) {
-                return const Center(child: CircularProgressIndicator());
+                return const Center(child: const AppLoadingIndicator());
               }
               if (state is ProfileError) {
                 return Center(

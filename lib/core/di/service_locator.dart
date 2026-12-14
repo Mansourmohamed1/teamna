@@ -20,6 +20,10 @@ import 'package:t2mna/features/profile/data/repositories/profile_repository_impl
 import 'package:t2mna/features/profile/domain/repositories/profile_repository.dart';
 import 'package:t2mna/features/profile/domain/usecases/profile_usecases.dart';
 import 'package:t2mna/features/profile/presentation/cubit/profile_cubit.dart';
+import 'package:t2mna/features/profile/presentation/cubit/profile_projects_cubit.dart';
+import 'package:t2mna/features/Explore/data/datasources/project_attachments_datasource.dart';
+import 'package:t2mna/features/Explore/domain/repositories/project_attachments_repository.dart';
+import 'package:t2mna/features/Explore/presentation/cubit/project_attachments_cubit.dart';
 import 'package:t2mna/features/profile_wizard/data/data_sources/remoteDataSource.dart';
 import 'package:t2mna/features/profile_wizard/domain/repo/profile_wizard_repo.dart';
 import 'package:t2mna/features/profile_wizard/domain/repo/profile_wizard_repository_impl.dart';
@@ -33,6 +37,8 @@ import 'package:t2mna/features/splash/presentation/cubit/splash_cubit.dart';
 
 import '../cache/cache_helper.dart';
 
+import 'package:t2mna/core/services/upload/cloudinary_upload_service.dart';
+import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/core/theme/theme_controller.dart';
 
 final sl = GetIt.instance;
@@ -47,6 +53,7 @@ Future<void> initServiceLocator() async {
 
   sl.registerLazySingleton(() => CacheHelper(sl()));
   sl.registerLazySingleton(() => ThemeController(sl()));
+  sl.registerLazySingleton<MediaUploadService>(() => CloudinaryUploadService());
 
   sl.registerLazySingleton<AuthRemoteDataSource>(
     () => AuthRemoteDataSourceImpl(sl(), sl(), sl()),
@@ -107,4 +114,20 @@ Future<void> initServiceLocator() async {
   );
   sl.registerLazySingleton<ProfileUseCases>(() => ProfileUseCases(sl()));
   sl.registerFactory<ProfileCubit>(() => ProfileCubit(sl()));
+  sl.registerFactory<ProfileProjectsCubit>(() => ProfileProjectsCubit(sl()));
+
+  // Project Attachments
+  sl.registerLazySingleton<ProjectAttachmentsDataSource>(
+    () => ProjectAttachmentsDataSource(
+      uploadService: sl(),
+      firestore: sl(),
+      auth: sl(),
+    ),
+  );
+  sl.registerLazySingleton<ProjectAttachmentsRepository>(
+    () => ProjectAttachmentsRepositoryImpl(sl()),
+  );
+  sl.registerFactory<ProjectAttachmentsCubit>(
+    () => ProjectAttachmentsCubit(sl()),
+  );
 }
