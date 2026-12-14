@@ -13,6 +13,7 @@ import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_published_view.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/project_attachments_picker_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/project_review_summary_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
@@ -131,6 +132,21 @@ class BuildTeamReviewView extends StatelessWidget {
                                     : 'Not required',
                                 coverImageUrl: form.effectiveCoverImageUrl,
                                 localCoverImagePath: form.localCoverImagePath,
+                              ),
+                              SizedBox(height: AppSizes.lg.h),
+                              StatefulBuilder(
+                                builder: (context, setLocalState) =>
+                                    ProjectAttachmentsPickerCard(
+                                  selectedFiles: cubit.pendingAttachments,
+                                  onFilesAdded: (files) => setLocalState(
+                                    () => cubit.addPendingAttachments(files),
+                                  ),
+                                  onFileRemoved: (index) => setLocalState(
+                                    () =>
+                                        cubit.removePendingAttachmentAt(index),
+                                  ),
+                                  isDisabled: isLoading,
+                                ),
                               ),
                               SizedBox(height: AppSizes.lg.h),
                               TipInfoCard(

@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -284,9 +285,7 @@ class _ProjectCoverUploadCardState extends State<ProjectCoverUploadCard> {
                       ? SizedBox(
                           width: 14.w,
                           height: 14.w,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: const AppLoadingIndicator(),
                         )
                       : Icon(
                           _hasCustom

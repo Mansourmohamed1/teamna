@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 
@@ -151,12 +152,7 @@ class LogoutConfirmationSheet {
                           ? SizedBox(
                               width: 22,
                               height: 22,
-                              child: CircularProgressIndicator(
-                                color: Theme.of(sheetContext)
-                                    .colorScheme
-                                    .onError,
-                                strokeWidth: 2,
-                              ),
+                              child: const AppLoadingIndicator(size: 22),
                             )
                           : const Text(
                               'Log out',

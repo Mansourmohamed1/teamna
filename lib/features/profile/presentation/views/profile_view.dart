@@ -1,15 +1,20 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
+import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/profile/data/datasources/profile_firebase_datasource.dart';
+import 'package:t2mna/features/profile/presentation/cubit/profile_projects_cubit.dart';
+import 'package:t2mna/features/profile/presentation/cubit/profile_projects_state.dart';
 import 'package:t2mna/features/profile/presentation/views/edit_profile_view.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_header_bar.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_info_card.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_activity_timeline.dart';
+import 'package:t2mna/features/profile/presentation/widgets/profile_projects_section.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_skills_card.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_stats_card.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_verified_banner.dart';
@@ -286,62 +291,75 @@ class _ProfileViewState extends State<ProfileView> {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: TeamnaHomeBackground(
-          child: const Center(child: CircularProgressIndicator()),
+          child: const Center(child: const AppLoadingIndicator()),
         ),
       );
     }
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: TeamnaHomeBackground(
-        child: SafeArea(
-          bottom: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              AppSizes.screenHorizontalPadding.w,
-              AppSizes.sm.h,
-              AppSizes.screenHorizontalPadding.w,
-              105.h,
-            ),
-            child: Column(
-              children: [
-                ProfileHeaderBar(
-                  onNotificationsTap: () {},
-                  onSettingsTap: _openSettings,
-                ),
-                SizedBox(height: AppSizes.lg.h),
-
-                ProfileInfoCard(profile: _profile, onEditTap: _openEditProfile),
-                SizedBox(height: AppSizes.md.h),
-
-                ProfileVerifiedBanner(
-                  title: _profile.verificationTitle,
-                  subtitle: _profile.verificationDate,
-                  onTap: _openVerification,
-                ),
-                SizedBox(height: AppSizes.md.h),
-
-                ProfileStatsCard(
-                  projectsCount: _profile.projectsCount,
-                  applicationsCount: _profile.applicationsCount,
-                  avgMatchPercentage: _profile.avgMatchPercentage,
-                ),
-                SizedBox(height: AppSizes.md.h),
-
-                ProfileSkillsCard(
-                  skills: _profile.skills,
-                  primarySkill: _profile.primarySkill,
-                ),
-                SizedBox(height: AppSizes.md.h),
-
-                BlocBuilder<HomeCubit, HomeState>(
-                  builder: (_, state) => ProfileActivityTimeline(
-                    activities: state is HomeLoaded
-                        ? state.summary.recentActivities
-                        : const [],
+    return BlocProvider<ProfileProjectsCubit>(
+      create: (_) => sl<ProfileProjectsCubit>()..loadProjects(),
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: TeamnaHomeBackground(
+          child: SafeArea(
+            bottom: false,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                AppSizes.screenHorizontalPadding.w,
+                AppSizes.sm.h,
+                AppSizes.screenHorizontalPadding.w,
+                105.h,
+              ),
+              child: Column(
+                children: [
+                  ProfileHeaderBar(
+                    onNotificationsTap: () {},
+                    onSettingsTap: _openSettings,
                   ),
-                ),
-              ],
+                  SizedBox(height: AppSizes.lg.h),
+
+                  ProfileInfoCard(profile: _profile, onEditTap: _openEditProfile),
+                  SizedBox(height: AppSizes.md.h),
+
+                  ProfileVerifiedBanner(
+                    title: _profile.verificationTitle,
+                    subtitle: _profile.verificationDate,
+                    onTap: _openVerification,
+                  ),
+                  SizedBox(height: AppSizes.md.h),
+
+                  BlocBuilder<ProfileProjectsCubit, ProfileProjectsState>(
+                    builder: (_, state) {
+                      final stats = state is ProfileProjectsLoaded
+                          ? state.stats
+                          : null;
+                      return ProfileStatsCard(
+                        projectsCount: stats?.totalProjects ?? 0,
+                        activeProjectsCount: stats?.activeProjects ?? 0,
+                        completedProjectsCount: stats?.completedProjects ?? 0,
+                      );
+                    },
+                  ),
+                  SizedBox(height: AppSizes.md.h),
+
+                  const ProfileProjectsSection(),
+                  SizedBox(height: AppSizes.md.h),
+
+                  ProfileSkillsCard(
+                    skills: _profile.skills,
+                    primarySkill: _profile.primarySkill,
+                  ),
+                  SizedBox(height: AppSizes.md.h),
+
+                  BlocBuilder<HomeCubit, HomeState>(
+                    builder: (_, state) => ProfileActivityTimeline(
+                      activities: state is HomeLoaded
+                          ? state.summary.recentActivities
+                          : const [],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

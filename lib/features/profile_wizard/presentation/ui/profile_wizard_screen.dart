@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -196,7 +197,7 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
                           child: Column(
                             children: [
                               if (isLoading)
-                                const CircularProgressIndicator()
+                                const AppLoadingIndicator()
                               else
                                 AppButton(
                                   text: _isLast
