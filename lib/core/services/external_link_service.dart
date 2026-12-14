@@ -92,9 +92,7 @@ class ExternalLinkService {
     final result = await launchExternalUrl(rawUrl);
     if (!result.success && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result.errorMessage ?? 'Could not open link.'),
-        ),
+        SnackBar(content: Text(result.errorMessage ?? 'Could not open link.')),
       );
     }
   }

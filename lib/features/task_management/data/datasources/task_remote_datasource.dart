@@ -386,7 +386,9 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
   }) async {
     final trimmedComment = comment?.trim() ?? '';
     if (!approved && trimmedComment.isEmpty) {
-      throw ArgumentError('A review comment is required when requesting changes.');
+      throw ArgumentError(
+        'A review comment is required when requesting changes.',
+      );
     }
 
     final taskRef = _tasks(projectId).doc(taskId);
@@ -426,7 +428,9 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
 
       tx.set(taskRef.collection('activity').doc(), {
         'actorId': reviewerId,
-        'type': approved ? 'submission_approved' : 'submission_changes_requested',
+        'type': approved
+            ? 'submission_approved'
+            : 'submission_changes_requested',
         'details': {
           'submissionId': submissionId,
           if (trimmedComment.isNotEmpty) 'comment': trimmedComment,

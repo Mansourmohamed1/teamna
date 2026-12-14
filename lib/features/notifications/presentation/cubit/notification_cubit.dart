@@ -31,15 +31,12 @@ class NotificationCubit extends Cubit<NotificationState> {
   void startWatching() {
     emit(const NotificationLoading());
     _subscribeList();
-    _unreadSub ??= _watchUnreadCount().listen(
-      (count) {
-        _unreadCount = count;
-        if (!isClosed && state is NotificationLoaded) {
-          emit((state as NotificationLoaded).copyWith(unreadCount: count));
-        }
-      },
-      onError: (_) {},
-    );
+    _unreadSub ??= _watchUnreadCount().listen((count) {
+      _unreadCount = count;
+      if (!isClosed && state is NotificationLoaded) {
+        emit((state as NotificationLoaded).copyWith(unreadCount: count));
+      }
+    }, onError: (_) {});
   }
 
   void _subscribeList() {

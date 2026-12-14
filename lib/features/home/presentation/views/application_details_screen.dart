@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
+import 'package:t2mna/core/shared/widgets/main_app_bar.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
@@ -89,9 +90,12 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         iconTheme: const IconThemeData(color: AppColors.primaryColor),
         title: Text(
           'Application Details',
@@ -103,88 +107,91 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen> {
         ),
       ),
       body: TeamnaHomeBackground(
-        child: BlocBuilder<ApplicationDetailCubit, ApplicationDetailState>(
-          builder: (context, state) {
-            if (state is ApplicationDetailInitial ||
-                state is ApplicationDetailLoading) {
-              return Padding(
-                padding: EdgeInsets.all(AppDesign.padding),
-                child: const WorkspaceLoadingSkeleton(itemCount: 3),
-              );
-            }
+        child: MainAppBarContent(
+          toolbarHeight: kToolbarHeight,
+          child: BlocBuilder<ApplicationDetailCubit, ApplicationDetailState>(
+            builder: (context, state) {
+              if (state is ApplicationDetailInitial ||
+                  state is ApplicationDetailLoading) {
+                return Padding(
+                  padding: EdgeInsets.all(AppDesign.padding),
+                  child: const WorkspaceLoadingSkeleton(itemCount: 3),
+                );
+              }
 
-            if (state is ApplicationDetailError) {
-              return Padding(
-                padding: EdgeInsets.all(AppDesign.padding),
-                child: Center(
-                  child: WorkspaceErrorState(
-                    title: 'Could Not Load Application',
-                    message: state.message,
-                    onRetry: () =>
-                        context.read<ApplicationDetailCubit>().retry(),
+              if (state is ApplicationDetailError) {
+                return Padding(
+                  padding: EdgeInsets.all(AppDesign.padding),
+                  child: Center(
+                    child: WorkspaceErrorState(
+                      title: 'Could Not Load Application',
+                      message: state.message,
+                      onRetry: () =>
+                          context.read<ApplicationDetailCubit>().retry(),
+                    ),
                   ),
-                ),
-              );
-            }
+                );
+              }
 
-            if (state is ApplicationDetailNotFound) {
-              return Padding(
-                padding: EdgeInsets.all(AppDesign.padding),
-                child: Center(
-                  child: WorkspaceEmptyState(
-                    icon: Icons.description_outlined,
-                    title: 'Application Not Found',
-                    subtitle: 'This application may have been removed or belongs to another account.',
-                    actionLabel: 'Back to Home',
-                    onAction: () => Navigator.of(context).pop(),
+              if (state is ApplicationDetailNotFound) {
+                return Padding(
+                  padding: EdgeInsets.all(AppDesign.padding),
+                  child: Center(
+                    child: WorkspaceEmptyState(
+                      icon: Icons.description_outlined,
+                      title: 'Application Not Found',
+                      subtitle: 'This application may have been removed or belongs to another account.',
+                      actionLabel: 'Back to Home',
+                      onAction: () => Navigator.of(context).pop(),
+                    ),
                   ),
-                ),
-              );
-            }
+                );
+              }
 
-            final loaded = state as ApplicationDetailLoaded;
-            final app = loaded.application;
+              final loaded = state as ApplicationDetailLoaded;
+              final app = loaded.application;
 
-            return SafeArea(
-              top: false,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  AppDesign.padding,
-                  8.h,
-                  AppDesign.padding,
-                  28.h,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _StatusHeroBanner(app: app),
-                    SizedBox(height: 14.h),
-                    _ProjectIdentityCard(app: app),
-                    SizedBox(height: 14.h),
-                    _ApplicationTimelineCard(app: app),
-                    SizedBox(height: 14.h),
-                    _SubmissionDetailsCard(app: app),
-                    if (app.status != HomeApplicationStatus.pending) ...[
+              return SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    AppDesign.padding,
+                    8.h,
+                    AppDesign.padding,
+                    28.h,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _StatusHeroBanner(app: app),
                       SizedBox(height: 14.h),
-                      _LeaderFeedbackCard(app: app),
-                    ],
-                    SizedBox(height: 18.h),
-                    _ContextualActionCard(
-                      app: app,
-                      isCheckingWorkspace: loaded.isCheckingWorkspace,
-                      workspaceMessage: loaded.workspaceMessage,
-                      onOpenWorkspace: () => _handleOpenWorkspace(context),
-                      onBrowseProjects: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const ProjectScreen(),
+                      _ProjectIdentityCard(app: app),
+                      SizedBox(height: 14.h),
+                      _ApplicationTimelineCard(app: app),
+                      SizedBox(height: 14.h),
+                      _SubmissionDetailsCard(app: app),
+                      if (app.status != HomeApplicationStatus.pending) ...[
+                        SizedBox(height: 14.h),
+                        _LeaderFeedbackCard(app: app),
+                      ],
+                      SizedBox(height: 18.h),
+                      _ContextualActionCard(
+                        app: app,
+                        isCheckingWorkspace: loaded.isCheckingWorkspace,
+                        workspaceMessage: loaded.workspaceMessage,
+                        onOpenWorkspace: () => _handleOpenWorkspace(context),
+                        onBrowseProjects: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ProjectScreen(),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

@@ -1,9 +1,6 @@
 import 'dart:io';
 
-enum UploadFileType {
-  image,
-  document,
-}
+enum UploadFileType { image, document }
 
 /// Shared abstraction for uploading media and documents to remote storage.
 abstract class MediaUploadService {

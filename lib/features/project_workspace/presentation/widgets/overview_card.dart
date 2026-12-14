@@ -72,7 +72,9 @@ class OverviewCard extends StatelessWidget {
                             child: Text(
                               tech,
                               style: TextStyles.caption2.copyWith(
-                                color: Theme.of(context).brightness == Brightness.dark
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
                                     ? context.appColors.selected
                                     : AppColors.primaryColor,
                                 fontWeight: .w600,

@@ -6,11 +6,7 @@ import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/notifications/domain/usecases/notification_usecases.dart';
 
 class NotificationBellButton extends StatelessWidget {
-  const NotificationBellButton({
-    super.key,
-    this.onTap,
-    this.iconColor,
-  });
+  const NotificationBellButton({super.key, this.onTap, this.iconColor});
 
   final VoidCallback? onTap;
   final Color? iconColor;
@@ -26,7 +22,9 @@ class NotificationBellButton extends StatelessWidget {
 
         return InkWell(
           borderRadius: BorderRadius.circular(14.r),
-          onTap: onTap ?? () => Navigator.pushNamed(context, RouteNames.notifications),
+          onTap:
+              onTap ??
+              () => Navigator.pushNamed(context, RouteNames.notifications),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -35,7 +33,10 @@ class NotificationBellButton extends StatelessWidget {
                 child: Icon(
                   Icons.notifications_none_rounded,
                   size: 24.sp,
-                  color: iconColor ?? Theme.of(context).iconTheme.color ?? AppColors.textColor,
+                  color:
+                      iconColor ??
+                      Theme.of(context).iconTheme.color ??
+                      AppColors.textColor,
                 ),
               ),
               if (count > 0)
@@ -43,12 +44,18 @@ class NotificationBellButton extends StatelessWidget {
                   right: 2.w,
                   top: 2.h,
                   child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 5.w,
+                      vertical: 1.5.h,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.primaryColor,
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    constraints: BoxConstraints(minWidth: 16.w, minHeight: 16.w),
+                    constraints: BoxConstraints(
+                      minWidth: 16.w,
+                      minHeight: 16.w,
+                    ),
                     child: Center(
                       child: Text(
                         badgeText,

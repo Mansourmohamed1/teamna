@@ -42,7 +42,10 @@ class _FakeNotificationRepository implements NotificationRepositoryInterface {
   }
 
   @override
-  Future<void> registerDeviceToken(String token, {required String platform}) async {}
+  Future<void> registerDeviceToken(
+    String token, {
+    required String platform,
+  }) async {}
 
   @override
   Future<void> removeDeviceToken(String token) async {}
@@ -95,6 +98,21 @@ void main() {
       expect(model.category, NotificationCategory.projects);
       expect(model.isRead, isFalse);
       expect(model.taskId, isNull);
+    });
+
+    test('keeps listener event types available to the notification center', () {
+      expect(
+        NotificationType.fromRaw('application_created'),
+        NotificationType.applicationCreated,
+      );
+      expect(
+        NotificationType.fromRaw('task_comment_created'),
+        NotificationType.taskCommentCreated,
+      );
+      expect(
+        NotificationType.fromRaw('handoff_created'),
+        NotificationType.handoffCreated,
+      );
     });
   });
 

@@ -30,8 +30,10 @@ class WizardStartChoice extends StatelessWidget {
             children: [
               IconButton(
                 onPressed: () => Navigator.maybePop(context),
-                icon: const Icon(Icons.arrow_back
-                , color: AppColors.blackColor2),
+                icon: const Icon(
+                  Icons.arrow_back,
+                  color: AppColors.blackColor2,
+                ),
               ),
               GestureDetector(
                 onTap: isParsingCv ? null : onSkip,
@@ -70,7 +72,8 @@ class WizardStartChoice extends StatelessWidget {
           _ChoiceCard(
             icon: Icons.auto_awesome,
             title: 'Autofill from CV',
-            subtitle: 'Upload your PDF CV and we’ll fill your profile in seconds.',
+            subtitle:
+                'Upload your PDF CV and we’ll fill your profile in seconds.',
             badge: 'Fastest',
             highlighted: true,
             isLoading: isParsingCv,
@@ -119,9 +122,7 @@ class _ChoiceCard extends StatelessWidget {
           color: highlighted ? AppColors.lightPurpleColor : Colors.white,
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
-            color: highlighted
-                ? AppColors.primaryColor
-                : Colors.grey.shade200,
+            color: highlighted ? AppColors.primaryColor : Colors.grey.shade200,
             width: highlighted ? 1.5 : 1,
           ),
         ),
@@ -204,10 +205,7 @@ class _ChoiceCard extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: Colors.grey.shade400,
-            ),
+            Icon(Icons.chevron_right_rounded, color: Colors.grey.shade400),
           ],
         ),
       ),

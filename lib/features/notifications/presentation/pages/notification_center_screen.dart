@@ -60,21 +60,26 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
 
   IconData _iconForType(NotificationType type) {
     switch (type) {
+      case NotificationType.applicationCreated:
       case NotificationType.applicationReceived:
       case NotificationType.applicationAccepted:
       case NotificationType.applicationRejected:
         return Icons.assignment_ind_outlined;
+      case NotificationType.memberAdded:
       case NotificationType.memberJoined:
       case NotificationType.memberRoleChanged:
       case NotificationType.memberRemoved:
         return Icons.groups_outlined;
+      case NotificationType.taskCreated:
       case NotificationType.taskAssigned:
       case NotificationType.taskStatusChanged:
       case NotificationType.taskCompleted:
       case NotificationType.taskBlocked:
       case NotificationType.taskUpdated:
       case NotificationType.taskComment:
+      case NotificationType.taskCommentCreated:
         return Icons.task_alt_rounded;
+      case NotificationType.handoffCreated:
       case NotificationType.handoffReceived:
       case NotificationType.handoffUpdated:
         return Icons.swap_horiz_rounded;
@@ -90,62 +95,51 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       value: _cubit,
       child: Scaffold(
         backgroundColor: theme.scaffoldBackgroundColor,
+        extendBodyBehindAppBar: true,
         appBar: const MainAppBar(title: 'Notifications', showAction: false),
         body: TeamnaHomeBackground(
-          child: BlocBuilder<NotificationCubit, NotificationState>(
-            builder: (context, state) {
-              if (state is NotificationInitial || state is NotificationLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (state is NotificationError) {
-                return Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(AppSizes.screenHorizontalPadding.w),
-                    child: ProjectErrorState(
-                      title: 'Could Not Load Notifications',
-                      message: state.message,
-                      onRetry: _cubit.startWatching,
+          child: MainAppBarContent(
+            child: BlocBuilder<NotificationCubit, NotificationState>(
+              builder: (context, state) {
+                if (state is NotificationInitial ||
+                    state is NotificationLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (state is NotificationError) {
+                  return Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(
+                        AppSizes.screenHorizontalPadding.w,
+                      ),
+                      child: ProjectErrorState(
+                        title: 'Could Not Load Notifications',
+                        message: state.message,
+                        onRetry: _cubit.startWatching,
+                      ),
                     ),
-                  ),
-                );
-              }
-              final loaded = state as NotificationLoaded;
-              final items = loaded.filteredNotifications;
+                  );
+                }
+                final loaded = state as NotificationLoaded;
+                final items = loaded.filteredNotifications;
 
-              return Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppSizes.screenHorizontalPadding.w,
-                      8.h,
-                      AppSizes.screenHorizontalPadding.w,
-                      8.h,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            loaded.unreadCount > 0
-                                ? '${loaded.unreadCount} unread'
-                                : 'All caught up',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyles.caption.copyWith(
-                              fontFamily: AppFonts.Poppins,
-                              color: AppColors.primaryColor,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        if (loaded.unreadCount > 0)
-                          TextButton(
-                            onPressed: loaded.isMarkingAll
-                                ? null
-                                : _cubit.markAllAsRead,
+                return Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        AppSizes.screenHorizontalPadding.w,
+                        8.h,
+                        AppSizes.screenHorizontalPadding.w,
+                        8.h,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
                             child: Text(
-                              loaded.isMarkingAll
-                                  ? 'Marking...'
-                                  : 'Mark all as read',
+                              loaded.unreadCount > 0
+                                  ? '${loaded.unreadCount} unread'
+                                  : 'All caught up',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyles.caption.copyWith(
                                 fontFamily: AppFonts.Poppins,
                                 color: AppColors.primaryColor,
@@ -153,105 +147,125 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                               ),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    height: 36.h,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: AppSizes.screenHorizontalPadding.w,
+                          if (loaded.unreadCount > 0)
+                            TextButton(
+                              onPressed: loaded.isMarkingAll
+                                  ? null
+                                  : _cubit.markAllAsRead,
+                              child: Text(
+                                loaded.isMarkingAll
+                                    ? 'Marking...'
+                                    : 'Mark all as read',
+                                style: TextStyles.caption.copyWith(
+                                  fontFamily: AppFonts.Poppins,
+                                  color: AppColors.primaryColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                      children: NotificationCategory.values.map((cat) {
-                        final selected = loaded.selectedFilter == cat;
-                        final label = switch (cat) {
-                          NotificationCategory.all => 'All',
-                          NotificationCategory.unread => 'Unread',
-                          NotificationCategory.projects => 'Projects',
-                          NotificationCategory.tasks => 'Tasks',
-                          NotificationCategory.team => 'Team',
-                        };
-                        return Padding(
-                          padding: EdgeInsets.only(right: 8.w),
-                          child: ChoiceChip(
-                            label: Text(label),
-                            selected: selected,
-                            onSelected: (_) => _cubit.selectFilter(cat),
-                            selectedColor: AppColors.primaryColor,
-                            labelStyle: TextStyles.caption2.copyWith(
-                              fontFamily: AppFonts.Poppins,
-                              color: selected
-                                  ? Colors.white
-                                  : theme.textTheme.bodyMedium?.color,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        );
-                      }).toList(),
                     ),
-                  ),
-                  SizedBox(height: 8.h),
-                  Expanded(
-                    child: items.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(
+                    SizedBox(
+                      height: 36.h,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppSizes.screenHorizontalPadding.w,
+                        ),
+                        children: NotificationCategory.values.map((cat) {
+                          final selected = loaded.selectedFilter == cat;
+                          final label = switch (cat) {
+                            NotificationCategory.all => 'All',
+                            NotificationCategory.unread => 'Unread',
+                            NotificationCategory.projects => 'Projects',
+                            NotificationCategory.tasks => 'Tasks',
+                            NotificationCategory.team => 'Team',
+                          };
+                          return Padding(
+                            padding: EdgeInsets.only(right: 8.w),
+                            child: ChoiceChip(
+                              label: Text(label),
+                              selected: selected,
+                              onSelected: (_) => _cubit.selectFilter(cat),
+                              selectedColor: AppColors.primaryColor,
+                              labelStyle: TextStyles.caption2.copyWith(
+                                fontFamily: AppFonts.Poppins,
+                                color: selected
+                                    ? Colors.white
+                                    : theme.textTheme.bodyMedium?.color,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    SizedBox(height: 8.h),
+                    Expanded(
+                      child: items.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(
+                                  AppSizes.screenHorizontalPadding.w,
+                                ),
+                                child: const ProjectEmptyState(
+                                  icon: Icons.notifications_off_outlined,
+                                  title: 'No notifications yet',
+                                  subtitle: 'Updates about your projects, tasks, and applications will appear here.',
+                                ),
+                              ),
+                            )
+                          : ListView.separated(
+                              padding: EdgeInsets.fromLTRB(
                                 AppSizes.screenHorizontalPadding.w,
+                                4.h,
+                                AppSizes.screenHorizontalPadding.w,
+                                24.h,
                               ),
-                              child: const ProjectEmptyState(
-                                icon: Icons.notifications_off_outlined,
-                                title: 'No notifications yet',
-                                subtitle:
-                                    'Updates about your projects, tasks, and applications will appear here.',
-                              ),
-                            ),
-                          )
-                        : ListView.separated(
-                            padding: EdgeInsets.fromLTRB(
-                              AppSizes.screenHorizontalPadding.w,
-                              4.h,
-                              AppSizes.screenHorizontalPadding.w,
-                              24.h,
-                            ),
-                            itemCount: items.length + (loaded.hasMore ? 1 : 0),
-                            separatorBuilder: (_, _) => SizedBox(height: 10.h),
-                            itemBuilder: (context, index) {
-                              if (index >= items.length) {
-                                return Center(
-                                  child: TextButton(
-                                    onPressed: _cubit.loadMore,
-                                    child: const Text('Load more'),
-                                  ),
+                              itemCount:
+                                  items.length + (loaded.hasMore ? 1 : 0),
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(height: 10.h),
+                              itemBuilder: (context, index) {
+                                if (index >= items.length) {
+                                  return Center(
+                                    child: TextButton(
+                                      onPressed: _cubit.loadMore,
+                                      child: const Text('Load more'),
+                                    ),
+                                  );
+                                }
+                                final item = items[index];
+                                return _NotificationTile(
+                                  notification: item,
+                                  icon: _iconForType(item.type),
+                                  timeLabel: _relativeTime(item.createdAt),
+                                  onTap: () async {
+                                    if (!item.isRead) {
+                                      await _cubit.markAsRead(item.id);
+                                    }
+                                    if (widget.navigationHandler != null) {
+                                      await widget.navigationHandler!
+                                          .handleNotificationTap(item);
+                                    } else if (getIt
+                                        .isRegistered<
+                                          NotificationNavigationHandler
+                                        >()) {
+                                      await getIt<
+                                            NotificationNavigationHandler
+                                          >()
+                                          .handleNotificationTap(item);
+                                    }
+                                  },
                                 );
-                              }
-                              final item = items[index];
-                              return _NotificationTile(
-                                notification: item,
-                                icon: _iconForType(item.type),
-                                timeLabel: _relativeTime(item.createdAt),
-                                onTap: () async {
-                                  if (!item.isRead) {
-                                    await _cubit.markAsRead(item.id);
-                                  }
-                                  if (widget.navigationHandler != null) {
-                                    await widget.navigationHandler!
-                                        .handleNotificationTap(item);
-                                  } else if (getIt
-                                      .isRegistered<
-                                        NotificationNavigationHandler
-                                      >()) {
-                                    await getIt<NotificationNavigationHandler>()
-                                        .handleNotificationTap(item);
-                                  }
-                                },
-                              );
-                            },
-                          ),
-                  ),
-                ],
-              );
-            },
+                              },
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

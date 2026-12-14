@@ -25,6 +25,17 @@ import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dar
 import 'package:t2mna/features/task_management/presentation/cubit/task_cubit.dart';
 import 'package:t2mna/features/task_management/presentation/screens/task_board_screen.dart';
 
+/// Route arguments for opening a particular leader-workspace section.
+class LeaderWorkspaceRouteArguments {
+  const LeaderWorkspaceRouteArguments({
+    required this.project,
+    this.initialTab = 0,
+  });
+
+  final ProjectWorkspaceModel project;
+  final int initialTab;
+}
+
 class LeaderWorkspaceScreen extends StatefulWidget {
   const LeaderWorkspaceScreen({
     super.key,
@@ -35,6 +46,7 @@ class LeaderWorkspaceScreen extends StatefulWidget {
     this.applicationCubit,
     this.profileCubitBuilder,
     this.currentUserId,
+    this.initialTab = 0,
   });
 
   final ProjectWorkspaceModel project;
@@ -44,13 +56,14 @@ class LeaderWorkspaceScreen extends StatefulWidget {
   final LeaderWorkspaceApplicationCubit? applicationCubit;
   final UserProfileCubit Function()? profileCubitBuilder;
   final String? currentUserId;
+  final int initialTab;
 
   @override
   State<LeaderWorkspaceScreen> createState() => _LeaderWorkspaceScreenState();
 }
 
 class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
-  int selectedTab = 0;
+  late int selectedTab;
   int? selectedBoardFilter;
   int _boardFilterTrigger = 0;
 
@@ -66,6 +79,7 @@ class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
   @override
   void initState() {
     super.initState();
+    selectedTab = widget.initialTab.clamp(0, 4);
 
     _ownsTaskCubit = widget.taskCubit == null;
     _taskCubit =

@@ -19,25 +19,29 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
   }
+  // Notification payloads are rendered by Android/iOS while the app is not
+  // foregrounded. Data-only payloads reach this handler, but it intentionally
+  // performs no UI or navigation work from the background isolate.
+  debugPrint(
+    'Background FCM message received (${message.data.keys.join(',')}).',
+  );
 }
 
 @lazySingleton
 class PushNotificationService {
-  PushNotificationService(
-    this._registerDeviceToken,
-    this._removeDeviceToken,
-  );
+  PushNotificationService(this._registerDeviceToken, this._removeDeviceToken);
 
   final RegisterDeviceTokenUseCase _registerDeviceToken;
   final RemoveDeviceTokenUseCase _removeDeviceToken;
 
   static const AndroidNotificationChannel _androidChannel =
       AndroidNotificationChannel(
-    't2mna_high_importance',
-    'Teamna Notifications',
-    description: 'Project, task, application, and team collaboration updates.',
-    importance: Importance.high,
-  );
+        't2mna_high_importance',
+        'Teamna Notifications',
+        description:
+            'Project, task, application, and team collaboration updates.',
+        importance: Importance.high,
+      );
 
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications =
@@ -46,6 +50,7 @@ class PushNotificationService {
   bool _initialized = false;
   String? _currentToken;
   String? _lastHandledMessageId;
+  String? _lastForegroundMessageId;
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<User?>? _authSub;
   StreamSubscription<RemoteMessage>? _foregroundSub;
@@ -79,14 +84,19 @@ class PushNotificationService {
       );
     }
 
-    _tokenRefreshSub = _messaging.onRegistered.listen((newToken) {
+    // In firebase_messaging 17.1.0 onRegistered emits an Installation ID
+    // (FID), not an FCM registration token. onTokenRefresh emits FCM tokens.
+    // ignore: deprecated_member_use
+    _tokenRefreshSub = _messaging.onTokenRefresh.listen((newToken) {
       _currentToken = newToken;
-      _syncTokenIfSignedIn(newToken);
+      unawaited(_syncTokenIfSignedIn(newToken));
     });
 
     _authSub = FirebaseAuth.instance.authStateChanges().listen((user) async {
       if (user != null) {
         await requestPermissionAndSyncToken();
+      } else {
+        _currentToken = null;
       }
     });
 
@@ -102,10 +112,7 @@ class PushNotificationService {
       requestBadgePermission: false,
       requestSoundPermission: false,
     );
-    const settings = InitializationSettings(
-      android: androidInit,
-      iOS: iosInit,
-    );
+    const settings = InitializationSettings(android: androidInit, iOS: iosInit);
 
     await _localNotifications.initialize(
       settings: settings,
@@ -129,16 +136,42 @@ class PushNotificationService {
           AndroidFlutterLocalNotificationsPlugin
         >();
     await androidPlugin?.createNotificationChannel(_androidChannel);
+
+    final launchDetails = await _localNotifications
+        .getNotificationAppLaunchDetails();
+    final launchPayload = launchDetails?.notificationResponse?.payload;
+    if (launchDetails?.didNotificationLaunchApp == true &&
+        launchPayload != null &&
+        launchPayload.trim().isNotEmpty) {
+      try {
+        _handleTapPayload(
+          Map<String, dynamic>.from(jsonDecode(launchPayload) as Map),
+        );
+      } catch (_) {
+        debugPrint('Local notification launch payload was invalid.');
+      }
+    }
   }
 
   Future<void> requestPermissionAndSyncToken() async {
     try {
-      await _messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-      await _messaging.register();
+      await _messaging.requestPermission(alert: true, badge: true, sound: true);
+      final settings = await _messaging.getNotificationSettings();
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        debugPrint('Notification permission was denied.');
+        return;
+      }
+      // getToken is deprecated in 17.1.0 in favor of register/onRegistered,
+      // but that replacement emits a FID. This is the package API that returns
+      // the actual FCM token required by FCM send APIs.
+      // ignore: deprecated_member_use
+      final token = await _messaging.getToken();
+      if (token == null || token.isEmpty) {
+        debugPrint('FCM registration token is unavailable.');
+        return;
+      }
+      _currentToken = token;
+      await _syncTokenIfSignedIn(token);
     } catch (e) {
       debugPrint('FCM permission/token sync skipped: $e');
     }
@@ -155,6 +188,7 @@ class PushNotificationService {
         : 'other';
     try {
       await _registerDeviceToken(token, platform: platform);
+      debugPrint('FCM registration token stored for signed-in device.');
     } catch (e) {
       debugPrint('Failed to register FCM token: $e');
     }
@@ -171,16 +205,38 @@ class PushNotificationService {
   }
 
   Future<void> _showForegroundLocal(RemoteMessage message) async {
+    final messageKey =
+        message.messageId ??
+        '${message.data['notificationId'] ?? ''}:${message.sentTime?.millisecondsSinceEpoch ?? ''}';
+    if (messageKey.isNotEmpty && _lastForegroundMessageId == messageKey) return;
+    _lastForegroundMessageId = messageKey;
     final title =
-        message.notification?.title ??
-        message.data['title']?.toString() ??
-        'Teamna';
+        message.notification?.title ?? message.data['title']?.toString() ?? '';
     final body =
-        message.notification?.body ?? message.data['body']?.toString() ?? '';
+        message.notification?.body ??
+        message.data['subtitle']?.toString() ??
+        message.data['body']?.toString() ??
+        '';
     if (body.isEmpty && title.isEmpty) return;
 
+    await showLocalNotification(
+      eventId: messageKey,
+      title: title,
+      body: body,
+      payload: Map<String, dynamic>.from(message.data),
+    );
+  }
+
+  /// Used by Firestore listeners while this app process is active only.
+  Future<void> showLocalNotification({
+    required String eventId,
+    required String title,
+    required String body,
+    required Map<String, dynamic> payload,
+  }) async {
+    if (title.trim().isEmpty && body.trim().isEmpty) return;
     await _localNotifications.show(
-      id: message.hashCode,
+      id: eventId.hashCode & 0x7fffffff,
       title: title,
       body: body,
       notificationDetails: NotificationDetails(
@@ -197,7 +253,7 @@ class PushNotificationService {
           presentSound: true,
         ),
       ),
-      payload: jsonEncode(message.data),
+      payload: jsonEncode(payload),
     );
   }
 

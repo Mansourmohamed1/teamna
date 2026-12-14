@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/core/di/injection.dart';
-import 'package:t2mna/features/notifications/data/services/notification_outbox_service.dart';
-import 'package:t2mna/features/notifications/data/services/push_notification_service.dart';
+import 'package:t2mna/features/notifications/data/services/notification_service.dart';
+import 'package:t2mna/features/notifications/data/services/firestore_notification_listener_service.dart';
 import 'package:t2mna/features/notifications/domain/usecases/notification_usecases.dart';
 import 'package:t2mna/features/notifications/presentation/routing/notification_navigation_handler.dart';
 import 'package:t2mna/firebase_options.dart';
@@ -27,12 +27,18 @@ void main() async {
   );
   getIt.registerSingleton<NotificationNavigationHandler>(navHandler);
 
-  await getIt<PushNotificationService>().initialize(
+  await getIt<NotificationService>().initialize(
     onNotificationTap: navHandler.handlePushPayload,
   );
-  getIt<NotificationOutboxService>()
-    ..startLifecycleListener()
-    ..flush();
-
+  final firestoreNotificationListeners = FirestoreNotificationListenerService(
+    getIt<NotificationService>(),
+  );
+  getIt.registerSingleton<FirestoreNotificationListenerService>(
+    firestoreNotificationListeners,
+  );
+  firestoreNotificationListeners.start();
   runApp(TeamnaApp(navigatorKey: rootNavigatorKey));
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    navHandler.markNavigationReady();
+  });
 }

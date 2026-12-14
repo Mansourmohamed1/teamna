@@ -17,16 +17,29 @@ service cloud.firestore {
       allow delete: if false;
       match /notifications/{notificationId} {
         allow read: if signedIn() && request.auth.uid == uid;
+        // Running-app listeners may persist only the signed-in user's own
+        // local notification history. They cannot create notifications for
+        // another account or change an existing notification's contents.
+        allow create: if signedIn() && request.auth.uid == uid &&
+          request.resource.data.id == notificationId &&
+          request.resource.data.eventId == notificationId &&
+          request.resource.data.recipientId == uid &&
+          request.resource.data.isRead == false;
         allow update: if signedIn() && request.auth.uid == uid &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']);
-        allow create, delete: if false;
+        allow delete: if false;
       }
       match /fcmTokens/{tokenId} {
         allow read, write: if signedIn() && request.auth.uid == uid;
       }
     }
     match /projects/{projectId} {
-      allow read: if signedIn() && (resource.data.status == 'published' || isMember(projectId));
+      // Owner access makes the `createdByUserId == uid` workspace query
+      // provably safe, including when it returns zero documents.
+      allow read: if signedIn() &&
+        (resource.data.status == 'published' ||
+         resource.data.createdByUserId == request.auth.uid ||
+         isMember(projectId));
       allow create: if signedIn() && request.resource.data.createdByUserId == request.auth.uid;
       // Leadership transfer is deliberately denied: it needs a trusted backend transaction.
       allow update: if isPrimaryLeader(projectId) && request.resource.data.createdByUserId == resource.data.createdByUserId;
@@ -43,7 +56,9 @@ service cloud.firestore {
         request.resource.data.activeMembers == resource.data.activeMembers + 1;
       allow delete: if false;
       match /members/{uid} {
-        allow read: if isMember(projectId);
+        // A user may query their own membership documents by `userId` via a
+        // collection-group query. Other project members still need membership.
+        allow read: if (signedIn() && resource.data.userId == request.auth.uid) || isMember(projectId);
         // The creator's initial leader record can be written in the same batch
         // as the project. All other membership changes need the primary leader.
         allow create: if isPrimaryLeader(projectId) ||

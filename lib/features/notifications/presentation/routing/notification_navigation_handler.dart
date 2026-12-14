@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/features/Explore/presentation/pages/project_details_screen.dart';
 import 'package:t2mna/features/home/presentation/views/application_details_screen.dart';
+import 'package:t2mna/features/leader_workspace/presentation/screens/leader_workspace_screen.dart';
 import 'package:t2mna/features/notifications/domain/entities/app_notification_entity.dart';
 import 'package:t2mna/features/notifications/domain/usecases/notification_usecases.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
@@ -21,6 +22,17 @@ class NotificationNavigationHandler {
   final MarkNotificationReadUseCase _markNotificationRead;
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
+  Map<String, dynamic>? _pendingPayload;
+  bool _navigationReady = false;
+  String? _lastPayloadKey;
+
+  /// Called after TeamnaApp has mounted its Navigator.
+  Future<void> markNavigationReady() async {
+    _navigationReady = true;
+    final pending = _pendingPayload;
+    _pendingPayload = null;
+    if (pending != null) await handlePushPayload(pending);
+  }
 
   Future<void> handleNotificationTap(AppNotificationEntity notification) async {
     if (!notification.isRead && notification.id.isNotEmpty) {
@@ -28,13 +40,27 @@ class NotificationNavigationHandler {
     }
 
     await _navigateByTarget(
-      target: notification.navigationTarget ?? '',
+      // A project owner must always land on the actual Applications tab for
+      // this event, even when an older stored payload used the generic
+      // workspace target.
+      target: notification.type == NotificationType.applicationCreated
+          ? 'project_applications'
+          : notification.navigationTarget ?? '',
       projectId: notification.projectId,
       applicationId: notification.applicationId,
     );
   }
 
   Future<void> handlePushPayload(Map<String, dynamic> payload) async {
+    if (!_navigationReady || _navigatorKey.currentState == null) {
+      _pendingPayload = Map<String, dynamic>.from(payload);
+      return;
+    }
+    final key = payload['notificationId']?.toString().trim().isNotEmpty == true
+        ? payload['notificationId'].toString().trim()
+        : '${payload['type']}:${payload['projectId']}:${payload['applicationId']}:${payload['taskId']}:${payload['handoffId']}';
+    if (key == _lastPayloadKey) return;
+    _lastPayloadKey = key;
     final notificationId = payload['notificationId']?.toString().trim() ?? '';
     if (notificationId.isNotEmpty) {
       try {
@@ -42,11 +68,45 @@ class NotificationNavigationHandler {
       } catch (_) {}
     }
 
+    final type = payload['type']?.toString().trim().toLowerCase();
+    final target = type == 'application_created'
+        ? 'project_applications'
+        : payload['navigationTarget']?.toString().trim() ??
+              _targetForType(type);
     await _navigateByTarget(
-      target: payload['navigationTarget']?.toString().trim() ?? '',
+      target: target,
       projectId: payload['projectId']?.toString().trim(),
       applicationId: payload['applicationId']?.toString().trim(),
     );
+  }
+
+  String _targetForType(String? rawType) {
+    switch ((rawType ?? '').trim().toLowerCase()) {
+      case 'application_received':
+      case 'application_created':
+        return 'project_applications';
+      case 'member_added':
+      case 'member_joined':
+      case 'member_role_changed':
+      case 'handoff_received':
+      case 'handoff_created':
+      case 'handoff_updated':
+        return 'project_workspace';
+      case 'task_assigned':
+      case 'task_status_changed':
+      case 'task_completed':
+      case 'task_updated':
+      case 'task_comment':
+      case 'task_comment_created':
+        return 'task_board';
+      case 'application_accepted':
+      case 'application_rejected':
+        return 'application_details';
+      case 'member_removed':
+        return 'notifications';
+      default:
+        return 'notifications';
+    }
   }
 
   Future<void> _navigateByTarget({
@@ -67,7 +127,9 @@ class NotificationNavigationHandler {
       return;
     }
 
-    if ((target == 'project_workspace' || target == 'task_board') &&
+    if ((target == 'project_workspace' ||
+            target == 'project_applications' ||
+            target == 'task_board') &&
         projectId != null &&
         projectId.isNotEmpty) {
       final workspace = await _fetchWorkspaceIfAccessible(projectId);
@@ -83,7 +145,12 @@ class NotificationNavigationHandler {
 
       navigator.pushNamed(
         isLeader ? RouteNames.leaderWorkspace : RouteNames.developerWorkspace,
-        arguments: workspace,
+        arguments: isLeader
+            ? LeaderWorkspaceRouteArguments(
+                project: workspace,
+                initialTab: target == 'project_applications' ? 1 : 0,
+              )
+            : workspace,
       );
       return;
     }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -19,8 +20,8 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
   NotificationRemoteDataSourceImpl({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+  }) : _firestore = firestore ?? FirebaseFirestore.instance,
+       _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
@@ -68,10 +69,9 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
     final cleanId = notificationId.trim();
     if (uid == null || uid.isEmpty || cleanId.isEmpty) return;
 
-    await _notificationsRef(uid).doc(cleanId).update({
-      'isRead': true,
-      'readAt': FieldValue.serverTimestamp(),
-    });
+    await _notificationsRef(uid)
+        .doc(cleanId)
+        .update({'isRead': true, 'readAt': FieldValue.serverTimestamp()});
   }
 
   @override
@@ -79,9 +79,9 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
     final uid = _uid;
     if (uid == null || uid.isEmpty) return;
 
-    final unreadSnap = await _notificationsRef(
-      uid,
-    ).where('isRead', isEqualTo: false).get();
+    final unreadSnap = await _notificationsRef(uid)
+        .where('isRead', isEqualTo: false)
+        .get();
 
     if (unreadSnap.docs.isEmpty) return;
 
@@ -104,7 +104,11 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
     final cleanToken = token.trim();
     if (uid == null || uid.isEmpty || cleanToken.isEmpty) return;
 
-    final tokenId = cleanToken.hashCode.toRadixString(16);
+    // hashCode is process-dependent and can collide. Base64URL encodes the
+    // token losslessly, making the device document ID deterministic.
+    final tokenId = base64Url
+        .encode(utf8.encode(cleanToken))
+        .replaceAll('=', '');
     await _tokensRef(uid).doc(tokenId).set({
       'token': cleanToken,
       'platform': platform,
@@ -119,7 +123,9 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
     final cleanToken = token.trim();
     if (uid == null || uid.isEmpty || cleanToken.isEmpty) return;
 
-    final tokenId = cleanToken.hashCode.toRadixString(16);
+    final tokenId = base64Url
+        .encode(utf8.encode(cleanToken))
+        .replaceAll('=', '');
     await _tokensRef(uid).doc(tokenId).delete();
   }
 }

@@ -4,6 +4,7 @@ import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 
 class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
+  static const double defaultHeight = 60;
   final String title;
 
   final Widget? leading;
@@ -25,7 +26,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.action,
     this.onActionPressed,
     this.showAction = true,
-    this.height = 60,
+    this.height = defaultHeight,
     this.centerTitle = true,
     super.key,
   });
@@ -38,6 +39,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
+      toolbarHeight: height,
       centerTitle: centerTitle,
       automaticallyImplyLeading: false,
       leadingWidth: showLeading ? 56 : 0,
@@ -101,4 +103,37 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => Size.fromHeight(height);
+}
+
+/// Keeps page content below a [MainAppBar] while its background extends
+/// uninterrupted behind the transparent app bar.
+///
+/// Use this as the body child of a Scaffold with
+/// `extendBodyBehindAppBar: true`; it avoids each page inventing slightly
+/// different status-bar and toolbar padding.
+class MainAppBarContent extends StatelessWidget {
+  const MainAppBarContent({
+    super.key,
+    required this.child,
+    this.toolbarHeight = MainAppBar.defaultHeight,
+    this.bottom = true,
+  });
+
+  final Widget child;
+  final double toolbarHeight;
+  final bool bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      bottom: bottom,
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: MediaQuery.paddingOf(context).top + toolbarHeight-50,
+        ),
+        child: child,
+      ),
+    );
+  }
 }

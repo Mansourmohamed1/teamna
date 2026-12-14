@@ -64,12 +64,12 @@ class NotificationLoaded extends NotificationState {
 
   @override
   List<Object?> get props => [
-        notifications,
-        unreadCount,
-        selectedFilter,
-        hasMore,
-        isMarkingAll,
-      ];
+    notifications,
+    unreadCount,
+    selectedFilter,
+    hasMore,
+    isMarkingAll,
+  ];
 }
 
 class NotificationError extends NotificationState {

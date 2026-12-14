@@ -53,9 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 .showSnackBar(SnackBar(content: Text(state.message)));
           } else if (state is AuthEmailNotVerified) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Please verify your email first.'),
-              ),
+              const SnackBar(content: Text('Please verify your email first.')),
             );
             Navigator.pushNamedAndRemoveUntil(
               context,
@@ -139,9 +137,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             onTap: isLoading
                                 ? null
                                 : () => Navigator.pushNamed(
-                                      context,
-                                      RouteNames.forgotPassword,
-                                    ),
+                                    context,
+                                    RouteNames.forgotPassword,
+                                  ),
                             child: Text(
                               'Forgot password?',
                               style: TextStyles.caption2.copyWith(

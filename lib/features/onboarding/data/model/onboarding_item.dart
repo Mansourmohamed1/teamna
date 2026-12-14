@@ -18,7 +18,7 @@ class OnboardingItem {
 
 const onboardingItems = [
   OnboardingItem(
-     imageHeight: 495,
+    imageHeight: 495,
     imagePath: 'assets/animation/onboarding_1.json',
     title: 'Find\nYour People',
     description: 'Connect with like-minded developers, designers,\n and creators from DEPI , NTI , ITI and more.',
@@ -34,7 +34,7 @@ const onboardingItems = [
     panelHeightFactor: 0.36,
   ),
   OnboardingItem(
-     imageHeight: 470,
+    imageHeight: 470,
     imagePath: 'assets/animation/onboarding_3.json',
     title: 'From Ideas to\nImpact',
     description: 'Manage tasks, track progress, and collaborate\n with your team to turn ideas into real products.',

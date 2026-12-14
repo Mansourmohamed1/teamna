@@ -99,68 +99,73 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
 
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          extendBodyBehindAppBar: true,
           appBar: const MainAppBar(title: 'Apply to join', showAction: false),
           body: TeamnaHomeBackground(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(AppDesign.padding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ApplyProjectHeaderCard(
-                    project: widget.project,
-                    role: widget.role,
-                  ),
-                  SizedBox(height: 22.h),
-                  const ApplySectionHeader(
-                    title: 'Your pitch',
-                    subtitle: 'Introduce yourself and explain how you can contribute.',
-                    icon: Icons.edit_note_rounded,
-                  ),
-                  SizedBox(height: 10.h),
-                  TextField(
-                    controller: pitchController,
-                    maxLines: 5,
-                    maxLength: 500,
-                    style: TextStyles.caption.copyWith(
-                      fontFamily: AppFonts.Poppins,
-                      color: AppColors.blackColor,
-                      height: 1.6,
+            child: MainAppBarContent(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(AppDesign.padding),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ApplyProjectHeaderCard(
+                      project: widget.project,
+                      role: widget.role,
                     ),
-                    decoration:
-                        fieldDecoration('Tell the team why you are a good fit')
-                            .copyWith(
-                              alignLabelWithHint: true,
-                              counterStyle: TextStyles.caption2.copyWith(
-                                color: AppColors.greyColor,
-                              ),
+                    SizedBox(height: 22.h),
+                    const ApplySectionHeader(
+                      title: 'Your pitch',
+                      subtitle: 'Introduce yourself and explain how you can contribute.',
+                      icon: Icons.edit_note_rounded,
+                    ),
+                    SizedBox(height: 10.h),
+                    TextField(
+                      controller: pitchController,
+                      maxLines: 5,
+                      maxLength: 500,
+                      style: TextStyles.caption.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: AppColors.blackColor,
+                        height: 1.6,
+                      ),
+                      decoration:
+                          fieldDecoration(
+                            'Tell the team why you are a good fit',
+                          ).copyWith(
+                            alignLabelWithHint: true,
+                            counterStyle: TextStyles.caption2.copyWith(
+                              color: AppColors.greyColor,
                             ),
-                  ),
-                  SizedBox(height: 18.h),
-                  ApplyPortfolioLinksSection(
-                    linkController: linkController,
-                    links: links,
-                    onAddLink: addLink,
-                    onRemoveLink: (link) => setState(() => links.remove(link)),
-                    fieldDecoration: fieldDecoration,
-                  ),
-                  SizedBox(height: 22.h),
-                  ApplyAvailabilitySection(
-                    selectedHours: hours,
-                    selectedDays: days,
-                    weekDays: weekDays,
-                    onHoursChanged: (val) => setState(() => hours = val),
-                    onDayToggled: (day) {
-                      setState(() {
-                        days.contains(day) ? days.remove(day) : days.add(day);
-                      });
-                    },
-                  ),
-                  SizedBox(height: 22.h),
-                  ApplyLeaderNotificationCard(
-                    leaderName: widget.project.leader,
-                  ),
-                  SizedBox(height: 15.h),
-                ],
+                          ),
+                    ),
+                    SizedBox(height: 18.h),
+                    ApplyPortfolioLinksSection(
+                      linkController: linkController,
+                      links: links,
+                      onAddLink: addLink,
+                      onRemoveLink: (link) =>
+                          setState(() => links.remove(link)),
+                      fieldDecoration: fieldDecoration,
+                    ),
+                    SizedBox(height: 22.h),
+                    ApplyAvailabilitySection(
+                      selectedHours: hours,
+                      selectedDays: days,
+                      weekDays: weekDays,
+                      onHoursChanged: (val) => setState(() => hours = val),
+                      onDayToggled: (day) {
+                        setState(() {
+                          days.contains(day) ? days.remove(day) : days.add(day);
+                        });
+                      },
+                    ),
+                    SizedBox(height: 22.h),
+                    ApplyLeaderNotificationCard(
+                      leaderName: widget.project.leader,
+                    ),
+                    SizedBox(height: 15.h),
+                  ],
+                ),
               ),
             ),
           ),

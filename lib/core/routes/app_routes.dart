@@ -112,9 +112,16 @@ abstract final class AppRoutes {
           settings: settings,
         );
       case RouteNames.leaderWorkspace:
+        final arguments = settings.arguments;
+        final workspaceArguments = arguments is LeaderWorkspaceRouteArguments
+            ? arguments
+            : null;
         return MaterialPageRoute(
           builder: (_) => LeaderWorkspaceScreen(
-            project: settings.arguments as ProjectWorkspaceModel,
+            project:
+                workspaceArguments?.project ??
+                arguments as ProjectWorkspaceModel,
+            initialTab: workspaceArguments?.initialTab ?? 0,
           ),
           settings: settings,
         );

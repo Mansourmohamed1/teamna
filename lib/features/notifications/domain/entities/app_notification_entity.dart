@@ -1,26 +1,25 @@
 import 'package:equatable/equatable.dart';
 
-enum NotificationCategory {
-  all,
-  unread,
-  projects,
-  tasks,
-  team,
-}
+enum NotificationCategory { all, unread, projects, tasks, team }
 
 enum NotificationType {
+  applicationCreated,
   applicationReceived,
   applicationAccepted,
   applicationRejected,
+  memberAdded,
   memberJoined,
   memberRoleChanged,
   memberRemoved,
+  taskCreated,
   taskAssigned,
   taskStatusChanged,
   taskCompleted,
   taskBlocked,
   taskUpdated,
   taskComment,
+  taskCommentCreated,
+  handoffCreated,
   handoffReceived,
   handoffUpdated,
   projectUpdated,
@@ -28,18 +27,24 @@ enum NotificationType {
 
   static NotificationType fromRaw(String? raw) {
     switch ((raw ?? '').trim().toLowerCase()) {
+      case 'application_created':
+        return NotificationType.applicationCreated;
       case 'application_received':
         return NotificationType.applicationReceived;
       case 'application_accepted':
         return NotificationType.applicationAccepted;
       case 'application_rejected':
         return NotificationType.applicationRejected;
+      case 'member_added':
+        return NotificationType.memberAdded;
       case 'member_joined':
         return NotificationType.memberJoined;
       case 'member_role_changed':
         return NotificationType.memberRoleChanged;
       case 'member_removed':
         return NotificationType.memberRemoved;
+      case 'task_created':
+        return NotificationType.taskCreated;
       case 'task_assigned':
         return NotificationType.taskAssigned;
       case 'task_status_changed':
@@ -52,6 +57,10 @@ enum NotificationType {
         return NotificationType.taskUpdated;
       case 'task_comment':
         return NotificationType.taskComment;
+      case 'task_comment_created':
+        return NotificationType.taskCommentCreated;
+      case 'handoff_created':
+        return NotificationType.handoffCreated;
       case 'handoff_received':
         return NotificationType.handoffReceived;
       case 'handoff_updated':
@@ -133,24 +142,24 @@ class AppNotificationEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        recipientId,
-        type,
-        category,
-        title,
-        body,
-        createdAt,
-        isRead,
-        readAt,
-        actorId,
-        actorName,
-        projectId,
-        taskId,
-        applicationId,
-        handoffId,
-        relatedEntityType,
-        relatedEntityId,
-        navigationTarget,
-        eventId,
-      ];
+    id,
+    recipientId,
+    type,
+    category,
+    title,
+    body,
+    createdAt,
+    isRead,
+    readAt,
+    actorId,
+    actorName,
+    projectId,
+    taskId,
+    applicationId,
+    handoffId,
+    relatedEntityType,
+    relatedEntityId,
+    navigationTarget,
+    eventId,
+  ];
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/features/notifications/data/services/notification_outbox_service.dart';
 
@@ -26,7 +27,12 @@ class TaskRepositoryImpl implements TaskRepository {
     String projectId,
     String taskId,
   ) => _remoteDataSource.watchActivity(projectId, taskId);
-  void _enqueueTaskEvent(String eventId, String endpoint, String projectId, String taskId) {
+  void _enqueueTaskEvent(
+    String eventId,
+    String endpoint,
+    String projectId,
+    String taskId,
+  ) {
     if (getIt.isRegistered<NotificationOutboxService>()) {
       unawaited(
         getIt<NotificationOutboxService>().enqueueAndFlush(
@@ -105,6 +111,7 @@ class TaskRepositoryImpl implements TaskRepository {
       task.id,
     );
   }
+
   @override
   Future<void> addComment({
     required String projectId,
@@ -127,6 +134,7 @@ class TaskRepositoryImpl implements TaskRepository {
       taskId,
     );
   }
+
   @override
   Future<void> archiveTask({
     required String projectId,
