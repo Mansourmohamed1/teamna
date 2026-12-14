@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
@@ -16,6 +17,7 @@ import 'package:t2mna/features/create_team/presentation/widgets/project_attachme
 import 'package:t2mna/features/create_team/presentation/widgets/project_review_summary_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class BuildTeamReviewView extends StatelessWidget {
   const BuildTeamReviewView({super.key});
@@ -26,14 +28,15 @@ class BuildTeamReviewView extends StatelessWidget {
       listener: (context, state) {
         if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
 
-        final messenger = ScaffoldMessenger.of(context);
         final navigator = Navigator.of(context);
 
         if (state is CreateTeamSuccess) {
-          messenger.clearSnackBars();
           if (state.isDraft) {
-            messenger.showSnackBar(
-              const SnackBar(content: Text('Draft saved successfully!')),
+            AppToast.showToast(
+              context: context,
+              title: 'Draft saved',
+              description: 'Your project draft was saved successfully.',
+              type: ToastificationType.success,
             );
             navigator.popUntil((route) => route.isFirst);
           } else {
@@ -48,9 +51,12 @@ class BuildTeamReviewView extends StatelessWidget {
             );
           }
         } else if (state is CreateTeamError) {
-          messenger
-            ..clearSnackBars()
-            ..showSnackBar(SnackBar(content: Text(state.message)));
+          AppToast.showToast(
+            context: context,
+            title: 'Could not save project',
+            description: state.message,
+            type: ToastificationType.error,
+          );
         }
       },
       builder: (context, state) {

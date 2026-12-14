@@ -2,6 +2,7 @@ import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
@@ -14,6 +15,7 @@ import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_state.dart';
 import 'package:t2mna/features/auth/presentation/ui/widgets/auth_footer_link.dart';
 import 'package:t2mna/features/auth/presentation/ui/widgets/divider.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -50,13 +52,18 @@ class _LoginScreenState extends State<LoginScreen> {
       body: BlocConsumer<AuthCubit, AuthState>(
         listener: (context, state) {
           if (state is AuthError) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(state.message)));
+            AppToast.showToast(
+              context: context,
+              title: 'Sign-in failed',
+              description: state.message,
+              type: ToastificationType.error,
+            );
           } else if (state is AuthEmailNotVerified) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Please verify your email first.'),
-              ),
+            AppToast.showToast(
+              context: context,
+              title: 'Verify your email',
+              description: 'Please verify your email first.',
+              type: ToastificationType.warning,
             );
             Navigator.pushNamedAndRemoveUntil(
               context,
@@ -140,9 +147,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             onTap: isLoading
                                 ? null
                                 : () => Navigator.pushNamed(
-                                      context,
-                                      RouteNames.forgotPassword,
-                                    ),
+                                    context,
+                                    RouteNames.forgotPassword,
+                                  ),
                             child: Text(
                               'Forgot password?',
                               style: TextStyles.caption2.copyWith(

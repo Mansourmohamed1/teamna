@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_assets.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
@@ -10,6 +11,7 @@ import 'package:t2mna/core/validators/validation.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/custom_labeled_text_field.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/views/handoff_submitted_view.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 import '../widgets/handoff_confirmation_checkbox.dart';
 import '../widgets/leader_app_bar.dart';
@@ -42,21 +44,12 @@ class _LeaveProjectHandoffViewState extends State<LeaveProjectHandoffView> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     if (!_isWorkPushed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
+      AppToast.showToast(
+        context: context,
+        title: 'Action needed',
+        description:
             'Please confirm that you pushed all your work to the branch.',
-            style: TextStyles.caption2.copyWith(
-              fontFamily: AppFonts.Poppins,
-              color: AppColors.whiteColor,
-            ),
-          ),
-          backgroundColor: AppColors.redColor,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-          ),
-        ),
+        type: ToastificationType.warning,
       );
       return;
     }

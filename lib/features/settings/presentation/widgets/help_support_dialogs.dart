@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 import 'help_support_data.dart';
 
@@ -94,10 +96,11 @@ void showHelpReportDialog(BuildContext context) {
               Navigator.pop(dialogContext);
               controller.dispose();
 
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Report copied. You can send it to support.'),
-                ),
+              AppToast.showToast(
+                context: context,
+                title: 'Completed successfully',
+                description: 'Report copied. You can send it to support.',
+                type: ToastificationType.success,
               );
             },
             child: const Text('Submit'),

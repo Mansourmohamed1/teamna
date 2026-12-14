@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_management_cubit.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class ProjectSettingsScreen extends StatefulWidget {
   const ProjectSettingsScreen({
@@ -116,8 +118,13 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
         listener: (context, state) {
           final msg = state.error ?? state.successMessage;
           if (msg != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+            AppToast.showToast(
+              context: context,
+              title: state.error != null ? 'Update failed' : 'Project updated',
+              description: msg,
+              type: state.error != null
+                  ? ToastificationType.error
+                  : ToastificationType.success,
             );
             context.read<WorkspaceManagementCubit>().clearFeedback();
           }
@@ -385,11 +392,11 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
   Future<void> _saveGeneralAndCommitment() async {
     if (!widget.isLeader) return;
     if (_name.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Project name is required.'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppToast.showToast(
+        context: context,
+        title: 'Action needed',
+        description: 'Project name is required.',
+        type: ToastificationType.warning,
       );
       return;
     }
@@ -397,11 +404,11 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     final rawHours = _weeklyHours.text.trim();
     final parsedHours = rawHours.isEmpty ? null : int.tryParse(rawHours);
     if (rawHours.isNotEmpty && (parsedHours == null || parsedHours <= 0)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Weekly hours must be a positive number.'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppToast.showToast(
+        context: context,
+        title: 'Action needed',
+        description: 'Weekly hours must be a positive number.',
+        type: ToastificationType.warning,
       );
       return;
     }
@@ -409,11 +416,11 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     final rawWeeks = _durationWeeks.text.trim();
     final parsedWeeks = rawWeeks.isEmpty ? null : int.tryParse(rawWeeks);
     if (rawWeeks.isNotEmpty && (parsedWeeks == null || parsedWeeks <= 0)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Duration weeks must be a positive number.'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppToast.showToast(
+        context: context,
+        title: 'Action needed',
+        description: 'Duration weeks must be a positive number.',
+        type: ToastificationType.warning,
       );
       return;
     }
@@ -725,11 +732,11 @@ class _ReadOnlyGeneralSection extends StatelessWidget {
                 Clipboard.setData(
                   ClipboardData(text: project.projectUrl.trim()),
                 );
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Project link copied'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
+                AppToast.showToast(
+                  context: context,
+                  title: 'Completed successfully',
+                  description: 'Project link copied',
+                  type: ToastificationType.success,
                 );
               },
               child: _InfoRow(

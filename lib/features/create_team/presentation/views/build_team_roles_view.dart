@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
@@ -15,6 +16,7 @@ import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_b
 import 'package:t2mna/features/create_team/presentation/widgets/role_counter_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/total_seats_card.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class BuildTeamRolesView extends StatelessWidget {
   const BuildTeamRolesView({super.key});
@@ -25,12 +27,19 @@ class BuildTeamRolesView extends StatelessWidget {
       listener: (context, state) {
         if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
         if (state is CreateTeamSuccess && state.isDraft) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Draft saved successfully!')),
+          AppToast.showToast(
+            context: context,
+            title: 'Completed successfully',
+            description: 'Draft saved successfully!',
+            type: ToastificationType.success,
           );
         } else if (state is CreateTeamError) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(state.message)));
+          AppToast.showToast(
+            context: context,
+            title: 'Something went wrong',
+            description: state.message,
+            type: ToastificationType.error,
+          );
         }
       },
       builder: (context, state) {
@@ -139,12 +148,12 @@ class BuildTeamRolesView extends StatelessWidget {
                             ? () {}
                             : () {
                                 if (form.totalSeats() == 0) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
+                                  AppToast.showToast(
+                                    context: context,
+                                    title: 'Action needed',
+                                    description:
                                         'Please select at least one seat',
-                                      ),
-                                    ),
+                                    type: ToastificationType.warning,
                                   );
                                   return;
                                 }

@@ -2,6 +2,7 @@ import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
@@ -14,6 +15,7 @@ import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_state.dart';
 import 'package:t2mna/features/auth/presentation/ui/widgets/auth_footer_link.dart';
 import 'package:t2mna/features/auth/presentation/ui/widgets/checkbox.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -43,10 +45,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     if (!_agreed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please agree to the Terms and Privacy Policy'),
-        ),
+      AppToast.showToast(
+        context: context,
+        title: 'Action needed',
+        description: 'Please agree to the Terms and Privacy Policy',
+        type: ToastificationType.warning,
       );
       return;
     }
@@ -63,15 +66,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state is AuthError) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(state.message)));
+          AppToast.showToast(
+            context: context,
+            title: 'Registration failed',
+            description: state.message,
+            type: ToastificationType.error,
+          );
         }
 
         if (state is AuthRegisterSuccess) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Verification link sent to your email'),
-            ),
+          AppToast.showToast(
+            context: context,
+            title: 'Verification email sent',
+            description: 'Verification link sent to your email',
+            type: ToastificationType.success,
           );
           Navigator.pushNamedAndRemoveUntil(
             context,

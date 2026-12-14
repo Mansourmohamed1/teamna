@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
@@ -9,6 +10,7 @@ import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.da
 import 'package:t2mna/features/leader_workspace/data/models/team_member_model.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/leader_app_bar.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/leader_member_selection_card.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class TransferLeadershipView extends StatefulWidget {
   const TransferLeadershipView({super.key});
@@ -61,21 +63,11 @@ class _TransferLeadershipViewState extends State<TransferLeadershipView> {
 
   void _onNominate() {
     final member = _selectedMember;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Leadership nomination sent to ${member.name}.',
-          style: TextStyles.caption2.copyWith(
-            fontFamily: AppFonts.Poppins,
-            color: AppColors.whiteColor,
-          ),
-        ),
-        backgroundColor: AppColors.greenColor,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-        ),
-      ),
+    AppToast.showToast(
+      context: context,
+      title: 'Completed successfully',
+      description: 'Leadership nomination sent to ${member.name}.',
+      type: ToastificationType.success,
     );
     Navigator.pop(context);
   }

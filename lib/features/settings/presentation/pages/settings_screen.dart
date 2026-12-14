@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:t2mna/core/di/service_locator.dart';
@@ -6,6 +7,7 @@ import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_state.dart';
 import 'package:t2mna/features/splash/presentation/splash_screen.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 import '../widgets/settings_profile_card.dart';
 import '../widgets/settings_group.dart';
@@ -46,18 +48,22 @@ class SettingsScreen extends StatelessWidget {
       }
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Logout failed. Please try again.')),
+        AppToast.showToast(
+          context: context,
+          title: 'Something went wrong',
+          description: 'Logout failed. Please try again.',
+          type: ToastificationType.error,
         );
       }
 
       return false;
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Something went wrong. Please try again.'),
-          ),
+        AppToast.showToast(
+          context: context,
+          title: 'Something went wrong',
+          description: 'Something went wrong. Please try again.',
+          type: ToastificationType.error,
         );
       }
 

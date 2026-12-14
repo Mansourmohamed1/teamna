@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
@@ -7,6 +8,7 @@ import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/handoff_confirmation_checkbox.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/scope_diff_card.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 class ScopeUpdateBottomSheet extends StatefulWidget {
   final String proposedBy;
@@ -69,21 +71,11 @@ class _ScopeUpdateBottomSheetState extends State<ScopeUpdateBottomSheet> {
 
   void _handleAgreeAndContinue() {
     if (!isAgreed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Please check the agreement box first.',
-            style: TextStyles.caption2.copyWith(
-              fontFamily: AppFonts.Poppins,
-              color: AppColors.whiteColor,
-            ),
-          ),
-          backgroundColor: AppColors.redColor,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-          ),
-        ),
+      AppToast.showToast(
+        context: context,
+        title: 'Action needed',
+        description: 'Please check the agreement box first.',
+        type: ToastificationType.warning,
       );
       return;
     }

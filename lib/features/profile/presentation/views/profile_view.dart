@@ -2,6 +2,7 @@ import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
@@ -21,6 +22,7 @@ import 'package:t2mna/features/settings/presentation/pages/settings_screen.dart'
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_state.dart';
+import 'package:t2mna/core/utils/app_toast.dart';
 
 import 'verification_get_started_view.dart';
 
@@ -240,8 +242,11 @@ class _ProfileViewState extends State<ProfileView> {
       debugPrint('Profile loading error: $e');
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not load profile data')),
+        AppToast.showToast(
+          context: context,
+          title: 'Something went wrong',
+          description: 'Could not load profile data',
+          type: ToastificationType.error,
         );
       }
     } finally {
