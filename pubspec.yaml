@@ -149,9 +149,9 @@ flutter_native_splash:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/native.png"
-  adaptive_icon_background: "#FBF0E6" 
-  adaptive_icon_foreground: "assets/images/native.png"
+  image_path: "assets/images/icon_launcher.png"
+  adaptive_icon_background: "#FAF0E8" 
+  adaptive_icon_foreground: "assets/images/icon_launcher.png"
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
