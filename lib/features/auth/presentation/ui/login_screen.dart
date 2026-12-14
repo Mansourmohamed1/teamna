@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -154,9 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         SizedBox(height: AppSizes.xl.h),
                         if (isLoading)
                           const Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primaryColor,
-                            ),
+                            child: const AppLoadingIndicator(),
                           )
                         else
                           AppButton(

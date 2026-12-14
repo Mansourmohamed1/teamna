@@ -47,4 +47,7 @@ abstract final class AppAssets {
       'assets/images/project_domains/social.png';
   static const String projectDomainDefault =
       'assets/images/project_domains/default.png';
+
+  static const String loadingAnimation =
+      'assets/animation/t2mna_team_orbit.json';
 }
