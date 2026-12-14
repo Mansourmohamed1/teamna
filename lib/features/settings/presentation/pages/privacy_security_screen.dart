@@ -24,10 +24,8 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const muted = Color(0xFF6E6584);
-
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF0E6),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -38,13 +36,13 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Who can see your profile',
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: muted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -114,13 +112,13 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
 
                     const SizedBox(height: 16),
 
-                    const Text(
+                    Text(
                       'Active sessions',
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: muted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 8),

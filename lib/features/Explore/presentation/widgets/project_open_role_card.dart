@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 import '../../domain/entities/explore_project_entity.dart';
 
@@ -21,6 +22,7 @@ class ProjectOpenRoleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     final seatsRemaining = role.remainingSeats;
     final seatLabel = role.filled
         ? 'Filled'
@@ -31,11 +33,11 @@ class ProjectOpenRoleCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: semantic.card,
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(
           color: role.filled
-              ? AppColors.bordercl
+              ? semantic.border
               : AppColors.primaryColor.withValues(alpha: 0.10),
         ),
         boxShadow: [
@@ -53,15 +55,13 @@ class ProjectOpenRoleCard extends StatelessWidget {
             height: 42.w,
             decoration: BoxDecoration(
               color: role.filled
-                  ? AppColors.lightGreenColor
-                  : AppColors.lightPurpleColor,
+                  ? semantic.success.withValues(alpha: 0.14)
+                  : semantic.selectedSurface,
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Icon(
               role.filled ? Icons.check_rounded : Icons.code_rounded,
-              color: role.filled
-                  ? AppColors.greenColor
-                  : AppColors.primaryColor,
+              color: role.filled ? semantic.success : semantic.selected,
               size: 20.sp,
             ),
           ),
@@ -76,7 +76,7 @@ class ProjectOpenRoleCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyles.body.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.textColor,
+                    color: semantic.textPrimary,
                     fontWeight: FontWeight.w600,
                     fontSize: 14.sp,
                   ),
@@ -89,7 +89,7 @@ class ProjectOpenRoleCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.lightPrimaryColor,
+                      color: semantic.textSecondary,
                       fontSize: 11.sp,
                     ),
                   ),
@@ -102,8 +102,8 @@ class ProjectOpenRoleCard extends StatelessWidget {
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
                     color: role.filled
-                        ? AppColors.greenColor
-                        : AppColors.greyColor,
+                        ? semantic.success
+                        : semantic.textSecondary,
                     fontWeight: FontWeight.w500,
                     fontSize: 11.sp,
                   ),
@@ -116,14 +116,14 @@ class ProjectOpenRoleCard extends StatelessWidget {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
               decoration: BoxDecoration(
-                color: AppColors.lightGreenColor,
+                color: semantic.success.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(AppSizes.radiusRound),
               ),
               child: Text(
                 'Filled',
                 style: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.greenColor,
+                  color: semantic.success,
                   fontWeight: FontWeight.w600,
                   fontSize: 11.sp,
                 ),

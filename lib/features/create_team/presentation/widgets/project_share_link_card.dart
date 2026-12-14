@@ -34,9 +34,9 @@ class _ProjectShareLinkCardState extends State<ProjectShareLinkCard> {
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: AppSizes.lg.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Row(
         children: [
@@ -52,7 +52,7 @@ class _ProjectShareLinkCardState extends State<ProjectShareLinkCard> {
               overflow: TextOverflow.ellipsis,
               style: TextStyles.caption2.copyWith(
                 fontFamily: AppFonts.Poppins,
-                color: AppColors.blackColor,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w500,
               ),
             ),

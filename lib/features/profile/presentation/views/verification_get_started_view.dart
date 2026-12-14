@@ -5,6 +5,7 @@ import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/widgets/leader_app_bar.dart';
 
 import '../widgets/verification_progress_card.dart';
@@ -38,7 +39,7 @@ class VerificationGetStartedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -64,7 +65,7 @@ class VerificationGetStartedView extends StatelessWidget {
                           vertical: 5.h,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.purple500.withValues(alpha: 0.14),
+                          color: context.appColors.selectedSurface,
                           borderRadius: BorderRadius.circular(
                             AppSizes.radiusRound,
                           ),
@@ -75,7 +76,7 @@ class VerificationGetStartedView extends StatelessWidget {
                             Icon(
                               Icons.info_outline_rounded,
                               size: 14.sp,
-                              color: AppColors.primaryColor,
+                              color: context.appColors.selected,
                             ),
                             SizedBox(width: 6.w),
                             Text(
@@ -83,7 +84,7 @@ class VerificationGetStartedView extends StatelessWidget {
                               style: TextStyles.caption2.copyWith(
                                 fontFamily: AppFonts.Poppins,
                                 fontSize: 11.sp,
-                                color: AppColors.primaryColor,
+                                color: context.appColors.selected,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -96,7 +97,7 @@ class VerificationGetStartedView extends StatelessWidget {
                         'Prove your DEPI badge',
                         style: TextStyles.headline2.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.blackColor,
+                          color: context.appColors.textPrimary,
                         ),
                       ),
                       SizedBox(height: AppSizes.sm.h),
@@ -105,7 +106,7 @@ class VerificationGetStartedView extends StatelessWidget {
                         'Verified members are matched first and get a badge on every application.',
                         style: TextStyles.caption.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.lightPrimaryColor,
+                          color: context.appColors.textSecondary,
                           height: 1.45,
                         ),
                       ),
@@ -117,11 +118,11 @@ class VerificationGetStartedView extends StatelessWidget {
                       Container(
                         padding: EdgeInsets.all(AppSizes.lg.w),
                         decoration: BoxDecoration(
-                          color: AppColors.whiteColor,
+                          color: context.appColors.card,
                           borderRadius: BorderRadius.circular(
                             AppSizes.radiusXl,
                           ),
-                          border: Border.all(color: AppColors.bordercl),
+                          border: Border.all(color: context.appColors.border),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,7 +151,7 @@ class VerificationGetStartedView extends StatelessWidget {
                                     'Private by design',
                                     style: TextStyles.caption.copyWith(
                                       fontFamily: AppFonts.Poppins,
-                                      color: AppColors.blackColor,
+                                      color: context.appColors.textPrimary,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -159,7 +160,7 @@ class VerificationGetStartedView extends StatelessWidget {
                                     'Files are encrypted and only visible to t2mna admins. They are never shown on your profile.',
                                     style: TextStyles.caption2.copyWith(
                                       fontFamily: AppFonts.Poppins,
-                                      color: AppColors.blurcl,
+                                      color: context.appColors.mutedText,
                                       height: 1.4,
                                     ),
                                   ),

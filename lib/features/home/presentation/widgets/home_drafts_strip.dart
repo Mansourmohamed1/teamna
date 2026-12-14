@@ -51,12 +51,18 @@ class HomeDraftsStrip extends StatelessWidget {
               children: [
                 Text(
                   'Unpublished Drafts',
-                  style: WorkspaceTokens.cardTitleStyle(fontSize: 13.5.sp),
+                  style: WorkspaceTokens.cardTitleStyle(
+                    context: context,
+                    fontSize: 13.5.sp,
+                  ),
                 ),
                 SizedBox(height: 2.h),
                 Text(
                   'You have $draftCount $noun saved privately.',
-                  style: WorkspaceTokens.captionStyle(fontSize: 11.5.sp),
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    fontSize: 11.5.sp,
+                  ),
                 ),
               ],
             ),
@@ -123,12 +129,18 @@ class HomeDiscoveryShortcut extends StatelessWidget {
               children: [
                 Text(
                   'Looking for a new team?',
-                  style: WorkspaceTokens.cardTitleStyle(fontSize: 13.sp),
+                  style: WorkspaceTokens.cardTitleStyle(
+                    context: context,
+                    fontSize: 13.sp,
+                  ),
                 ),
                 SizedBox(height: 1.h),
                 Text(
                   'Discover open roles in Explore',
-                  style: WorkspaceTokens.captionStyle(fontSize: 11.5.sp),
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    fontSize: 11.5.sp,
+                  ),
                 ),
               ],
             ),

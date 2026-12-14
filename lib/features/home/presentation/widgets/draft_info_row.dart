@@ -1,6 +1,5 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
 class DraftInfoRow extends StatelessWidget {
@@ -18,14 +17,14 @@ class DraftInfoRow extends StatelessWidget {
           label,
           style: TextStyles.caption2.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.lightPrimaryColor,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         Text(
           value,
           style: TextStyles.caption.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.blackColor,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),

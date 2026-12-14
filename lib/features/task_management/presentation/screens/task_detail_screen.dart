@@ -5,13 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
+import 'package:t2mna/features/task_management/data/models/task_submission_model.dart';
 import 'package:t2mna/features/task_management/data/repositories/task_repository_impl.dart';
 import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dart';
 import 'package:t2mna/features/task_management/presentation/widgets/task_form_sheet.dart';
+import 'package:t2mna/features/task_management/presentation/widgets/task_submission_section.dart';
 import 'package:t2mna/features/task_management/presentation/widgets/task_visual_helpers.dart';
 
 class TaskDetailScreen extends StatefulWidget {
@@ -44,11 +47,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   StreamSubscription<List<TaskCommentModel>>? _commentsSubscription;
   StreamSubscription<List<TaskActivityModel>>? _activitySubscription;
   StreamSubscription<List<ProjectTaskModel>>? _tasksSubscription;
+  StreamSubscription<List<TaskSubmissionModel>>? _submissionsSubscription;
 
   final _commentController = TextEditingController();
   List<TaskCommentModel> _comments = const [];
   List<TaskActivityModel> _activity = const [];
   List<ProjectTaskModel> _subtasks = const [];
+  List<TaskSubmissionModel> _submissions = const [];
   String? _error;
   bool _submitting = false;
 
@@ -69,6 +74,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         .watchActivity(widget.project.id, _task.id)
         .listen((items) {
           if (mounted) setState(() => _activity = items);
+        }, onError: _setError);
+    _submissionsSubscription = _useCases
+        .watchSubmissions(widget.project.id, _task.id)
+        .listen((items) {
+          if (mounted) setState(() => _submissions = items);
         }, onError: _setError);
     _tasksSubscription = _useCases.watchTasks(widget.project.id).listen((
       tasks,
@@ -95,6 +105,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     _commentsSubscription?.cancel();
     _activitySubscription?.cancel();
     _tasksSubscription?.cancel();
+    _submissionsSubscription?.cancel();
     _commentController.dispose();
     super.dispose();
   }
@@ -108,14 +119,17 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         .length;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.backgroundColor,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: Text(
           'Task Details',
-          style: WorkspaceTokens.headingStyle(fontSize: 18.sp),
+          style: WorkspaceTokens.headingStyle(
+            context: context,
+            fontSize: 18.sp,
+          ),
         ),
         actions: [
           if (widget.canManage)
@@ -161,6 +175,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     children: [
                       _TaskIdentityHero(task: _task),
                       SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
+                      ),
+                      SizedBox(height: 14.h),
                       WorkspaceSurface(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,12 +195,18 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             _TaskLifecycleStepper(status: _task.status),
                             if (_canChangeStatus) ...[
                               SizedBox(height: 16.h),
-                              Divider(height: 1, color: AppColors.bordercl),
+                              Divider(
+                                height: 1,
+                                color: context.appColors.border,
+                              ),
                               SizedBox(height: 12.h),
                               Text(
                                 'Change status',
                                 style: WorkspaceTokens.captionStyle(
-                                  color: AppColors.textColor,
+                                  context: context,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -185,71 +214,97 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               Wrap(
                                 spacing: 7.w,
                                 runSpacing: 7.h,
-                                children: ProjectTaskStatus.values.map((s) {
-                                  final active = _task.status == s;
-                                  final color = TaskVisuals.statusColor(s);
-                                  final soft = TaskVisuals.statusSoftColor(s);
-                                  return Material(
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                      onTap: _submitting || active
-                                          ? null
-                                          : () => _changeStatus(s),
-                                      borderRadius: BorderRadius.circular(11.r),
-                                      child: AnimatedContainer(
-                                        duration: WorkspaceTokens.fastDuration,
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 11.w,
-                                          vertical: 7.h,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: active
-                                              ? soft
-                                              : WorkspaceTokens.softSurfaceTint,
+                                children: ProjectTaskStatus.values
+                                    .where(
+                                      (s) =>
+                                          widget.canManage ||
+                                          s != ProjectTaskStatus.done,
+                                    )
+                                    .map((s) {
+                                      final active = _task.status == s;
+                                      final color = TaskVisuals.statusColor(s);
+                                      final soft = TaskVisuals.statusSoftColor(
+                                        s,
+                                        context: context,
+                                      );
+                                      return Material(
+                                        color: Colors.transparent,
+                                        child: InkWell(
+                                          onTap: _submitting || active
+                                              ? null
+                                              : () => _changeStatus(s),
                                           borderRadius: BorderRadius.circular(
                                             11.r,
                                           ),
-                                          border: Border.all(
-                                            color: active
-                                                ? color
-                                                : AppColors.bordercl,
-                                            width: active ? 1.4 : 1,
+                                          child: AnimatedContainer(
+                                            duration:
+                                                WorkspaceTokens.fastDuration,
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 11.w,
+                                              vertical: 7.h,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: active
+                                                  ? soft
+                                                  : WorkspaceTokens
+                                                        .softSurfaceTint,
+                                              borderRadius:
+                                                  BorderRadius.circular(11.r),
+                                              border: Border.all(
+                                                color: active
+                                                    ? color
+                                                    : context.appColors.border,
+                                                width: active ? 1.4 : 1,
+                                              ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  TaskVisuals.statusIcon(s),
+                                                  size: 14.sp,
+                                                  color: active
+                                                      ? color
+                                                      : Theme.of(context)
+                                                            .colorScheme
+                                                            .onSurfaceVariant,
+                                                ),
+                                                SizedBox(width: 5.w),
+                                                Text(
+                                                  TaskVisuals.statusLabel(s),
+                                                  style:
+                                                      WorkspaceTokens.captionStyle(
+                                                        context: context,
+                                                        color: active
+                                                            ? color
+                                                            : AppColors
+                                                                  .textColor,
+                                                        fontWeight: active
+                                                            ? FontWeight.w700
+                                                            : FontWeight.w500,
+                                                        fontSize: 11.5.sp,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              TaskVisuals.statusIcon(s),
-                                              size: 14.sp,
-                                              color: active
-                                                  ? color
-                                                  : AppColors.greyColor,
-                                            ),
-                                            SizedBox(width: 5.w),
-                                            Text(
-                                              TaskVisuals.statusLabel(s),
-                                              style:
-                                                  WorkspaceTokens.captionStyle(
-                                                    color: active
-                                                        ? color
-                                                        : AppColors.textColor,
-                                                    fontWeight: active
-                                                        ? FontWeight.w700
-                                                        : FontWeight.w500,
-                                                    fontSize: 11.5.sp,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
+                                      );
+                                    })
+                                    .toList(),
                               ),
                             ],
                           ],
                         ),
+                      ),
+                      SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
                       ),
                       SizedBox(height: 14.h),
                       WorkspaceSurface(
@@ -263,14 +318,26 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                   ? 'No description has been added yet.'
                                   : _task.description.trim(),
                               style: WorkspaceTokens.bodyStyle(
+                                context: context,
                                 color: _task.description.trim().isEmpty
-                                    ? AppColors.greyColor
-                                    : AppColors.textColor,
+                                    ? Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant
+                                    : Theme.of(context).colorScheme.onSurface,
                                 fontSize: 13.5.sp,
                               ),
                             ),
                           ],
                         ),
+                      ),
+                      SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
                       ),
                       SizedBox(height: 14.h),
                       WorkspaceSurface(
@@ -294,7 +361,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               fallbackName: _memberLabel(_task.reporterId),
                             ),
                             SizedBox(height: 10.h),
-                            Divider(height: 1, color: AppColors.bordercl),
+                            Divider(height: 1, color: context.appColors.border),
                             SizedBox(height: 10.h),
                             Row(
                               children: [
@@ -310,6 +377,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                   child: Text(
                                     'Due date',
                                     style: WorkspaceTokens.captionStyle(
+                                      context: context,
                                       fontSize: 12.5.sp,
                                     ),
                                   ),
@@ -318,6 +386,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                   Text(
                                     'No due date',
                                     style: WorkspaceTokens.captionStyle(
+                                      context: context,
                                       fontSize: 12.5.sp,
                                     ),
                                   )
@@ -330,7 +399,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                           _task.dueDate!,
                                         ),
                                         style: WorkspaceTokens.captionStyle(
-                                          color: AppColors.textColor,
+                                          context: context,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
                                           fontWeight: FontWeight.w600,
                                           fontSize: 12.5.sp,
                                         ),
@@ -351,6 +423,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             ),
                           ],
                         ),
+                      ),
+                      SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
                       ),
                       SizedBox(height: 14.h),
                       WorkspaceSurface(
@@ -377,7 +458,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                 child: LinearProgressIndicator(
                                   minHeight: 6.h,
                                   value: completedSubtasks / _subtasks.length,
-                                  backgroundColor: AppColors.lightPurpleColor,
+                                  backgroundColor:
+                                      context.appColors.selectedSurface,
                                   valueColor: const AlwaysStoppedAnimation(
                                     AppColors.greenColor,
                                   ),
@@ -422,7 +504,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                             size: 20.sp,
                                             color: done
                                                 ? AppColors.greenColor
-                                                : AppColors.greyColor,
+                                                : Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
                                           ),
                                           SizedBox(width: 10.w),
                                           Expanded(
@@ -434,6 +518,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                                   subtask.title,
                                                   style:
                                                       WorkspaceTokens.cardTitleStyle(
+                                                        context: context,
                                                         fontSize: 13.sp,
                                                         color: done
                                                             ? AppColors
@@ -452,6 +537,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                                     subAssignee.displayName,
                                                     style:
                                                         WorkspaceTokens.captionStyle(
+                                                          context: context,
                                                           fontSize: 11.sp,
                                                         ),
                                                   ),
@@ -468,11 +554,22 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               SizedBox(height: 8.h),
                               Text(
                                 'No subtasks added yet.',
-                                style: WorkspaceTokens.captionStyle(),
+                                style: WorkspaceTokens.captionStyle(
+                                  context: context,
+                                ),
                               ),
                             ],
                           ],
                         ),
+                      ),
+                      SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
                       ),
                       SizedBox(height: 14.h),
                       WorkspaceSurface(
@@ -487,7 +584,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             if (_comments.isEmpty)
                               Text(
                                 'No comments yet. Share updates or questions with the team below.',
-                                style: WorkspaceTokens.captionStyle(),
+                                style: WorkspaceTokens.captionStyle(
+                                  context: context,
+                                ),
                               )
                             else
                               ..._comments.map((comment) {
@@ -511,6 +610,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         ),
                       ),
                       SizedBox(height: 14.h),
+                      TaskSubmissionSection(
+                        projectId: widget.project.id,
+                        task: _task,
+                        submissions: _submissions,
+                        currentUserId: _userId,
+                        canManage: widget.canManage,
+                        useCases: _useCases,
+                      ),
+                      SizedBox(height: 14.h),
                       WorkspaceSurface(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -523,7 +631,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             if (_activity.isEmpty)
                               Text(
                                 'Updates will appear here as the task progresses.',
-                                style: WorkspaceTokens.captionStyle(),
+                                style: WorkspaceTokens.captionStyle(
+                                  context: context,
+                                ),
                               )
                             else
                               for (var i = 0; i < _activity.length; i++)
@@ -921,6 +1031,7 @@ class _TaskIdentityHero extends StatelessWidget {
           Text(
             task.title.trim().isEmpty ? 'Untitled task' : task.title.trim(),
             style: WorkspaceTokens.headingStyle(
+              context: context,
               color: AppColors.whiteColor,
               fontSize: 19.sp,
             ).copyWith(height: 1.25),
@@ -935,6 +1046,7 @@ class _TaskIdentityHero extends StatelessWidget {
                   'Updated ${WorkspaceTokens.formatRelativeTime(task.updatedAt!)}',
               ].join(' · '),
               style: WorkspaceTokens.captionStyle(
+                context: context,
                 color: AppColors.whiteColor.withValues(alpha: 0.78),
                 fontSize: 11.sp,
               ),
@@ -993,7 +1105,9 @@ class _TaskLifecycleStepper extends StatelessWidget {
                                 ? Icons.check_rounded
                                 : Icons.circle),
                       size: isBlockedHere || index < current ? 14.sp : 8.sp,
-                      color: active ? Colors.white : AppColors.greyColor,
+                      color: active
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   SizedBox(height: 5.h),
@@ -1007,11 +1121,14 @@ class _TaskLifecycleStepper extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: WorkspaceTokens.captionStyle(
+                        context: context,
                         color: isBlockedHere
                             ? AppColors.redColor
                             : (active
                                   ? AppColors.primaryColor
-                                  : AppColors.greyColor),
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant),
                         fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                         fontSize: 10.sp,
                       ),
@@ -1058,7 +1175,10 @@ class _PeoplePropertyRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: WorkspaceTokens.captionStyle(fontSize: 12.5.sp),
+            style: WorkspaceTokens.captionStyle(
+              context: context,
+              fontSize: 12.5.sp,
+            ),
           ),
         ),
         if (member != null) ...[
@@ -1077,7 +1197,8 @@ class _PeoplePropertyRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.end,
             style: WorkspaceTokens.captionStyle(
-              color: AppColors.textColor,
+              context: context,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.5.sp,
             ),
@@ -1140,8 +1261,8 @@ class _CommentCard extends StatelessWidget {
               padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
                 color: isMine
-                    ? AppColors.lightPurpleColor.withValues(alpha: 0.55)
-                    : WorkspaceTokens.softSurfaceTint,
+                    ? context.appColors.selectedSurface
+                    : context.appColors.elevatedSurface,
                 borderRadius: BorderRadius.circular(14.r),
                 border: Border.all(
                   color: AppColors.primaryColor.withValues(alpha: 0.06),
@@ -1158,6 +1279,7 @@ class _CommentCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: WorkspaceTokens.cardTitleStyle(
+                            context: context,
                             fontSize: 13.sp,
                           ),
                         ),
@@ -1166,7 +1288,10 @@ class _CommentCard extends StatelessWidget {
                         date == null
                             ? 'Now'
                             : WorkspaceTokens.formatRelativeTime(date!),
-                        style: WorkspaceTokens.captionStyle(fontSize: 10.5.sp),
+                        style: WorkspaceTokens.captionStyle(
+                          context: context,
+                          fontSize: 10.5.sp,
+                        ),
                       ),
                     ],
                   ),
@@ -1174,6 +1299,7 @@ class _CommentCard extends StatelessWidget {
                     Text(
                       WorkspaceTokens.formatLabel(authorRole!),
                       style: WorkspaceTokens.captionStyle(
+                        context: context,
                         color: AppColors.primaryColor,
                         fontSize: 10.5.sp,
                       ),
@@ -1182,7 +1308,10 @@ class _CommentCard extends StatelessWidget {
                   SizedBox(height: 5.h),
                   Text(
                     content,
-                    style: WorkspaceTokens.bodyStyle(fontSize: 13.sp),
+                    style: WorkspaceTokens.bodyStyle(
+                      context: context,
+                      fontSize: 13.sp,
+                    ),
                   ),
                 ],
               ),
@@ -1207,6 +1336,7 @@ class _CommentComposer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return SafeArea(
       top: false,
       child: Container(
@@ -1216,9 +1346,9 @@ class _CommentComposer extends StatelessWidget {
           AppDesign.padding,
           12.h,
         ),
-        decoration: const BoxDecoration(
-          color: AppColors.whiteColor,
-          border: Border(top: BorderSide(color: AppColors.bordercl)),
+        decoration: BoxDecoration(
+          color: semantic.surface,
+          border: Border(top: BorderSide(color: semantic.border)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -1226,18 +1356,22 @@ class _CommentComposer extends StatelessWidget {
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: WorkspaceTokens.softSurfaceTint,
+                  color: context.appColors.elevatedSurface,
                   borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(color: AppColors.bordercl),
+                  border: Border.all(color: context.appColors.border),
                 ),
                 child: TextField(
                   controller: controller,
                   maxLines: 4,
                   minLines: 1,
-                  style: WorkspaceTokens.bodyStyle(fontSize: 13.5.sp),
+                  style: WorkspaceTokens.bodyStyle(
+                    context: context,
+                    fontSize: 13.5.sp,
+                  ),
                   decoration: InputDecoration(
                     hintText: 'Write a comment…',
                     hintStyle: WorkspaceTokens.captionStyle(
+                      context: context,
                       color: AppColors.blurcl,
                     ),
                     border: InputBorder.none,

@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class ProfileStatsCard extends StatelessWidget {
   final int projectsCount;
@@ -19,12 +20,13 @@ class ProfileStatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = Theme.of(context).extension<AppSemanticColors>()!;
     return Container(
       padding: EdgeInsets.symmetric(vertical: 16.h, horizontal: 12.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: semantic.card,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: semantic.border),
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -33,26 +35,18 @@ class ProfileStatsCard extends StatelessWidget {
               child: _StatColumn(
                 value: '$projectsCount',
                 label: 'Projects',
-                valueColor: AppColors.blackColor,
+                valueColor: semantic.textPrimary,
               ),
             ),
-            VerticalDivider(
-              color: AppColors.bordercl,
-              thickness: 1,
-              width: 1.w,
-            ),
+            VerticalDivider(color: semantic.divider, thickness: 1, width: 1.w),
             Expanded(
               child: _StatColumn(
                 value: '$applicationsCount',
                 label: 'Applications',
-                valueColor: AppColors.blackColor,
+                valueColor: semantic.textPrimary,
               ),
             ),
-            VerticalDivider(
-              color: AppColors.bordercl,
-              thickness: 1,
-              width: 1.w,
-            ),
+            VerticalDivider(color: semantic.divider, thickness: 1, width: 1.w),
             Expanded(
               child: _StatColumn(
                 value: '$avgMatchPercentage%',
@@ -80,6 +74,7 @@ class _StatColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -96,7 +91,7 @@ class _StatColumn extends StatelessWidget {
           label,
           style: TextStyles.caption2.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.blurcl,
+            color: semantic.textSecondary,
           ),
         ),
       ],

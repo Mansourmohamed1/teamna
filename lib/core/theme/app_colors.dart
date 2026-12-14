@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'package:flutter/material.dart';
 
 class AppColors {
   static const Color primaryColor = Color(0xFF5B3AA8);
@@ -24,4 +24,28 @@ class AppColors {
   static const Color lightGreenColor = Color(0xFFD8F1E9);
   static const Color yellowColor = Color(0xFFFBEEC8);
   static const Color textColor = Color(0xFF2D1B55);
+
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color surface(BuildContext context) =>
+      isDark(context) ? const Color(0xFF211B30) : whiteColor;
+
+  static Color elevatedSurface(BuildContext context) =>
+      isDark(context) ? const Color(0xFF2B2340) : const Color(0xFFFFFCF8);
+
+  static Color card(BuildContext context) =>
+      isDark(context) ? const Color(0xFF211B30) : whiteColor;
+
+  static Color input(BuildContext context) =>
+      isDark(context) ? const Color(0xFF211B30) : whiteColor;
+
+  static Color textPrimary(BuildContext context) =>
+      isDark(context) ? const Color(0xFFF5F0FF) : textColor;
+
+  static Color textSecondary(BuildContext context) =>
+      isDark(context) ? const Color(0xFFB9ADC9) : greyColor;
+
+  static Color outline(BuildContext context) =>
+      isDark(context) ? const Color(0xFF382D50) : bordercl;
 }

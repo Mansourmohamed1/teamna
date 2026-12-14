@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_buttons.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_surface.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
@@ -45,14 +46,19 @@ class WorkspaceEmptyState extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: WorkspaceTokens.cardTitleStyle(fontSize: 15.5.sp),
+            style: WorkspaceTokens.cardTitleStyle(
+              context: context,
+              fontSize: 15.5.sp,
+            ),
           ),
           SizedBox(height: 6.h),
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: WorkspaceTokens.captionStyle(fontSize: 12.sp)
-                .copyWith(height: 1.45),
+            style: WorkspaceTokens.captionStyle(
+              context: context,
+              fontSize: 12.sp,
+            ).copyWith(height: 1.45),
           ),
           if (actionLabel != null && onAction != null) ...[
             SizedBox(height: 16.h),
@@ -108,14 +114,19 @@ class WorkspaceErrorState extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: WorkspaceTokens.cardTitleStyle(fontSize: 15.5.sp),
+            style: WorkspaceTokens.cardTitleStyle(
+              context: context,
+              fontSize: 15.5.sp,
+            ),
           ),
           SizedBox(height: 6.h),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: WorkspaceTokens.captionStyle(fontSize: 12.sp)
-                .copyWith(height: 1.45),
+            style: WorkspaceTokens.captionStyle(
+              context: context,
+              fontSize: 12.sp,
+            ).copyWith(height: 1.45),
           ),
           if (onRetry != null) ...[
             SizedBox(height: 16.h),
@@ -151,6 +162,8 @@ class WorkspaceLoadingSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Skeletonizer(
       enabled: true,
+      effect: AppTheme.shimmerEffect(context),
+      containersColor: context.appColors.card,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: padding ?? EdgeInsets.zero,

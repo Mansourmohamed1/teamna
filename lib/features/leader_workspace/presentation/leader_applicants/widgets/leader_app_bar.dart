@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
 class LeaderAppBar extends StatelessWidget {
@@ -29,14 +28,14 @@ class LeaderAppBar extends StatelessWidget {
             width: 40.w,
             height: 40.w,
             decoration: BoxDecoration(
-              color: AppColors.whiteColor,
+              color: Theme.of(context).colorScheme.surface,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.bordercl),
+              border: Border.all(color: Theme.of(context).colorScheme.outline),
             ),
             child: Icon(
               Icons.arrow_back,
               size: AppSizes.iconMedium.sp,
-              color: AppColors.blackColor,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
@@ -44,7 +43,7 @@ class LeaderAppBar extends StatelessWidget {
           title,
           style: TextStyles.subtitle.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.blackColor,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),

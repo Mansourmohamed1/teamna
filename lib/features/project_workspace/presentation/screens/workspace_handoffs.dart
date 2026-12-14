@@ -123,7 +123,10 @@ class _WorkspaceHandoffsState extends State<WorkspaceHandoffs> {
                                 count: visibleHandoffs
                                     .where((h) => h.status == status)
                                     .length,
-                                dotColor: HandoffVisuals.statusColor(status),
+                                dotColor: HandoffVisuals.statusColor(
+                                  status,
+                                  context: context,
+                                ),
                               ),
                         ),
                       ],
@@ -318,6 +321,7 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
               child: Text(
                 _validationError!,
                 style: WorkspaceTokens.captionStyle(
+                  context: context,
                   color: AppColors.redColor,
                   fontWeight: FontWeight.w600,
                 ),
@@ -328,7 +332,8 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
           Text(
             'Handoff Type',
             style: WorkspaceTokens.captionStyle(
-              color: AppColors.textColor,
+              context: context,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),
@@ -375,6 +380,7 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
               child: Text(
                 'Primary project leaders cannot leave through a leave handoff until leadership transfer is supported.',
                 style: WorkspaceTokens.captionStyle(
+                  context: context,
                   color: AppColors.redColor,
                   fontWeight: FontWeight.w600,
                 ),
@@ -409,7 +415,8 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
                           ? 'You have no unfinished assigned tasks. The primary leader will review your exit request.'
                           : '${_myUnfinishedTasks.length} unfinished assigned task${_myUnfinishedTasks.length == 1 ? '' : 's'} will be linked and must be reassigned before your exit can be completed.',
                       style: WorkspaceTokens.captionStyle(
-                        color: AppColors.textColor,
+                        context: context,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w500,
                       ).copyWith(height: 1.4),
                     ),
@@ -422,7 +429,8 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
             Text(
               'Recipient',
               style: WorkspaceTokens.captionStyle(
-                color: AppColors.textColor,
+                context: context,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
                 fontSize: 12.sp,
               ),
@@ -438,7 +446,7 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
                 ),
                 child: Text(
                   'No other team members are available to receive a transfer yet.',
-                  style: WorkspaceTokens.captionStyle(),
+                  style: WorkspaceTokens.captionStyle(context: context),
                 ),
               )
             else
@@ -485,6 +493,7 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
                             Text(
                               member.displayName,
                               style: WorkspaceTokens.captionStyle(
+                                context: context,
                                 color: selected
                                     ? AppColors.primaryColor
                                     : AppColors.textColor,
@@ -523,7 +532,8 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
             Text(
               'Link related tasks (optional)',
               style: WorkspaceTokens.captionStyle(
-                color: AppColors.textColor,
+                context: context,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
                 fontSize: 12.sp,
               ),
@@ -640,6 +650,7 @@ class _TypeCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: WorkspaceTokens.captionStyle(
+                context: context,
                 color: selected ? AppColors.primaryColor : AppColors.textColor,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
               ),
@@ -681,7 +692,10 @@ class _HandoffCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final initiator = _member(handoff.initiatorId);
     final receiver = _member(handoff.receiverId);
-    final statusColor = HandoffVisuals.statusColor(handoff.status);
+    final statusColor = HandoffVisuals.statusColor(
+      handoff.status,
+      context: context,
+    );
 
     final canReceiverRespond =
         handoff.status == WorkspaceHandoffStatus.pending &&
@@ -737,6 +751,7 @@ class _HandoffCard extends StatelessWidget {
                       color: statusColor,
                       backgroundColor: HandoffVisuals.statusSoftColor(
                         handoff.status,
+                        context: context,
                       ),
                       icon: HandoffVisuals.statusIcon(handoff.status),
                       compact: true,
@@ -748,7 +763,10 @@ class _HandoffCard extends StatelessWidget {
                 SizedBox(width: 8.w),
                 Text(
                   WorkspaceTokens.formatRelativeTime(handoff.createdAt!),
-                  style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    fontSize: 11.sp,
+                  ),
                 ),
               ],
             ],
@@ -760,7 +778,10 @@ class _HandoffCard extends StatelessWidget {
                 : handoff.title.trim(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: WorkspaceTokens.cardTitleStyle(fontSize: 15.sp),
+            style: WorkspaceTokens.cardTitleStyle(
+              context: context,
+              fontSize: 15.sp,
+            ),
           ),
           if (handoff.description.trim().isNotEmpty) ...[
             SizedBox(height: 5.h),
@@ -769,7 +790,8 @@ class _HandoffCard extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: WorkspaceTokens.captionStyle(
-                color: AppColors.lightPrimaryColor,
+                context: context,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 12.sp,
               ).copyWith(height: 1.4),
             ),
@@ -796,7 +818,8 @@ class _HandoffCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: WorkspaceTokens.captionStyle(
-                      color: AppColors.textColor,
+                      context: context,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                       fontSize: 11.5.sp,
                     ),
@@ -823,7 +846,8 @@ class _HandoffCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: WorkspaceTokens.captionStyle(
-                      color: AppColors.textColor,
+                      context: context,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                       fontSize: 11.5.sp,
                     ),

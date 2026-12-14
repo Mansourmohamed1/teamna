@@ -36,7 +36,7 @@ class DraftRolesCard extends StatelessWidget {
                             role.title,
                             style: TextStyles.caption.copyWith(
                               fontFamily: AppFonts.Poppins,
-                              color: AppColors.blackColor,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

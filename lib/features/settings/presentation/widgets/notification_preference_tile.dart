@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class NotificationPreferenceTile extends StatelessWidget {
   final IconData? icon;
@@ -54,21 +55,21 @@ class NotificationPreferenceTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF2D1B55),
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   if (subtitle != null)
                     Text(
                       subtitle!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         height: 1.4,
-                        color: Color(0xFF6E6584),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                 ],
@@ -84,15 +85,15 @@ class NotificationPreferenceTile extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEBDDCF),
+                  color: context.appColors.selectedSurface,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Text(
+                child: Text(
                   'Always on',
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
-                    color: Color(0xFF6E6584),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               )
@@ -126,11 +127,12 @@ class _NotificationSwitch extends StatelessWidget {
         width: 22,
         height: 22,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.onPrimary,
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.2),
+              color: Theme.of(context).colorScheme.shadow
+                  .withValues(alpha: 0.2),
               blurRadius: 3,
               offset: const Offset(0, 1),
             ),

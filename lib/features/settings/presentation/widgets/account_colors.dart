@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 class AccountColors {
-  static const background = Color(0xFFFBF0E6);
   static const white = Color(0xFFFFFFFF);
   static const primary = Color(0xFF2D1B55);
   static const secondary = Color(0xFF6E6584);

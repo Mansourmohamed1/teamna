@@ -87,88 +87,88 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
     return BlocProvider.value(
       value: _cubit,
       child: Scaffold(
-        backgroundColor: AppColors.backgroundColor,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: TeamnaHomeBackground(
-          child:
-            SafeArea(
-              bottom: false,
-              child: _userId == null || _userId!.isEmpty
-                  ? Padding(
-                      padding: EdgeInsets.all(AppDesign.padding),
-                      child: const Center(
-                        child: WorkspaceEmptyState(
-                          icon: Icons.lock_outline_rounded,
-                          title: 'Sign in to open your workspace',
-                          subtitle: 'Log in to view the projects you lead or collaborate on.',
-                        ),
+          child: SafeArea(
+            bottom: false,
+            child: _userId == null || _userId!.isEmpty
+                ? Padding(
+                    padding: EdgeInsets.all(AppDesign.padding),
+                    child: const Center(
+                      child: WorkspaceEmptyState(
+                        icon: Icons.lock_outline_rounded,
+                        title: 'Sign in to open your workspace',
+                        subtitle: 'Log in to view the projects you lead or collaborate on.',
                       ),
-                    )
-                  : BlocBuilder<
-                      ProjectWorkspaceCubitCubit,
-                      ProjectWorkspaceCubitState
-                    >(
-                      builder: (context, state) {
-                        final allProjects = state is ProjectWorkspaceCubitSuccess
-                            ? state.projects
-                            : const <ProjectWorkspaceModel>[];
-            
-                        return Column(
-                          children: [
-                            _WorkspaceHubHeader(
-                              projectCount: allProjects.length,
-                              isLoaded: state is ProjectWorkspaceCubitSuccess,
-                              onRefresh: _onRefresh,
-                            ),
-                            if (state is ProjectWorkspaceCubitSuccess &&
-                                allProjects.isNotEmpty) ...[
-                              Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: AppDesign.padding,
-                                ),
-                                child: WorkspaceSearchField(
-                                  controller: _searchController,
-                                  query: _query,
-                                  hintText: 'Search projects, domain, or stack...',
-                                  onChanged: (value) =>
-                                      setState(() => _query = value),
-                                ),
-                              ),
-                              SizedBox(height: 10.h),
-                              WorkspaceFilterPillBar<_WorkspaceListFilter>(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: AppDesign.padding,
-                                ),
-                                selectedValue: _filter,
-                                onSelected: (value) =>
-                                    setState(() => _filter = value),
-                                items: [
-                                  WorkspaceFilterItem(
-                                    value: _WorkspaceListFilter.all,
-                                    label: 'All',
-                                    count: allProjects.length,
-                                  ),
-                                  WorkspaceFilterItem(
-                                    value: _WorkspaceListFilter.leading,
-                                    label: 'Leading',
-                                    count: allProjects.where(_isLeaderFor).length,
-                                  ),
-                                  WorkspaceFilterItem(
-                                    value: _WorkspaceListFilter.member,
-                                    label: 'Member',
-                                    count: allProjects
-                                        .where((p) => !_isLeaderFor(p))
-                                        .length,
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 10.h),
-                            ],
-                            Expanded(child: _buildBody(context, state)),
-                          ],
-                        );
-                      },
                     ),
-            ),
+                  )
+                : BlocBuilder<
+                    ProjectWorkspaceCubitCubit,
+                    ProjectWorkspaceCubitState
+                  >(
+                    builder: (context, state) {
+                      final allProjects = state is ProjectWorkspaceCubitSuccess
+                          ? state.projects
+                          : const <ProjectWorkspaceModel>[];
+
+                      return Column(
+                        children: [
+                          _WorkspaceHubHeader(
+                            projectCount: allProjects.length,
+                            isLoaded: state is ProjectWorkspaceCubitSuccess,
+                            onRefresh: _onRefresh,
+                          ),
+                          if (state is ProjectWorkspaceCubitSuccess &&
+                              allProjects.isNotEmpty) ...[
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: AppDesign.padding,
+                              ),
+                              child: WorkspaceSearchField(
+                                controller: _searchController,
+                                query: _query,
+                                hintText:
+                                    'Search projects, domain, or stack...',
+                                onChanged: (value) =>
+                                    setState(() => _query = value),
+                              ),
+                            ),
+                            SizedBox(height: 10.h),
+                            WorkspaceFilterPillBar<_WorkspaceListFilter>(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: AppDesign.padding,
+                              ),
+                              selectedValue: _filter,
+                              onSelected: (value) =>
+                                  setState(() => _filter = value),
+                              items: [
+                                WorkspaceFilterItem(
+                                  value: _WorkspaceListFilter.all,
+                                  label: 'All',
+                                  count: allProjects.length,
+                                ),
+                                WorkspaceFilterItem(
+                                  value: _WorkspaceListFilter.leading,
+                                  label: 'Leading',
+                                  count: allProjects.where(_isLeaderFor).length,
+                                ),
+                                WorkspaceFilterItem(
+                                  value: _WorkspaceListFilter.member,
+                                  label: 'Member',
+                                  count: allProjects
+                                      .where((p) => !_isLeaderFor(p))
+                                      .length,
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 10.h),
+                          ],
+                          Expanded(child: _buildBody(context, state)),
+                        ],
+                      );
+                    },
+                  ),
+          ),
         ),
       ),
     );
@@ -268,7 +268,7 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
 
       return RefreshIndicator(
         color: AppColors.primaryColor,
-        backgroundColor: AppColors.whiteColor,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         onRefresh: _onRefresh,
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -356,7 +356,7 @@ class _WorkspaceHubHeader extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyles.headline2.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.textColor,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 22.sp,
                           fontWeight: FontWeight.w700,
                         ),
@@ -391,7 +391,10 @@ class _WorkspaceHubHeader extends StatelessWidget {
                 SizedBox(height: 2.h),
                 Text(
                   'Collaborate across your active projects',
-                  style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    fontSize: 12.sp,
+                  ),
                 ),
               ],
             ),
@@ -400,7 +403,7 @@ class _WorkspaceHubHeader extends StatelessWidget {
           Tooltip(
             message: 'Refresh projects',
             child: Material(
-              color: AppColors.whiteColor,
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(13.r),
               child: InkWell(
                 onTap: onRefresh,
@@ -410,7 +413,9 @@ class _WorkspaceHubHeader extends StatelessWidget {
                   height: 42.w,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(13.r),
-                    border: Border.all(color: AppColors.bordercl),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
                   ),
                   child: Icon(
                     Icons.refresh_rounded,

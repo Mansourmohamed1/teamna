@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class PrivacyHeader extends StatelessWidget {
   const PrivacyHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
-    const dark = Color(0xFF2D1B55);
-    const border = Color(0xFFEBDDCF);
-
     return SizedBox(
       height: 56,
       child: Padding(
@@ -18,17 +16,21 @@ class PrivacyHeader extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: border),
+                color: context.appColors.surface,
+                border: Border.all(color: context.appColors.border),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: IconButton(
                 padding: EdgeInsets.zero,
-                icon: const Icon(Icons.arrow_back, size: 20, color: dark),
+                icon: Icon(
+                  Icons.arrow_back,
+                  size: 20,
+                  color: context.appColors.textPrimary,
+                ),
                 onPressed: () => Navigator.pop(context),
               ),
             ),
-            const Expanded(
+            Expanded(
               child: Center(
                 child: Text(
                   'Privacy and security',
@@ -36,7 +38,7 @@ class PrivacyHeader extends StatelessWidget {
                     fontFamily: 'Poppins',
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
-                    color: dark,
+                    color: context.appColors.textPrimary,
                   ),
                 ),
               ),

@@ -1,4 +1,8 @@
+import 'dart:io';
+
+import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
+import 'package:t2mna/features/task_management/data/models/task_submission_model.dart';
 import 'package:t2mna/features/task_management/domain/repositories/task_repository.dart';
 
 class TaskUseCases {
@@ -63,5 +67,50 @@ class TaskUseCases {
     projectId: projectId,
     taskId: taskId,
     actorId: actorId,
+  );
+
+  Stream<List<TaskSubmissionModel>> watchSubmissions(
+    String projectId,
+    String taskId,
+  ) => _repository.watchSubmissions(projectId, taskId);
+
+  Future<String> uploadSubmissionAttachment({
+    required File file,
+    required UploadFileType fileType,
+    void Function(double progress)? onProgress,
+  }) => _repository.uploadSubmissionAttachment(
+    file: file,
+    fileType: fileType,
+    onProgress: onProgress,
+  );
+
+  Future<void> submitTaskForReview({
+    required String projectId,
+    required String taskId,
+    required String userId,
+    required String notes,
+    required List<TaskAttachmentModel> attachments,
+  }) => _repository.submitTaskForReview(
+    projectId: projectId,
+    taskId: taskId,
+    userId: userId,
+    notes: notes,
+    attachments: attachments,
+  );
+
+  Future<void> reviewSubmission({
+    required String projectId,
+    required String taskId,
+    required String submissionId,
+    required String reviewerId,
+    required bool approved,
+    String? comment,
+  }) => _repository.reviewSubmission(
+    projectId: projectId,
+    taskId: taskId,
+    submissionId: submissionId,
+    reviewerId: reviewerId,
+    approved: approved,
+    comment: comment,
   );
 }

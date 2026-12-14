@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class AppTextField extends StatefulWidget {
   final String label;
@@ -31,13 +31,14 @@ class AppTextField extends StatefulWidget {
 class _AppTextFieldState extends State<AppTextField> {
   late bool _obscure = widget.isPassword;
 
-  OutlineInputBorder get _border => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-    borderSide: const BorderSide(color: AppColors.bordercl),
-  );
-
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppSizes.radiusLg),
+      borderSide: BorderSide(color: color),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -46,7 +47,7 @@ class _AppTextFieldState extends State<AppTextField> {
           style: TextStyles.caption2.copyWith(
             fontFamily: AppFonts.Poppins,
             fontWeight: FontWeight.w500,
-            color: AppColors.blackColor,
+            color: semantic.textPrimary,
           ),
         ),
         const SizedBox(height: AppSizes.sm),
@@ -60,15 +61,15 @@ class _AppTextFieldState extends State<AppTextField> {
             hintText: widget.hint,
             hintStyle: TextStyles.caption.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: AppColors.blurcl,
+              color: semantic.hint,
             ),
             filled: true,
-            fillColor: AppColors.whiteColor,
+            fillColor: semantic.inputBackground,
             contentPadding: const EdgeInsets.symmetric(vertical: AppSizes.lg),
             prefixIcon: Icon(
               widget.prefixIcon,
               size: AppSizes.iconMedium,
-              color: AppColors.greyColor,
+              color: semantic.textSecondary,
             ),
             suffixIcon: widget.isPassword
                 ? IconButton(
@@ -78,20 +79,14 @@ class _AppTextFieldState extends State<AppTextField> {
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
                       size: AppSizes.iconMedium,
-                      color: AppColors.greyColor,
+                      color: semantic.textSecondary,
                     ),
                   )
                 : null,
-            enabledBorder: _border,
-            focusedBorder: _border.copyWith(
-              borderSide: const BorderSide(color: AppColors.primaryColor),
-            ),
-            errorBorder: _border.copyWith(
-              borderSide: const BorderSide(color: AppColors.redColor),
-            ),
-            focusedErrorBorder: _border.copyWith(
-              borderSide: const BorderSide(color: AppColors.redColor),
-            ),
+            enabledBorder: border(semantic.inputBorder),
+            focusedBorder: border(Theme.of(context).colorScheme.primary),
+            errorBorder: border(semantic.error),
+            focusedErrorBorder: border(semantic.error),
           ),
         ),
       ],

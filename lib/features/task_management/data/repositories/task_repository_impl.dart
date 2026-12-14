@@ -1,5 +1,9 @@
+import 'dart:io';
+
+import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/features/task_management/data/datasources/task_remote_datasource.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
+import 'package:t2mna/features/task_management/data/models/task_submission_model.dart';
 import 'package:t2mna/features/task_management/domain/repositories/task_repository.dart';
 
 class TaskRepositoryImpl implements TaskRepository {
@@ -74,5 +78,54 @@ class TaskRepositoryImpl implements TaskRepository {
     projectId: projectId,
     taskId: taskId,
     actorId: actorId,
+  );
+
+  @override
+  Stream<List<TaskSubmissionModel>> watchSubmissions(
+    String projectId,
+    String taskId,
+  ) => _remoteDataSource.watchSubmissions(projectId, taskId);
+
+  @override
+  Future<String> uploadSubmissionAttachment({
+    required File file,
+    required UploadFileType fileType,
+    void Function(double progress)? onProgress,
+  }) => _remoteDataSource.uploadSubmissionAttachment(
+    file: file,
+    fileType: fileType,
+    onProgress: onProgress,
+  );
+
+  @override
+  Future<void> submitTaskForReview({
+    required String projectId,
+    required String taskId,
+    required String userId,
+    required String notes,
+    required List<TaskAttachmentModel> attachments,
+  }) => _remoteDataSource.submitTaskForReview(
+    projectId: projectId,
+    taskId: taskId,
+    userId: userId,
+    notes: notes,
+    attachments: attachments,
+  );
+
+  @override
+  Future<void> reviewSubmission({
+    required String projectId,
+    required String taskId,
+    required String submissionId,
+    required String reviewerId,
+    required bool approved,
+    String? comment,
+  }) => _remoteDataSource.reviewSubmission(
+    projectId: projectId,
+    taskId: taskId,
+    submissionId: submissionId,
+    reviewerId: reviewerId,
+    approved: approved,
+    comment: comment,
   );
 }

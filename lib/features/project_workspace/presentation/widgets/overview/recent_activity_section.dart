@@ -33,7 +33,7 @@ class RecentActivitySection extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 24.h),
-            decoration: WorkspaceOverviewStyle.cardDecoration(),
+            decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
             child: Column(
               children: [
                 Container(
@@ -54,7 +54,7 @@ class RecentActivitySection extends StatelessWidget {
                   'No recent activity yet',
                   style: TextStyles.caption.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.textColor,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                     fontSize: 14.sp,
                   ),
@@ -76,7 +76,7 @@ class RecentActivitySection extends StatelessWidget {
           )
         else
           Container(
-            decoration: WorkspaceOverviewStyle.cardDecoration(),
+            decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
             child: ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -144,7 +144,7 @@ class _ActivityRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyles.caption.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.textColor,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                       fontSize: 13.sp,
                     ),
@@ -156,7 +156,7 @@ class _ActivityRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.lightPrimaryColor,
+                      color: AppColors.greyColor,
                       fontSize: 11.5.sp,
                     ),
                   ),
@@ -167,7 +167,7 @@ class _ActivityRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.greyColor,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 11.sp,
                     ),
                   ),

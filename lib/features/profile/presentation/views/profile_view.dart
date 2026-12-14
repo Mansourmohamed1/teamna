@@ -3,7 +3,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_state.dart';
@@ -44,16 +43,16 @@ class _ProfileViewState extends State<ProfileView> {
     return const UserProfileModel(
       initials: 'U',
       fullName: 'User',
-      roleAndCity: 'Add your role · Add your city',
+      roleAndCity: 'Add your role Â· Add your city',
       batchTag: 'Not added yet',
       trackTag: 'Not added yet',
       initiative: '',
       status: '',
       level: '',
       bio: '',
-      isVerified: true,
-      verificationTitle: 'Verified',
-      verificationDate: 'Your profile is verified',
+      isVerified: false,
+      verificationTitle: 'Not verified',
+      verificationDate: 'Complete verification to display your badge',
       projectsCount: 0,
       applicationsCount: 0,
       avgMatchPercentage: 0,
@@ -134,7 +133,7 @@ class _ProfileViewState extends State<ProfileView> {
 
       final loadedRoleAndCity = savedRoleAndCity.isNotEmpty
           ? savedRoleAndCity
-          : '$role · $city';
+          : '$role Â· $city';
 
       // Profile Wizard information
       final initiative = _getStringValue(
@@ -163,6 +162,36 @@ class _ProfileViewState extends State<ProfileView> {
         data['photoUrl'] ?? data['profileImage'],
       );
 
+      // Verification status from Firestore
+      final verificationStatus = _getStringValue(
+        data['verificationStatus'],
+        fallback: '',
+      ).toLowerCase();
+
+      final isVerified =
+          data['isVerified'] == true || verificationStatus == 'verified';
+
+      final defaultVerificationTitle = isVerified
+          ? 'Verified'
+          : verificationStatus == 'pending'
+              ? 'Verification pending'
+              : 'Not verified';
+
+      final defaultVerificationDate = isVerified
+          ? 'Your profile is verified'
+          : verificationStatus == 'pending'
+              ? 'Your verification document is under review'
+              : 'Complete verification to display your badge';
+
+      final verificationTitle = _getStringValue(
+        data['verificationTitle'],
+        fallback: defaultVerificationTitle,
+      );
+
+      final verificationDate = _getStringValue(
+        data['verificationDate'],
+        fallback: defaultVerificationDate,
+      );
       if (!mounted) return;
 
       setState(() {
@@ -181,10 +210,9 @@ class _ProfileViewState extends State<ProfileView> {
           // Other profile fields
           bio: _getStringValue(data['bio']),
 
-          // Temporary visual badge: verification is not implemented yet.
-          isVerified: true,
-          verificationTitle: 'Verified',
-          verificationDate: 'Your profile is verified',
+          isVerified: isVerified,
+          verificationTitle: verificationTitle,
+          verificationDate: verificationDate,
 
           projectsCount: _getIntValue(data['projectsCount']),
           applicationsCount: _getIntValue(data['applicationsCount']),
@@ -244,7 +272,7 @@ class _ProfileViewState extends State<ProfileView> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundColor,
+backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: TeamnaHomeBackground(
           child: const Center(child: CircularProgressIndicator()),
         ),
@@ -252,7 +280,7 @@ class _ProfileViewState extends State<ProfileView> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: TeamnaHomeBackground(
         child: SafeArea(
           bottom: false,

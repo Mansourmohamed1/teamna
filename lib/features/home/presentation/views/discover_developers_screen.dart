@@ -9,8 +9,8 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
-import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/profile/presentation/views/public_profile_view.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
@@ -244,158 +244,163 @@ class _DiscoverDevelopersScreenState extends State<DiscoverDevelopersScreen> {
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredPeople;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final semantic = context.appColors;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.backgroundColor,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.primaryColor),
+        iconTheme: IconThemeData(color: context.appColors.icon),
         title: Text(
           'Discover Developers',
           style: TextStyles.subtitle.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.textColor,
+            color: context.appColors.textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),
       ),
       body: TeamnaHomeBackground(
         child: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppDesign.padding),
-            child: WorkspaceSearchField(
-              controller: _searchController,
-              query: _query,
-              hintText: 'Search by name, role, or skill...',
-              onChanged: (value) => setState(() => _query = value),
+          children: [
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppDesign.padding),
+              child: WorkspaceSearchField(
+                controller: _searchController,
+                query: _query,
+                hintText: 'Search by name, role, or skill...',
+                onChanged: (value) => setState(() => _query = value),
+              ),
             ),
-          ),
-          if (_availableRoles.length > 1) ...[
+            if (_availableRoles.length > 1) ...[
+              SizedBox(height: 10.h),
+              _FilterChipRow(
+                items: _availableRoles,
+                selected: _selectedRole,
+                onSelected: (value) => setState(() => _selectedRole = value),
+              ),
+            ],
+            if (_availableSkills.length > 1) ...[
+              SizedBox(height: 6.h),
+              _FilterChipRow(
+                items: _availableSkills,
+                selected: _selectedSkill,
+                onSelected: (value) => setState(() => _selectedSkill = value),
+              ),
+            ],
             SizedBox(height: 10.h),
-            _FilterChipRow(
-              items: _availableRoles,
-              selected: _selectedRole,
-              onSelected: (value) => setState(() => _selectedRole = value),
-            ),
-          ],
-          if (_availableSkills.length > 1) ...[
-            SizedBox(height: 6.h),
-            _FilterChipRow(
-              items: _availableSkills,
-              selected: _selectedSkill,
-              onSelected: (value) => setState(() => _selectedSkill = value),
-            ),
-          ],
-          SizedBox(height: 10.h),
-          Expanded(
-            child: _isLoading
-                ? Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: AppDesign.padding,
-                    ),
-                    child: const WorkspaceLoadingSkeleton(itemCount: 4),
-                  )
-                : _errorMessage != null && _people.isEmpty
-                ? Padding(
-                    padding: EdgeInsets.all(AppDesign.padding),
-                    child: Center(
-                      child: WorkspaceErrorState(
-                        title: 'Could Not Load Developers',
-                        message: _errorMessage!,
-                        onRetry: _loadInitial,
+            Expanded(
+              child: _isLoading
+                  ? Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: AppDesign.padding,
                       ),
-                    ),
-                  )
-                : RefreshIndicator(
-                    color: AppColors.primaryColor,
-                    onRefresh: _loadInitial,
-                    child: filtered.isEmpty
-                        ? ListView(
-                            padding: EdgeInsets.all(AppDesign.padding),
-                            children: [
-                              SizedBox(height: 36.h),
-                              WorkspaceEmptyState(
-                                icon: Icons.people_outline_rounded,
-                                title: _people.isEmpty
-                                    ? 'No developers available yet'
-                                    : 'No matching developers',
-                                subtitle: _people.isEmpty
-                                    ? 'Public developer profiles will appear here.'
-                                    : 'Try adjusting your search or role/skill filters.',
-                                actionLabel: _people.isEmpty
-                                    ? null
-                                    : 'Reset Filters',
-                                onAction: _people.isEmpty
-                                    ? null
-                                    : () {
-                                        _searchController.clear();
-                                        setState(() {
-                                          _query = '';
-                                          _selectedRole = 'All';
-                                          _selectedSkill = 'All';
-                                        });
-                                      },
+                      child: const WorkspaceLoadingSkeleton(itemCount: 4),
+                    )
+                  : _errorMessage != null && _people.isEmpty
+                  ? Padding(
+                      padding: EdgeInsets.all(AppDesign.padding),
+                      child: Center(
+                        child: WorkspaceErrorState(
+                          title: 'Could Not Load Developers',
+                          message: _errorMessage!,
+                          onRetry: _loadInitial,
+                        ),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      color: isDark
+                          ? semantic.selected
+                          : AppColors.primaryColor,
+                      onRefresh: _loadInitial,
+                      child: filtered.isEmpty
+                          ? ListView(
+                              padding: EdgeInsets.all(AppDesign.padding),
+                              children: [
+                                SizedBox(height: 36.h),
+                                WorkspaceEmptyState(
+                                  icon: Icons.people_outline_rounded,
+                                  title: _people.isEmpty
+                                      ? 'No developers available yet'
+                                      : 'No matching developers',
+                                  subtitle: _people.isEmpty
+                                      ? 'Public developer profiles will appear here.'
+                                      : 'Try adjusting your search or role/skill filters.',
+                                  actionLabel: _people.isEmpty
+                                      ? null
+                                      : 'Reset Filters',
+                                  onAction: _people.isEmpty
+                                      ? null
+                                      : () {
+                                          _searchController.clear();
+                                          setState(() {
+                                            _query = '';
+                                            _selectedRole = 'All';
+                                            _selectedSkill = 'All';
+                                          });
+                                        },
+                                ),
+                              ],
+                            )
+                          : ListView.separated(
+                              controller: _scrollController,
+                              padding: EdgeInsets.fromLTRB(
+                                AppDesign.padding,
+                                4.h,
+                                AppDesign.padding,
+                                28.h,
                               ),
-                            ],
-                          )
-                        : ListView.separated(
-                            controller: _scrollController,
-                            padding: EdgeInsets.fromLTRB(
-                              AppDesign.padding,
-                              4.h,
-                              AppDesign.padding,
-                              28.h,
-                            ),
-                            itemCount:
-                                filtered.length +
-                                (_isLoadingMore || _hasMore ? 1 : 0),
-                            separatorBuilder: (_, _) => SizedBox(height: 12.h),
-                            itemBuilder: (context, index) {
-                              if (index == filtered.length) {
-                                if (_isLoadingMore) {
-                                  return Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      vertical: 12.h,
-                                    ),
-                                    child: const Center(
-                                      child: CircularProgressIndicator(),
+                              itemCount:
+                                  filtered.length +
+                                  (_isLoadingMore || _hasMore ? 1 : 0),
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(height: 12.h),
+                              itemBuilder: (context, index) {
+                                if (index == filtered.length) {
+                                  if (_isLoadingMore) {
+                                    return Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: 12.h,
+                                      ),
+                                      child: const Center(
+                                        child: CircularProgressIndicator(),
+                                      ),
+                                    );
+                                  }
+                                  return Center(
+                                    child: TextButton(
+                                      onPressed: _loadMore,
+                                      child: Text(
+                                        'Load more developers',
+                                        style: TextStyles.caption.copyWith(
+                                          fontFamily: AppFonts.Poppins,
+                                          color: AppColors.primaryColor,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
                                   );
                                 }
-                                return Center(
-                                  child: TextButton(
-                                    onPressed: _loadMore,
-                                    child: Text(
-                                      'Load more developers',
-                                      style: TextStyles.caption.copyWith(
-                                        fontFamily: AppFonts.Poppins,
-                                        color: AppColors.primaryColor,
-                                        fontWeight: FontWeight.w600,
+
+                                final person = filtered[index];
+                                return _DeveloperListCard(
+                                  person: person,
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => PublicProfileView(
+                                        userId: person.userId,
                                       ),
                                     ),
                                   ),
                                 );
-                              }
-
-                              final person = filtered[index];
-                              return _DeveloperListCard(
-                                person: person,
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => PublicProfileView(
-                                      userId: person.userId,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-          ),
-        ],
+                              },
+                            ),
+                    ),
+            ),
+          ],
         ),
       ),
     );
@@ -430,15 +435,19 @@ class _FilterChipRow extends StatelessWidget {
             selected: isSelected,
             onSelected: (_) => onSelected(item),
             selectedColor: AppColors.primaryColor,
-            backgroundColor: AppColors.whiteColor,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             labelStyle: TextStyles.caption2.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: isSelected ? AppColors.whiteColor : AppColors.textColor,
+              color: isSelected
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : context.appColors.textPrimary,
               fontWeight: FontWeight.w600,
               fontSize: 11.sp,
             ),
             side: BorderSide(
-              color: isSelected ? AppColors.primaryColor : AppColors.bordercl,
+              color: isSelected
+                  ? Theme.of(context).colorScheme.primary
+                  : context.appColors.border,
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSizes.radiusRound),
@@ -458,6 +467,8 @@ class _DeveloperListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final semantic = context.appColors;
     return HomeGlassSurface(
       onTap: onTap,
       radius: 20.r,
@@ -469,9 +480,11 @@ class _DeveloperListCard extends StatelessWidget {
             width: 50.w,
             height: 50.w,
             clipBehavior: Clip.antiAlias,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.lightPurpleColor,
+              color: isDark
+                  ? semantic.selectedSurface
+                  : AppColors.lightPurpleColor,
             ),
             alignment: Alignment.center,
             child: person.photoUrl == null
@@ -507,7 +520,10 @@ class _DeveloperListCard extends StatelessWidget {
                   person.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: WorkspaceTokens.cardTitleStyle(fontSize: 14.5.sp),
+                  style: WorkspaceTokens.cardTitleStyle(
+                    context: context,
+                    fontSize: 14.5.sp,
+                  ),
                 ),
                 if (person.primaryRole.isNotEmpty) ...[
                   SizedBox(height: 2.h),
@@ -516,6 +532,7 @@ class _DeveloperListCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: WorkspaceTokens.captionStyle(
+                      context: context,
                       color: AppColors.primaryColor,
                       fontWeight: FontWeight.w600,
                       fontSize: 11.5.sp,
@@ -528,7 +545,8 @@ class _DeveloperListCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: WorkspaceTokens.captionStyle(
-                    color: AppColors.textColor.withValues(alpha: 0.85),
+                    context: context,
+                    color: semantic.textSecondary,
                     fontSize: 11.5.sp,
                   ),
                 ),
@@ -550,10 +568,10 @@ class _DeveloperListCard extends StatelessWidget {
           Icon(
             Icons.arrow_forward_ios_rounded,
             size: 13.sp,
-            color: AppColors.primaryColor,
+            color: isDark ? semantic.selected : AppColors.primaryColor,
           ),
         ],
-        ),
+      ),
     );
   }
 }

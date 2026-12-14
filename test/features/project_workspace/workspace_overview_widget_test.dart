@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/features/developer_workspace/presentation/screens/developer_workspace_screen.dart';
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
 import 'package:t2mna/features/leader_workspace/domain/repo/leader_workspace_repo.dart';
@@ -26,6 +28,7 @@ import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_ov
 import 'package:t2mna/features/project_workspace/presentation/screens/workspace_overview.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/overview/workspace_overview_skeleton.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
+import 'package:t2mna/features/task_management/data/models/task_submission_model.dart';
 import 'package:t2mna/features/task_management/domain/repositories/task_repository.dart';
 import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dart';
 import 'package:t2mna/features/task_management/presentation/cubit/task_cubit.dart';
@@ -253,6 +256,30 @@ class _TestTaskRepository implements TaskRepository {
     required String taskId,
     required String actorId,
   }) async {}
+
+  @override
+  Future<void> reviewSubmission({required String projectId, required String taskId, required String submissionId, required String reviewerId, required bool approved, String? comment}) {
+    // TODO: implement reviewSubmission
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> submitTaskForReview({required String projectId, required String taskId, required String userId, required String notes, required List<TaskAttachmentModel> attachments}) {
+    // TODO: implement submitTaskForReview
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<String> uploadSubmissionAttachment({required File file, required UploadFileType fileType, void Function(double progress)? onProgress}) {
+    // TODO: implement uploadSubmissionAttachment
+    throw UnimplementedError();
+  }
+
+  @override
+  Stream<List<TaskSubmissionModel>> watchSubmissions(String projectId, String taskId) {
+    // TODO: implement watchSubmissions
+    throw UnimplementedError();
+  }
 }
 
 class _TestLeaderRepo implements LeaderWorkspaceRepo {

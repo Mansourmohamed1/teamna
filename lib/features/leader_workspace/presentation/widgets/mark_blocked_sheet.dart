@@ -70,7 +70,7 @@ class _MarkBlockedSheetState extends State<MarkBlockedSheet> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Row(
@@ -114,9 +114,11 @@ class _MarkBlockedSheetState extends State<MarkBlockedSheet> {
                       onSelected: (_) =>
                           setState(() => selectedReason = reason),
                       selectedColor: AppColors.redColor,
-                      backgroundColor: Colors.white,
+                      backgroundColor: Theme.of(context).colorScheme.surface,
                       labelStyle: TextStyles.caption2.copyWith(
-                        color: active ? Colors.white : AppColors.primaryColor,
+                        color: active
+                            ? Theme.of(context).colorScheme.onError
+                            : AppColors.primaryColor,
                         fontWeight: FontWeight.w600,
                       ),
                       side: BorderSide(
@@ -139,11 +141,13 @@ class _MarkBlockedSheetState extends State<MarkBlockedSheet> {
             TextField(
               controller: noteController,
               maxLines: 3,
-              style: TextStyles.caption.copyWith(color: AppColors.primaryColor),
+              style: TextStyles.caption.copyWith(
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
               decoration: InputDecoration(
                 hintText: 'Add a short explanation...',
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: Theme.of(context).colorScheme.surface,
                 contentPadding: const EdgeInsets.all(13),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(13),

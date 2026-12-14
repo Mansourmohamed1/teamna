@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
+import 'package:t2mna/core/services/external_link_service.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
@@ -39,14 +40,17 @@ class _ApplicantDetailsScreenState extends State<ApplicantDetailsScreen> {
     final githubUrl = profile?.githubUrl.trim() ?? '';
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.backgroundColor,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: Text(
           'Applicant Profile',
-          style: WorkspaceTokens.headingStyle(fontSize: 18.sp),
+          style: WorkspaceTokens.headingStyle(
+            context: context,
+            fontSize: 18.sp,
+          ),
         ),
       ),
       bottomNavigationBar: isPending
@@ -59,9 +63,11 @@ class _ApplicantDetailsScreenState extends State<ApplicantDetailsScreen> {
                   AppDesign.padding,
                   14.h,
                 ),
-                decoration: const BoxDecoration(
-                  color: AppColors.whiteColor,
-                  border: Border(top: BorderSide(color: AppColors.bordercl)),
+                decoration: BoxDecoration(
+                  color: context.appColors.surface,
+                  border: Border(
+                    top: BorderSide(color: context.appColors.divider),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -151,7 +157,9 @@ class _ApplicantDetailsScreenState extends State<ApplicantDetailsScreen> {
                   width: double.infinity,
                   padding: EdgeInsets.all(14.w),
                   decoration: BoxDecoration(
-                    color: WorkspaceTokens.softSurfaceTint,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? context.appColors.inputBackground
+                        : WorkspaceTokens.softSurfaceTint,
                     borderRadius: BorderRadius.circular(14.r),
                   ),
                   child: Text(
@@ -159,9 +167,10 @@ class _ApplicantDetailsScreenState extends State<ApplicantDetailsScreen> {
                         ? 'No project-specific pitch was provided.'
                         : application.pitch.trim(),
                     style: WorkspaceTokens.bodyStyle(
+                      context: context,
                       color: application.pitch.trim().isEmpty
-                          ? AppColors.greyColor
-                          : AppColors.textColor,
+                          ? context.appColors.mutedText
+                          : context.appColors.textPrimary,
                       fontSize: 13.sp,
                     ),
                   ),
@@ -180,6 +189,7 @@ class _ApplicantDetailsScreenState extends State<ApplicantDetailsScreen> {
                   Text(
                     profile.bio.trim(),
                     style: WorkspaceTokens.bodyStyle(
+                      context: context,
                       color: AppColors.lightPrimaryColor,
                       fontSize: 13.sp,
                     ),
@@ -254,13 +264,7 @@ class _ApplicantDetailsScreenState extends State<ApplicantDetailsScreen> {
   }
 
   void _copyLink(String url) {
-    Clipboard.setData(ClipboardData(text: url));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Link copied to clipboard'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    ExternalLinkService.openWithFeedback(context, url);
   }
 
   Future<void> _confirm(bool accepted) async {
@@ -343,6 +347,7 @@ class _ApplicantHero extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: WorkspaceTokens.headingStyle(
+                        context: context,
                         color: AppColors.whiteColor,
                         fontSize: 19.sp,
                       ),
@@ -354,6 +359,7 @@ class _ApplicantHero extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: WorkspaceTokens.captionStyle(
+                          context: context,
                           color: AppColors.whiteColor.withValues(alpha: 0.85),
                           fontSize: 12.5.sp,
                         ),
@@ -420,7 +426,10 @@ class _DetailRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: WorkspaceTokens.captionStyle(fontSize: 12.5.sp),
+              style: WorkspaceTokens.captionStyle(
+                context: context,
+                fontSize: 12.5.sp,
+              ),
             ),
           ),
           SizedBox(width: 8.w),
@@ -429,6 +438,7 @@ class _DetailRow extends StatelessWidget {
               value,
               textAlign: TextAlign.end,
               style: WorkspaceTokens.captionStyle(
+                context: context,
                 color: AppColors.textColor,
                 fontWeight: FontWeight.w600,
                 fontSize: 12.5.sp,
@@ -455,7 +465,7 @@ class _LinkTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: WorkspaceTokens.softSurfaceTint,
+      color: context.appColors.inputBackground,
       borderRadius: BorderRadius.circular(13.r),
       child: InkWell(
         onTap: onTap,
@@ -477,6 +487,7 @@ class _LinkTile extends StatelessWidget {
                     Text(
                       label,
                       style: WorkspaceTokens.captionStyle(
+                        context: context,
                         color: AppColors.textColor,
                         fontWeight: FontWeight.w600,
                       ),
@@ -486,6 +497,7 @@ class _LinkTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: WorkspaceTokens.captionStyle(
+                        context: context,
                         color: AppColors.primaryColor,
                         fontSize: 11.sp,
                       ),

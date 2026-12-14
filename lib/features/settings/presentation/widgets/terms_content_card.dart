@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'terms_colors.dart';
 import 'terms_section.dart';
 
 class TermsContentCard extends StatelessWidget {
@@ -61,12 +60,12 @@ class TermsContentCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: TermsColors.white,
-        border: Border.all(color: TermsColors.border),
+        color: Theme.of(context).colorScheme.surface,
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0D2D1B55),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.05),
             blurRadius: 14,
             offset: Offset(0, 4),
           ),

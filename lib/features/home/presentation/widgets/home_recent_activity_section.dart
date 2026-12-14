@@ -139,7 +139,8 @@ class _ActivityRow extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: WorkspaceTokens.bodyStyle(
-                        color: AppColors.textColor,
+                        context: context,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 12.5.sp,
                       ).copyWith(fontWeight: FontWeight.w600),
                     ),
@@ -148,7 +149,10 @@ class _ActivityRow extends StatelessWidget {
                       metaParts.join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: WorkspaceTokens.captionStyle(fontSize: 11.sp),
+                      style: WorkspaceTokens.captionStyle(
+                        context: context,
+                        fontSize: 11.sp,
+                      ),
                     ),
                   ],
                 ),

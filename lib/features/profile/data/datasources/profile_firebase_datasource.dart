@@ -40,6 +40,38 @@ class ProfileFirebaseDataSource {
     return snapshot.data();
   }
 
+  Stream<UserProfileModel> watchProfile({String? userId}) {
+    final targetUid = (userId != null && userId.trim().isNotEmpty)
+        ? userId.trim()
+        : _auth.currentUser?.uid;
+    if (targetUid == null || targetUid.isEmpty) {
+      return Stream.error(Exception('No user is currently logged in'));
+    }
+    return _firestore.collection('users').doc(targetUid).snapshots().map((doc) {
+      if (!doc.exists || doc.data() == null) {
+        return UserProfileModel(
+          uid: targetUid,
+          initials: 'U',
+          fullName: 'Developer',
+          roleAndCity: '',
+          batchTag: '',
+          trackTag: '',
+          bio: '',
+          isVerified: false,
+          verificationTitle: 'Not Verified',
+          verificationDate: '',
+          projectsCount: 0,
+          applicationsCount: 0,
+          avgMatchPercentage: 0,
+          skills: const [],
+          primarySkill: '',
+          recentActivities: const [],
+        );
+      }
+      return UserProfileModel.fromJson({...doc.data()!, 'uid': doc.id});
+    });
+  }
+
   // Upload profile image via shared MediaUploadService (Cloudinary) and return its URL.
   Future<String> uploadProfileImage(File image) {
     return _uploadService.uploadFile(
@@ -51,20 +83,42 @@ class ProfileFirebaseDataSource {
 
   Future<void> saveProfile(UserProfileModel profile) async {
     final roleParts = profile.roleAndCity.split('·');
+    final resolvedRole = profile.role.trim().isNotEmpty
+        ? profile.role.trim()
+        : roleParts.first.trim();
+    final resolvedCity = profile.city.trim().isNotEmpty
+        ? profile.city.trim()
+        : (roleParts.length > 1 ? roleParts.sublist(1).join('·').trim() : '');
+    final resolvedRoleAndCity = [
+      resolvedRole,
+      resolvedCity,
+    ].where((e) => e.isNotEmpty).join(' · ');
 
     final data = <String, dynamic>{
-      'name': profile.fullName,
-      'fullName': profile.fullName,
-      'role': roleParts.first.trim(),
-      'roleAndCity': profile.roleAndCity,
-      'bio': profile.bio,
-      'githubUrl': profile.githubUrl,
+      'name': profile.fullName.trim(),
+      'fullName': profile.fullName.trim(),
+      'role': resolvedRole,
+      'city': resolvedCity,
+      'roleAndCity': resolvedRoleAndCity,
+      'bio': profile.bio.trim(),
+      'skills': profile.skills,
+      'githubUrl': profile.githubUrl.trim(),
+      'linkedinUrl': profile.linkedinUrl.trim(),
+      'portfolioUrl': profile.portfolioUrl.trim(),
+      'behanceUrl': profile.behanceUrl.trim(),
+      'dribbbleUrl': profile.dribbbleUrl.trim(),
+      'customLinks': profile.customLinks.map((e) => e.toJson()).toList(),
+      'availability': profile.availability.trim(),
+      'weeklyHours': profile.weeklyHours,
+      'workMode': profile.workMode.trim(),
+      'lookingForProjects': profile.lookingForProjects,
+      'visibility': {
+        'showLinks': profile.showLinksPublicly,
+        'showStats': profile.showStatsPublicly,
+        'showTraining': profile.showTrainingPublicly,
+      },
       'updatedAt': FieldValue.serverTimestamp(),
     };
-
-    if (roleParts.length > 1) {
-      data['city'] = roleParts.sublist(1).join('·').trim();
-    }
 
     // Update the image only when a valid URL exists.
     // This prevents deleting the previously saved image.
@@ -75,7 +129,7 @@ class ProfileFirebaseDataSource {
       data['profileImage'] = photoUrl;
     }
 
-    // Merge keeps all existing Profile Wizard fields.
+    // Merge keeps all existing Profile Wizard & verification fields.
     await _userDocument.set(data, SetOptions(merge: true));
   }
 }

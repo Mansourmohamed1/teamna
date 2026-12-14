@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/create_team/domain/entities/team_role_entity.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
@@ -54,107 +54,115 @@ class BuildTeamRolesView extends StatelessWidget {
             : form.roles;
 
         return Scaffold(
-          backgroundColor: AppColors.backgroundColor,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: TeamnaHomeBackground(
             child: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSizes.screenHorizontalPadding.w,
-              ),
-              child: Column(
-                children: [
-                  SizedBox(height: AppSizes.sm.h),
-                  BuildTeamAppBar(
-                    currentStep: 3,
-                    totalSteps: 5,
-                    leadingIcon: Icons.arrow_back,
-                    onLeadingTap: () => Navigator.pop(context),
-                    onDraftTap: () => cubit.submitProject(isDraft: true),
-                  ),
-                  Expanded(
-                    child: Skeletonizer(
-                      enabled: isLoading,
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.only(
-                          top: AppSizes.xxl.h,
-                          bottom: AppSizes.lg.h,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Who do you need?',
-                              style: TextStyles.headline2.copyWith(
-                                fontFamily: AppFonts.Poppins,
-                                color: AppColors.blackColor,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppSizes.screenHorizontalPadding.w,
+                ),
+                child: Column(
+                  children: [
+                    SizedBox(height: AppSizes.sm.h),
+                    BuildTeamAppBar(
+                      currentStep: 3,
+                      totalSteps: 5,
+                      leadingIcon: Icons.arrow_back,
+                      onLeadingTap: () => Navigator.pop(context),
+                      onDraftTap: () => cubit.submitProject(isDraft: true),
+                    ),
+                    Expanded(
+                      child: Skeletonizer(
+                        enabled: isLoading,
+                        effect: AppTheme.shimmerEffect(context),
+                        containersColor: context.appColors.card,
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.only(
+                            top: AppSizes.xxl.h,
+                            bottom: AppSizes.lg.h,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Who do you need?',
+                                style: TextStyles.headline2.copyWith(
+                                  fontFamily: AppFonts.Poppins,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                ),
                               ),
-                            ),
-                            SizedBox(height: AppSizes.sm.h),
-                            Text(
-                              'Choose the seats you want to fill.',
-                              style: TextStyles.caption.copyWith(
-                                fontFamily: AppFonts.Poppins,
-                                color: AppColors.lightPrimaryColor,
+                              SizedBox(height: AppSizes.sm.h),
+                              Text(
+                                'Choose the seats you want to fill.',
+                                style: TextStyles.caption.copyWith(
+                                  fontFamily: AppFonts.Poppins,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                            SizedBox(height: AppSizes.xxl.h),
-                            ListView.separated(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: roles.length,
-                              separatorBuilder: (_, _) =>
-                                  SizedBox(height: 14.h),
-                              itemBuilder: (context, index) {
-                                return RoleCounterCard(
-                                  role: roles[index],
-                                  onIncrement: () => cubit.incrementRole(index),
-                                  onDecrement: () => cubit.decrementRole(index),
-                                );
-                              },
-                            ),
-                            SizedBox(height: AppSizes.lg.h),
-                            TotalSeatsCard(totalSeats: form.totalSeats()),
-                          ],
+                              SizedBox(height: AppSizes.xxl.h),
+                              ListView.separated(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: roles.length,
+                                separatorBuilder: (_, _) =>
+                                    SizedBox(height: 14.h),
+                                itemBuilder: (context, index) {
+                                  return RoleCounterCard(
+                                    role: roles[index],
+                                    onIncrement: () =>
+                                        cubit.incrementRole(index),
+                                    onDecrement: () =>
+                                        cubit.decrementRole(index),
+                                  );
+                                },
+                              ),
+                              SizedBox(height: AppSizes.lg.h),
+                              TotalSeatsCard(totalSeats: form.totalSeats()),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: AppSizes.sm.h,
-                      bottom: AppSizes.lg.h,
-                    ),
-                    child: AppButton(
-                      text: 'Continue',
-                      width: double.infinity,
-                      onPressed: isLoading
-                          ? () {}
-                          : () {
-                              if (form.totalSeats() == 0) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Please select at least one seat',
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: AppSizes.sm.h,
+                        bottom: AppSizes.lg.h,
+                      ),
+                      child: AppButton(
+                        text: 'Continue',
+                        width: double.infinity,
+                        onPressed: isLoading
+                            ? () {}
+                            : () {
+                                if (form.totalSeats() == 0) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Please select at least one seat',
+                                      ),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => BlocProvider.value(
+                                      value: cubit,
+                                      child: const BuildTeamCommitmentView(),
                                     ),
                                   ),
                                 );
-                                return;
-                              }
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => BlocProvider.value(
-                                    value: cubit,
-                                    child: const BuildTeamCommitmentView(),
-                                  ),
-                                ),
-                              );
-                            },
+                              },
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             ),
           ),
         );

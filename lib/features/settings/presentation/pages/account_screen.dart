@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../widgets/account_colors.dart';
 import '../widgets/account_page_header.dart';
 import '../widgets/account_field_tile.dart';
 import '../widgets/connected_accounts_section.dart';
@@ -12,7 +11,7 @@ class AccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AccountColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [

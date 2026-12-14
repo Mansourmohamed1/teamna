@@ -82,7 +82,7 @@ class HomeUpdatesSheet extends StatelessWidget {
                               'Personal Updates',
                               style: TextStyles.title2.copyWith(
                                 fontFamily: AppFonts.Poppins,
-                                color: AppColors.textColor,
+                                color: Theme.of(context).colorScheme.onSurface,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 18.sp,
                               ),
@@ -91,6 +91,7 @@ class HomeUpdatesSheet extends StatelessWidget {
                             Text(
                               summary.contextualSubtitle,
                               style: WorkspaceTokens.captionStyle(
+                                context: context,
                                 fontSize: 12.sp,
                               ),
                             ),
@@ -151,6 +152,7 @@ class HomeUpdatesSheet extends StatelessWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: WorkspaceTokens.cardTitleStyle(
+                                          context: context,
                                           fontSize: 13.5.sp,
                                         ),
                                       ),
@@ -160,6 +162,7 @@ class HomeUpdatesSheet extends StatelessWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: WorkspaceTokens.captionStyle(
+                                          context: context,
                                           fontSize: 11.5.sp,
                                         ),
                                       ),
@@ -170,6 +173,7 @@ class HomeUpdatesSheet extends StatelessWidget {
                                 Text(
                                   item.badgeLabel,
                                   style: WorkspaceTokens.captionStyle(
+                                    context: context,
                                     color: AppColors.primaryColor,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 11.sp,
@@ -179,7 +183,9 @@ class HomeUpdatesSheet extends StatelessWidget {
                                 Icon(
                                   Icons.arrow_forward_ios_rounded,
                                   size: 11.sp,
-                                  color: AppColors.greyColor,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                               ],
                             ),

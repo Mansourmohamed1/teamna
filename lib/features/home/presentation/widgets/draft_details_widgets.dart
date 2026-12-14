@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/shared/widgets/project_cover_image.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/home/domain/entities/home_project_entity.dart';
 import 'package:t2mna/features/home/presentation/widgets/draft_pill_chiphs.dart';
 
@@ -14,12 +15,13 @@ class DraftHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: semantic.card,
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: semantic.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -44,7 +46,7 @@ class DraftHeaderCard extends StatelessWidget {
                         draft.projectName,
                         style: TextStyles.title2.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.blackColor,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -84,8 +86,8 @@ class DraftHeaderCard extends StatelessWidget {
                     ),
                     DraftPillChip(
                       label: '${draft.hoursPerWeek} · ${draft.duration}',
-                      bgColor: AppColors.backgroundColor,
-                      textColor: AppColors.blackColor,
+                      bgColor: context.appColors.elevatedSurface,
+                      textColor: Theme.of(context).colorScheme.onSurface,
                     ),
                   ],
                 ),

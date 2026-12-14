@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../widgets/help_support_colors.dart';
 import '../widgets/help_support_data.dart';
 import '../widgets/help_support_widgets.dart';
 import '../widgets/help_support_dialogs.dart';
@@ -35,7 +34,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HelpColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [

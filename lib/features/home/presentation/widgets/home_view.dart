@@ -158,7 +158,7 @@ class HomeView extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
@@ -234,7 +234,7 @@ class HomeView extends StatelessWidget {
 
             return RefreshIndicator(
               color: AppColors.primaryColor,
-              backgroundColor: AppColors.whiteColor,
+              backgroundColor: Theme.of(context).colorScheme.surface,
               onRefresh: cubit.refresh,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),

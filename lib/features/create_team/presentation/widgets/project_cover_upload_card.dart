@@ -9,6 +9,7 @@ import 'package:t2mna/core/shared/project_image_resolver.dart';
 import 'package:t2mna/core/shared/widgets/project_cover_image.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/create_team/data/datasources/create_team_remote_datasource.dart';
 
 /// Optional project cover uploader with live domain-artwork fallback preview.
@@ -109,9 +110,9 @@ class _ProjectCoverUploadCardState extends State<ProjectCoverUploadCard> {
       width: double.infinity,
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
         boxShadow: [
           BoxShadow(
             color: AppColors.primaryColor.withValues(alpha: 0.04),
@@ -130,7 +131,7 @@ class _ProjectCoverUploadCardState extends State<ProjectCoverUploadCard> {
                   'Project cover image',
                   style: TextStyles.body.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.blackColor,
+                    color: context.appColors.textPrimary,
                     fontWeight: FontWeight.w700,
                     fontSize: 15.sp,
                   ),
@@ -139,14 +140,14 @@ class _ProjectCoverUploadCardState extends State<ProjectCoverUploadCard> {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: AppColors.lightPurpleColor,
+                  color: context.appColors.selectedSurface,
                   borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                 ),
                 child: Text(
                   'Optional',
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.primaryColor,
+                    color: context.appColors.selected,
                     fontWeight: FontWeight.w600,
                     fontSize: 11.sp,
                   ),

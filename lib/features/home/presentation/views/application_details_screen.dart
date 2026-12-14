@@ -8,6 +8,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/Explore/presentation/pages/project_screen.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/home/presentation/cubit/application_detail_cubit.dart';
@@ -87,100 +88,103 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.backgroundColor,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.primaryColor),
         title: Text(
           'Application Details',
           style: TextStyles.subtitle.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.textColor,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),
       ),
       body: TeamnaHomeBackground(
         child: BlocBuilder<ApplicationDetailCubit, ApplicationDetailState>(
-        builder: (context, state) {
-          if (state is ApplicationDetailInitial ||
-              state is ApplicationDetailLoading) {
-            return Padding(
-              padding: EdgeInsets.all(AppDesign.padding),
-              child: const WorkspaceLoadingSkeleton(itemCount: 3),
-            );
-          }
+          builder: (context, state) {
+            if (state is ApplicationDetailInitial ||
+                state is ApplicationDetailLoading) {
+              return Padding(
+                padding: EdgeInsets.all(AppDesign.padding),
+                child: const WorkspaceLoadingSkeleton(itemCount: 3),
+              );
+            }
 
-          if (state is ApplicationDetailError) {
-            return Padding(
-              padding: EdgeInsets.all(AppDesign.padding),
-              child: Center(
-                child: WorkspaceErrorState(
-                  title: 'Could Not Load Application',
-                  message: state.message,
-                  onRetry: () => context.read<ApplicationDetailCubit>().retry(),
-                ),
-              ),
-            );
-          }
-
-          if (state is ApplicationDetailNotFound) {
-            return Padding(
-              padding: EdgeInsets.all(AppDesign.padding),
-              child: Center(
-                child: WorkspaceEmptyState(
-                  icon: Icons.description_outlined,
-                  title: 'Application Not Found',
-                  subtitle: 'This application may have been removed or belongs to another account.',
-                  actionLabel: 'Back to Home',
-                  onAction: () => Navigator.of(context).pop(),
-                ),
-              ),
-            );
-          }
-
-          final loaded = state as ApplicationDetailLoaded;
-          final app = loaded.application;
-
-          return SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                AppDesign.padding,
-                8.h,
-                AppDesign.padding,
-                28.h,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _StatusHeroBanner(app: app),
-                  SizedBox(height: 14.h),
-                  _ProjectIdentityCard(app: app),
-                  SizedBox(height: 14.h),
-                  _ApplicationTimelineCard(app: app),
-                  SizedBox(height: 14.h),
-                  _SubmissionDetailsCard(app: app),
-                  if (app.status != HomeApplicationStatus.pending) ...[
-                    SizedBox(height: 14.h),
-                    _LeaderFeedbackCard(app: app),
-                  ],
-                  SizedBox(height: 18.h),
-                  _ContextualActionCard(
-                    app: app,
-                    isCheckingWorkspace: loaded.isCheckingWorkspace,
-                    workspaceMessage: loaded.workspaceMessage,
-                    onOpenWorkspace: () => _handleOpenWorkspace(context),
-                    onBrowseProjects: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const ProjectScreen()),
-                    ),
+            if (state is ApplicationDetailError) {
+              return Padding(
+                padding: EdgeInsets.all(AppDesign.padding),
+                child: Center(
+                  child: WorkspaceErrorState(
+                    title: 'Could Not Load Application',
+                    message: state.message,
+                    onRetry: () =>
+                        context.read<ApplicationDetailCubit>().retry(),
                   ),
-                ],
+                ),
+              );
+            }
+
+            if (state is ApplicationDetailNotFound) {
+              return Padding(
+                padding: EdgeInsets.all(AppDesign.padding),
+                child: Center(
+                  child: WorkspaceEmptyState(
+                    icon: Icons.description_outlined,
+                    title: 'Application Not Found',
+                    subtitle: 'This application may have been removed or belongs to another account.',
+                    actionLabel: 'Back to Home',
+                    onAction: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              );
+            }
+
+            final loaded = state as ApplicationDetailLoaded;
+            final app = loaded.application;
+
+            return SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  AppDesign.padding,
+                  8.h,
+                  AppDesign.padding,
+                  28.h,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _StatusHeroBanner(app: app),
+                    SizedBox(height: 14.h),
+                    _ProjectIdentityCard(app: app),
+                    SizedBox(height: 14.h),
+                    _ApplicationTimelineCard(app: app),
+                    SizedBox(height: 14.h),
+                    _SubmissionDetailsCard(app: app),
+                    if (app.status != HomeApplicationStatus.pending) ...[
+                      SizedBox(height: 14.h),
+                      _LeaderFeedbackCard(app: app),
+                    ],
+                    SizedBox(height: 18.h),
+                    _ContextualActionCard(
+                      app: app,
+                      isCheckingWorkspace: loaded.isCheckingWorkspace,
+                      workspaceMessage: loaded.workspaceMessage,
+                      onOpenWorkspace: () => _handleOpenWorkspace(context),
+                      onBrowseProjects: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ProjectScreen(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
         ),
       ),
     );
@@ -228,6 +232,7 @@ class _StatusHeroBanner extends StatelessWidget {
                       child: Text(
                         app.statusLabel,
                         style: WorkspaceTokens.cardTitleStyle(
+                          context: context,
                           color: style.fg,
                           fontSize: 16.sp,
                         ),
@@ -237,6 +242,7 @@ class _StatusHeroBanner extends StatelessWidget {
                     Text(
                       '· $appliedDateText',
                       style: WorkspaceTokens.captionStyle(
+                        context: context,
                         color: style.fg.withValues(alpha: 0.85),
                         fontSize: 11.5.sp,
                       ),
@@ -247,7 +253,8 @@ class _StatusHeroBanner extends StatelessWidget {
                 Text(
                   app.statusExplanation,
                   style: WorkspaceTokens.bodyStyle(
-                    color: AppColors.textColor,
+                    context: context,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 12.5.sp,
                   ),
                 ),
@@ -288,7 +295,10 @@ class _ProjectIdentityCard extends StatelessWidget {
                   children: [
                     Text(
                       app.projectName,
-                      style: WorkspaceTokens.cardTitleStyle(fontSize: 16.sp),
+                      style: WorkspaceTokens.cardTitleStyle(
+                        context: context,
+                        fontSize: 16.sp,
+                      ),
                     ),
                     SizedBox(height: 4.h),
                     Wrap(
@@ -304,7 +314,9 @@ class _ProjectIdentityCard extends StatelessWidget {
                             label: WorkspaceTokens.formatLabel(
                               app.projectDomain,
                             ),
-                            color: AppColors.greyColor,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                             backgroundColor: WorkspaceTokens.softSlate,
                           ),
                       ],
@@ -319,7 +331,8 @@ class _ProjectIdentityCard extends StatelessWidget {
             Text(
               app.projectDescription,
               style: WorkspaceTokens.bodyStyle(
-                color: AppColors.lightPrimaryColor,
+                context: context,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 12.5.sp,
               ),
             ),
@@ -366,7 +379,10 @@ class _ApplicationTimelineCard extends StatelessWidget {
         children: [
           Text(
             'Application Timeline',
-            style: WorkspaceTokens.cardTitleStyle(fontSize: 14.5.sp),
+            style: WorkspaceTokens.cardTitleStyle(
+              context: context,
+              fontSize: 14.5.sp,
+            ),
           ),
           SizedBox(height: 12.h),
           _TimelineRow(
@@ -456,17 +472,24 @@ class _TimelineRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: WorkspaceTokens.cardTitleStyle(fontSize: 13.5.sp),
+                    style: WorkspaceTokens.cardTitleStyle(
+                      context: context,
+                      fontSize: 13.5.sp,
+                    ),
                   ),
                   SizedBox(height: 2.h),
                   Text(
                     subtitle,
-                    style: WorkspaceTokens.captionStyle(fontSize: 11.5.sp),
+                    style: WorkspaceTokens.captionStyle(
+                      context: context,
+                      fontSize: 11.5.sp,
+                    ),
                   ),
                   SizedBox(height: 3.h),
                   Text(
                     timestampText,
                     style: WorkspaceTokens.captionStyle(
+                      context: context,
                       color: AppColors.primaryColor,
                       fontWeight: FontWeight.w600,
                       fontSize: 11.sp,
@@ -496,7 +519,10 @@ class _SubmissionDetailsCard extends StatelessWidget {
         children: [
           Text(
             'Your Submission',
-            style: WorkspaceTokens.cardTitleStyle(fontSize: 14.5.sp),
+            style: WorkspaceTokens.cardTitleStyle(
+              context: context,
+              fontSize: 14.5.sp,
+            ),
           ),
           SizedBox(height: 12.h),
           _DetailBlock(label: 'Applied Role', value: app.roleTitle),
@@ -513,7 +539,8 @@ class _SubmissionDetailsCard extends StatelessWidget {
           Text(
             'Portfolio Links',
             style: WorkspaceTokens.captionStyle(
-              color: AppColors.greyColor,
+              context: context,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
               fontSize: 11.5.sp,
             ),
@@ -523,7 +550,8 @@ class _SubmissionDetailsCard extends StatelessWidget {
             Text(
               'No portfolio links provided.',
               style: WorkspaceTokens.bodyStyle(
-                color: AppColors.lightPrimaryColor,
+                context: context,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 12.5.sp,
               ),
             )
@@ -568,6 +596,7 @@ class _SubmissionDetailsCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: WorkspaceTokens.captionStyle(
+                                context: context,
                                 color: AppColors.primaryColor,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12.sp,
@@ -577,7 +606,9 @@ class _SubmissionDetailsCard extends StatelessWidget {
                           Icon(
                             Icons.copy_rounded,
                             size: 14.sp,
-                            color: AppColors.greyColor,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ],
                       ),
@@ -606,7 +637,8 @@ class _DetailBlock extends StatelessWidget {
         Text(
           label,
           style: WorkspaceTokens.captionStyle(
-            color: AppColors.greyColor,
+            context: context,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w600,
             fontSize: 11.5.sp,
           ),
@@ -615,7 +647,8 @@ class _DetailBlock extends StatelessWidget {
         Text(
           value,
           style: WorkspaceTokens.bodyStyle(
-            color: AppColors.textColor,
+            context: context,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 13.sp,
           ),
         ),
@@ -649,7 +682,10 @@ class _LeaderFeedbackCard extends StatelessWidget {
               SizedBox(width: 7.w),
               Text(
                 'Leader Feedback',
-                style: WorkspaceTokens.cardTitleStyle(fontSize: 14.5.sp),
+                style: WorkspaceTokens.cardTitleStyle(
+                  context: context,
+                  fontSize: 14.5.sp,
+                ),
               ),
             ],
           ),
@@ -659,9 +695,10 @@ class _LeaderFeedbackCard extends StatelessWidget {
                 ? app.leaderFeedback!
                 : 'No written feedback was included with this decision.',
             style: WorkspaceTokens.bodyStyle(
+              context: context,
               color: hasFeedback
-                  ? AppColors.textColor
-                  : AppColors.lightPrimaryColor,
+                  ? context.appColors.textPrimary
+                  : context.appColors.textSecondary,
               fontSize: 12.5.sp,
             ),
           ),
@@ -698,12 +735,18 @@ class _ContextualActionCard extends StatelessWidget {
             children: [
               Text(
                 'Next Step',
-                style: WorkspaceTokens.cardTitleStyle(fontSize: 14.5.sp),
+                style: WorkspaceTokens.cardTitleStyle(
+                  context: context,
+                  fontSize: 14.5.sp,
+                ),
               ),
               SizedBox(height: 4.h),
               Text(
                 'Your membership will be verified before opening the workspace.',
-                style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
+                style: WorkspaceTokens.captionStyle(
+                  context: context,
+                  fontSize: 12.sp,
+                ),
               ),
               if (workspaceMessage != null) ...[
                 SizedBox(height: 10.h),
@@ -718,6 +761,7 @@ class _ContextualActionCard extends StatelessWidget {
                   child: Text(
                     workspaceMessage!,
                     style: WorkspaceTokens.captionStyle(
+                      context: context,
                       color: HomeDesignTokens.amberText,
                       fontWeight: FontWeight.w600,
                     ),
@@ -743,12 +787,18 @@ class _ContextualActionCard extends StatelessWidget {
             children: [
               Text(
                 'What Happens Next?',
-                style: WorkspaceTokens.cardTitleStyle(fontSize: 14.5.sp),
+                style: WorkspaceTokens.cardTitleStyle(
+                  context: context,
+                  fontSize: 14.5.sp,
+                ),
               ),
               SizedBox(height: 4.h),
               Text(
                 'This screen updates automatically as soon as the project leader accepts or rejects your application.',
-                style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
+                style: WorkspaceTokens.captionStyle(
+                  context: context,
+                  fontSize: 12.sp,
+                ),
               ),
               SizedBox(height: 12.h),
               WorkspaceSecondaryButton(
@@ -769,12 +819,18 @@ class _ContextualActionCard extends StatelessWidget {
             children: [
               Text(
                 'Keep Moving Forward',
-                style: WorkspaceTokens.cardTitleStyle(fontSize: 14.5.sp),
+                style: WorkspaceTokens.cardTitleStyle(
+                  context: context,
+                  fontSize: 14.5.sp,
+                ),
               ),
               SizedBox(height: 4.h),
               Text(
                 'Other teams are actively looking for collaborators with your skills.',
-                style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
+                style: WorkspaceTokens.captionStyle(
+                  context: context,
+                  fontSize: 12.sp,
+                ),
               ),
               SizedBox(height: 12.h),
               WorkspacePrimaryButton(
@@ -794,12 +850,18 @@ class _ContextualActionCard extends StatelessWidget {
             children: [
               Text(
                 'Application Status: ${app.statusLabel}',
-                style: WorkspaceTokens.cardTitleStyle(fontSize: 14.5.sp),
+                style: WorkspaceTokens.cardTitleStyle(
+                  context: context,
+                  fontSize: 14.5.sp,
+                ),
               ),
               SizedBox(height: 4.h),
               Text(
                 app.statusExplanation,
-                style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
+                style: WorkspaceTokens.captionStyle(
+                  context: context,
+                  fontSize: 12.sp,
+                ),
               ),
             ],
           ),

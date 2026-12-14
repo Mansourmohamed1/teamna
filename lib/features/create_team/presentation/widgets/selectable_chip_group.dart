@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class SelectableChipGroup extends StatefulWidget {
   final String title;
@@ -294,7 +295,7 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
                   onSubmitted: (_) => _submitCustomValue(),
                   style: TextStyles.caption.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.blackColor,
+                    color: context.appColors.textPrimary,
                   ),
                   decoration: InputDecoration(
                     hintText: widget.otherHintText,
@@ -303,24 +304,26 @@ class _SelectableChipGroupState extends State<SelectableChipGroup> {
                       color: AppColors.blurcl,
                     ),
                     filled: true,
-                    fillColor: AppColors.whiteColor,
+                    fillColor: context.appColors.inputBackground,
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 14.w,
                       vertical: 12.h,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-                      borderSide: const BorderSide(color: AppColors.bordercl),
+                      borderSide: BorderSide(
+                        color: context.appColors.inputBorder,
+                      ),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-                      borderSide: const BorderSide(color: AppColors.bordercl),
+                      borderSide: BorderSide(
+                        color: context.appColors.inputBorder,
+                      ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-                      borderSide: const BorderSide(
-                        color: AppColors.primaryColor,
-                      ),
+                      borderSide: BorderSide(color: context.appColors.selected),
                     ),
                   ),
                 ),

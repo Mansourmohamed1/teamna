@@ -87,7 +87,7 @@ class WorkspaceOverview extends StatelessWidget {
 
         return RefreshIndicator(
           color: AppColors.primaryColor,
-          backgroundColor: AppColors.whiteColor,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           onRefresh: () => context.read<WorkspaceOverviewCubit>().refresh(),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -215,7 +215,7 @@ class _InlineSyncWarningBanner extends StatelessWidget {
               message,
               style: TextStyles.caption2.copyWith(
                 fontFamily: AppFonts.Poppins,
-                color: AppColors.textColor,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 11.5.sp,
               ),
             ),
@@ -271,7 +271,7 @@ class _OverviewStatusView extends StatelessWidget {
           SizedBox(height: 64.h),
           Container(
             padding: EdgeInsets.all(24.w),
-            decoration: WorkspaceOverviewStyle.cardDecoration(),
+            decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -290,7 +290,7 @@ class _OverviewStatusView extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyles.title2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.textColor,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                     fontSize: 17.sp,
                   ),

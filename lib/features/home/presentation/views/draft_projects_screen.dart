@@ -25,9 +25,9 @@ class DraftProjectsScreen extends StatelessWidget {
             : (cubit.lastSummary?.draftProjects ?? const <HomeProjectEntity>[]);
 
         return Scaffold(
-          backgroundColor: AppColors.backgroundColor,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            backgroundColor: AppColors.backgroundColor,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             elevation: 0,
             iconTheme: const IconThemeData(color: AppColors.primaryColor),
             title: Text(
@@ -41,35 +41,35 @@ class DraftProjectsScreen extends StatelessWidget {
           ),
           body: TeamnaHomeBackground(
             child: drafts.isEmpty
-              ? Center(
-                  child: Text(
-                    'No saved drafts yet.',
-                    style: TextStyles.body.copyWith(
-                      fontFamily: AppFonts.Poppins,
-                      color: AppColors.lightPrimaryColor,
+                ? Center(
+                    child: Text(
+                      'No saved drafts yet.',
+                      style: TextStyles.body.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                )
-              : ListView.separated(
-                  padding: EdgeInsets.all(AppDesign.padding),
-                  itemCount: drafts.length,
-                  separatorBuilder: (_, _) => SizedBox(height: 12.h),
-                  itemBuilder: (context, index) {
-                    final draft = drafts[index];
-                    return DraftListCard(
-                      draft: draft,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => BlocProvider.value(
-                            value: cubit,
-                            child: DraftProjectDetailsScreen(draft: draft),
+                  )
+                : ListView.separated(
+                    padding: EdgeInsets.all(AppDesign.padding),
+                    itemCount: drafts.length,
+                    separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                    itemBuilder: (context, index) {
+                      final draft = drafts[index];
+                      return DraftListCard(
+                        draft: draft,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => BlocProvider.value(
+                              value: cubit,
+                              child: DraftProjectDetailsScreen(draft: draft),
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
           ),
         );
       },

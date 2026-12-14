@@ -8,6 +8,7 @@ import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_problem_view.dart';
 import 'package:t2mna/features/home/domain/entities/home_project_entity.dart';
@@ -78,9 +79,9 @@ class _DraftProjectDetailsScreenState extends State<DraftProjectDetailsScreen> {
     final isBusy = isPublishing || isOpeningEdit;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.backgroundColor,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.primaryColor),
         title: Text(
@@ -94,127 +95,132 @@ class _DraftProjectDetailsScreenState extends State<DraftProjectDetailsScreen> {
       ),
       body: TeamnaHomeBackground(
         child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppSizes.screenHorizontalPadding.w,
-          ),
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.only(top: 8.h, bottom: 16.h),
-                  child: Column(
-                    children: [
-                      DraftHeaderCard(draft: draft),
-                      SizedBox(height: 14.h),
-                      DraftSectionCard(
-                        title: 'Problem Statement',
-                        child: Text(
-                          draft.problemStatement.trim().isEmpty
-                              ? 'No problem statement added yet.'
-                              : draft.problemStatement.trim(),
-                          style: TextStyles.caption.copyWith(
-                            fontFamily: AppFonts.Poppins,
-                            color: AppColors.lightPrimaryColor,
-                            height: 1.5,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: AppSizes.screenHorizontalPadding.w,
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.only(top: 8.h, bottom: 16.h),
+                    child: Column(
+                      children: [
+                        DraftHeaderCard(draft: draft),
+                        SizedBox(height: 14.h),
+                        DraftSectionCard(
+                          title: 'Problem Statement',
+                          child: Text(
+                            draft.problemStatement.trim().isEmpty
+                                ? 'No problem statement added yet.'
+                                : draft.problemStatement.trim(),
+                            style: TextStyles.caption.copyWith(
+                              fontFamily: AppFonts.Poppins,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              height: 1.5,
+                            ),
                           ),
                         ),
-                      ),
-                      SizedBox(height: 14.h),
-                      DraftSectionCard(
-                        title: 'Tech Stack',
-                        child: draft.techStack.isEmpty
-                            ? Text(
-                                'No technologies selected yet.',
-                                style: TextStyles.caption2.copyWith(
-                                  fontFamily: AppFonts.Poppins,
-                                  color: AppColors.blurcl,
+                        SizedBox(height: 14.h),
+                        DraftSectionCard(
+                          title: 'Tech Stack',
+                          child: draft.techStack.isEmpty
+                              ? Text(
+                                  'No technologies selected yet.',
+                                  style: TextStyles.caption2.copyWith(
+                                    fontFamily: AppFonts.Poppins,
+                                    color: AppColors.blurcl,
+                                  ),
+                                )
+                              : Wrap(
+                                  spacing: 8.w,
+                                  runSpacing: 8.h,
+                                  children: draft.techStack
+                                      .map(
+                                        (tech) => DraftPillChip(
+                                          label: tech,
+                                          bgColor:
+                                              context.appColors.elevatedSurface,
+                                          textColor: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                        ),
+                                      )
+                                      .toList(),
                                 ),
-                              )
-                            : Wrap(
-                                spacing: 8.w,
-                                runSpacing: 8.h,
-                                children: draft.techStack
-                                    .map(
-                                      (tech) => DraftPillChip(
-                                        label: tech,
-                                        bgColor: AppColors.backgroundColor,
-                                        textColor: AppColors.blackColor,
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                      ),
-                      SizedBox(height: 14.h),
-                      DraftRolesCard(draft: draft),
-                      SizedBox(height: 14.h),
-                      DraftSectionCard(
-                        title: 'Commitment & Rules',
-                        child: Column(
-                          children: [
-                            DraftInfoRow(
-                              label: 'Hours per week',
-                              value: draft.hoursPerWeek,
-                            ),
-                            Divider(color: AppColors.bordercl, height: 18.h),
-                            DraftInfoRow(
-                              label: 'Duration',
-                              value: draft.duration,
-                            ),
-                            Divider(color: AppColors.bordercl, height: 18.h),
-                            DraftInfoRow(
-                              label: 'Open Seats',
-                              value: '${draft.totalOpenSeats}',
-                            ),
-                            Divider(color: AppColors.bordercl, height: 18.h),
-                            DraftInfoRow(
-                              label: 'Project Terms',
-                              value: draft.terms,
-                            ),
-                            Divider(color: AppColors.bordercl, height: 18.h),
-                            DraftInfoRow(
-                              label: 'Exit Handoff',
-                              value: draft.requireExitHandoff
-                                  ? 'Required'
-                                  : 'Not required',
-                            ),
-                          ],
                         ),
+                        SizedBox(height: 14.h),
+                        DraftRolesCard(draft: draft),
+                        SizedBox(height: 14.h),
+                        DraftSectionCard(
+                          title: 'Commitment & Rules',
+                          child: Column(
+                            children: [
+                              DraftInfoRow(
+                                label: 'Hours per week',
+                                value: draft.hoursPerWeek,
+                              ),
+                              Divider(color: AppColors.bordercl, height: 18.h),
+                              DraftInfoRow(
+                                label: 'Duration',
+                                value: draft.duration,
+                              ),
+                              Divider(color: AppColors.bordercl, height: 18.h),
+                              DraftInfoRow(
+                                label: 'Open Seats',
+                                value: '${draft.totalOpenSeats}',
+                              ),
+                              Divider(color: AppColors.bordercl, height: 18.h),
+                              DraftInfoRow(
+                                label: 'Project Terms',
+                                value: draft.terms,
+                              ),
+                              Divider(color: AppColors.bordercl, height: 18.h),
+                              DraftInfoRow(
+                                label: 'Exit Handoff',
+                                value: draft.requireExitHandoff
+                                    ? 'Required'
+                                    : 'Not required',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.only(top: 8.h, bottom: 14.h),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppButton(
+                        text: isOpeningEdit
+                            ? 'Opening...'
+                            : 'Edit & Continue Setup',
+                        width: double.infinity,
+                        onPressed: isBusy ? () {} : onEditInBuilder,
+                      ),
+                      SizedBox(height: 10.h),
+                      AppButton(
+                        text: isPublishing
+                            ? 'Publishing...'
+                            : 'Publish project now',
+                        width: double.infinity,
+                        backgroundColor: AppColors.purple500.withValues(
+                          alpha: 0.14,
+                        ),
+                        foregroundColor: AppColors.purple500,
+                        onPressed: isBusy ? () {} : _onPublishNow,
                       ),
                     ],
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.only(top: 8.h, bottom: 14.h),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppButton(
-                      text: isOpeningEdit
-                          ? 'Opening...'
-                          : 'Edit & Continue Setup',
-                      width: double.infinity,
-                      onPressed: isBusy ? () {} : onEditInBuilder,
-                    ),
-                    SizedBox(height: 10.h),
-                    AppButton(
-                      text: isPublishing
-                          ? 'Publishing...'
-                          : 'Publish project now',
-                      width: double.infinity,
-                      backgroundColor: AppColors.purple500.withValues(
-                        alpha: 0.14,
-                      ),
-                      foregroundColor: AppColors.purple500,
-                      onPressed: isBusy ? () {} : _onPublishNow,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );

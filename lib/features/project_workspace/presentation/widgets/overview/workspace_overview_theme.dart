@@ -4,14 +4,21 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_task_model.dart';
 
 abstract final class WorkspaceOverviewStyle {
-  static BoxDecoration cardDecoration({Color? borderColor}) {
+  static BoxDecoration cardDecoration({
+    BuildContext? context,
+    Color? borderColor,
+  }) {
+    final semantic = context == null ? null : context.appColors;
     return BoxDecoration(
-      color: AppColors.whiteColor,
+      color: semantic?.card ?? AppColors.whiteColor,
       borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-      border: Border.all(color: borderColor ?? AppColors.bordercl),
+      border: Border.all(
+        color: borderColor ?? semantic?.border ?? AppColors.bordercl,
+      ),
       boxShadow: [
         BoxShadow(
           color: AppColors.primaryColor.withValues(alpha: 0.045),
@@ -22,33 +29,57 @@ abstract final class WorkspaceOverviewStyle {
     );
   }
 
-  static Color statusColor(WorkspaceTaskStatus status) {
+  static Color statusColor(
+    WorkspaceTaskStatus status, {
+    BuildContext? context,
+  }) {
     switch (status) {
       case WorkspaceTaskStatus.todo:
         return const Color(0xFF64748B);
       case WorkspaceTaskStatus.inProgress:
-        return AppColors.purple500;
+        return context != null &&
+                Theme.of(context).brightness == Brightness.dark
+            ? context.appColors.info
+            : AppColors.purple500;
       case WorkspaceTaskStatus.inReview:
         return AppColors.orangeColor;
       case WorkspaceTaskStatus.blocked:
         return AppColors.redColor;
       case WorkspaceTaskStatus.done:
-        return AppColors.greenColor;
+        return context != null &&
+                Theme.of(context).brightness == Brightness.dark
+            ? context.appColors.success
+            : AppColors.greenColor;
     }
   }
 
-  static Color statusSoftColor(WorkspaceTaskStatus status) {
+  static Color statusSoftColor(
+    WorkspaceTaskStatus status, {
+    BuildContext? context,
+  }) {
+    final isDark =
+        context != null && Theme.of(context).brightness == Brightness.dark;
     switch (status) {
       case WorkspaceTaskStatus.todo:
-        return const Color(0xFFF1F5F9);
+        return isDark
+            ? context!.appColors.selectedSurface
+            : const Color(0xFFF1F5F9);
       case WorkspaceTaskStatus.inProgress:
-        return AppColors.lightPurpleColor;
+        return isDark
+            ? context!.appColors.info.withValues(alpha: 0.16)
+            : AppColors.lightPurpleColor;
       case WorkspaceTaskStatus.inReview:
-        return const Color(0xFFFFF1E4);
+        return isDark
+            ? context!.appColors.warning.withValues(alpha: 0.16)
+            : const Color(0xFFFFF1E4);
       case WorkspaceTaskStatus.blocked:
-        return AppColors.lighRedColor;
+        return isDark
+            ? context!.appColors.error.withValues(alpha: 0.16)
+            : AppColors.lighRedColor;
       case WorkspaceTaskStatus.done:
-        return AppColors.lightGreenColor;
+        return isDark
+            ? context!.appColors.success.withValues(alpha: 0.16)
+            : AppColors.lightGreenColor;
     }
   }
 

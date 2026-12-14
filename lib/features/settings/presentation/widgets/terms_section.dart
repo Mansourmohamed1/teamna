@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import 'terms_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class TermsSection extends StatelessWidget {
   final String title;
@@ -19,21 +18,21 @@ class TermsSection extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: TermsColors.primary,
+            color: context.appColors.textPrimary,
           ),
         ),
         const SizedBox(height: 3),
         Text(
           description,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 13,
             height: 1.6,
-            color: TermsColors.secondary,
+            color: context.appColors.textSecondary,
           ),
         ),
       ],

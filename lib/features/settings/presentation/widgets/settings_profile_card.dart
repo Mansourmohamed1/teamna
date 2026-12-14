@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 import 'package:t2mna/features/profile/data/datasources/profile_firebase_datasource.dart';
 
@@ -80,17 +81,18 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
   @override
   Widget build(BuildContext context) {
     final hasPhoto = _photoUrl != null && _photoUrl!.isNotEmpty;
+    final semantic = Theme.of(context).extension<AppSemanticColors>()!;
 
     return Container(
       height: 70,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFEBDDCF)),
+        color: semantic.surface,
+        border: Border.all(color: semantic.border),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2D1B55).withOpacity(0.05),
+            color: semantic.overlay.withValues(alpha: 0.05),
             blurRadius: 7,
             offset: const Offset(0, 4),
           ),
@@ -122,22 +124,22 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
                     errorWidget: (_, __, ___) => Center(
                       child: Text(
                         _buildInitials(_name),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF4A2F94),
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ),
                   )
                 : Text(
                     _buildInitials(_name),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF4A2F94),
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
           ),
@@ -151,21 +153,21 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
                   _name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF2D1B55),
+                    color: semantic.textPrimary,
                   ),
                 ),
                 Text(
                   _email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
-                    color: Color(0xFF6E6584),
+                    color: semantic.textSecondary,
                   ),
                 ),
               ],

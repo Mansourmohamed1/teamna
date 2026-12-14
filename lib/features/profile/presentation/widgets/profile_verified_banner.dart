@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class ProfileVerifiedBanner extends StatelessWidget {
   final String title;
@@ -25,7 +25,7 @@ class ProfileVerifiedBanner extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
         decoration: BoxDecoration(
-          color: AppColors.lightGreenColor,
+          color: context.appColors.success.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(AppSizes.radiusXl),
         ),
         child: Row(
@@ -34,12 +34,12 @@ class ProfileVerifiedBanner extends StatelessWidget {
               width: 40.w,
               height: 40.w,
               decoration: BoxDecoration(
-                color: AppColors.whiteColor,
+                color: context.appColors.card,
                 borderRadius: BorderRadius.circular(AppSizes.radiusLg),
               ),
               child: Icon(
                 Icons.verified_user_outlined,
-                color: AppColors.greenColor,
+                color: context.appColors.success,
                 size: AppSizes.iconMedium.sp,
               ),
             ),
@@ -52,7 +52,7 @@ class ProfileVerifiedBanner extends StatelessWidget {
                     title,
                     style: TextStyles.caption.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.greenColor,
+                      color: context.appColors.success,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -61,7 +61,7 @@ class ProfileVerifiedBanner extends StatelessWidget {
                     subtitle,
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.greenColor.withValues(alpha: 0.85),
+                      color: context.appColors.success.withValues(alpha: 0.85),
                     ),
                   ),
                 ],
@@ -69,7 +69,7 @@ class ProfileVerifiedBanner extends StatelessWidget {
             ),
             Icon(
               Icons.chevron_right_rounded,
-              color: AppColors.greenColor,
+              color: context.appColors.success,
               size: 22.sp,
             ),
           ],

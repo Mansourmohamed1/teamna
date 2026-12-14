@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
 class ProfileHeaderBar extends StatelessWidget {
@@ -25,7 +26,7 @@ class ProfileHeaderBar extends StatelessWidget {
           'Profile',
           style: TextStyles.headline2.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.blackColor,
+            color: context.appColors.textPrimary,
           ),
         ),
         const Spacer(),
@@ -57,6 +58,7 @@ class _CircleActionIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppSizes.radiusRound),
@@ -64,9 +66,9 @@ class _CircleActionIcon extends StatelessWidget {
         width: 42.w,
         height: 42.w,
         decoration: BoxDecoration(
-          color: AppColors.whiteColor,
+          color: semantic.surface,
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.bordercl),
+          border: Border.all(color: semantic.border),
         ),
         child: Stack(
           alignment: Alignment.center,
@@ -74,7 +76,7 @@ class _CircleActionIcon extends StatelessWidget {
             Icon(
               icon,
               size: AppSizes.iconMedium.sp,
-              color: AppColors.blackColor,
+              color: context.appColors.icon,
             ),
 
             if (showBadge)

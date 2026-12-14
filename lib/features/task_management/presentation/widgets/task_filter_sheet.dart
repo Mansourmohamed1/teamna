@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
@@ -123,7 +124,8 @@ class _TaskFilterSheetState extends State<TaskFilterSheet> {
           Text(
             'Priority',
             style: WorkspaceTokens.captionStyle(
-              color: AppColors.textColor,
+              context: context,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),
@@ -142,7 +144,7 @@ class _TaskFilterSheetState extends State<TaskFilterSheet> {
                 (p) => _FilterChipTile(
                   label: TaskVisuals.priorityLabel(p),
                   color: TaskVisuals.priorityColor(p),
-                  softColor: TaskVisuals.prioritySoftColor(p),
+                  softColor: TaskVisuals.prioritySoftColor(p, context: context),
                   selected: _priority == p,
                   onTap: () => setState(() => _priority = p),
                 ),
@@ -153,7 +155,8 @@ class _TaskFilterSheetState extends State<TaskFilterSheet> {
           Text(
             'Task Type',
             style: WorkspaceTokens.captionStyle(
-              color: AppColors.textColor,
+              context: context,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),
@@ -181,7 +184,8 @@ class _TaskFilterSheetState extends State<TaskFilterSheet> {
           Text(
             'Schedule',
             style: WorkspaceTokens.captionStyle(
-              color: AppColors.textColor,
+              context: context,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),
@@ -199,7 +203,7 @@ class _TaskFilterSheetState extends State<TaskFilterSheet> {
                         : AppColors.primaryColor,
                     softColor: filter == TaskDueDateFilter.overdue
                         ? AppColors.lighRedColor
-                        : AppColors.lightPurpleColor,
+                        : context.appColors.selectedSurface,
                     selected: _dueDateFilter == filter,
                     onTap: () => setState(() => _dueDateFilter = filter),
                   ),
@@ -211,7 +215,8 @@ class _TaskFilterSheetState extends State<TaskFilterSheet> {
             Text(
               'Assignee',
               style: WorkspaceTokens.captionStyle(
-                color: AppColors.textColor,
+                context: context,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
                 fontSize: 12.sp,
               ),
@@ -264,8 +269,8 @@ class _FilterChipTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = color ?? AppColors.primaryColor;
-    final activeSoft = softColor ?? AppColors.lightPurpleColor;
+    final activeColor = color ?? context.appColors.selected;
+    final activeSoft = softColor ?? context.appColors.selectedSurface;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -275,16 +280,23 @@ class _FilterChipTile extends StatelessWidget {
           duration: WorkspaceTokens.fastDuration,
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
           decoration: BoxDecoration(
-            color: selected ? activeSoft : AppColors.whiteColor,
+            color: selected
+                ? activeSoft
+                : Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(
-              color: selected ? activeColor : AppColors.bordercl,
+              color: selected
+                  ? activeColor
+                  : Theme.of(context).colorScheme.outline,
             ),
           ),
           child: Text(
             label,
             style: WorkspaceTokens.captionStyle(
-              color: selected ? activeColor : AppColors.textColor,
+              context: context,
+              color: selected
+                  ? activeColor
+                  : Theme.of(context).colorScheme.onSurface,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               fontSize: 12.sp,
             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class ActiveSessionTile extends StatelessWidget {
   final IconData icon;
@@ -25,10 +26,10 @@ class ActiveSessionTile extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: const Color(0xFFDBE7FB),
+              color: context.appColors.selectedSurface,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: const Color(0xFF2A55A8), size: 20),
+            child: Icon(icon, color: context.appColors.selected, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -38,19 +39,19 @@ class ActiveSessionTile extends StatelessWidget {
               children: [
                 Text(
                   device,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF2D1B55),
+                    color: context.appColors.textPrimary,
                   ),
                 ),
                 Text(
                   location,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
-                    color: Color(0xFF6E6584),
+                    color: context.appColors.textSecondary,
                   ),
                 ),
               ],

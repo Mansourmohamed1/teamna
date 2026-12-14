@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
-import 'account_colors.dart';
 import 'delete_account_tile.dart';
 
 class DangerZoneSection extends StatelessWidget {
@@ -11,15 +11,15 @@ class DangerZoneSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 2),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Text(
             'Danger zone',
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: AccountColors.secondary,
+              color: context.appColors.textSecondary,
             ),
           ),
         ),

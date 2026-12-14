@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 import '../../data/models/user_profile_model.dart';
 
@@ -19,13 +20,14 @@ class ProfileRecentActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = Theme.of(context).extension<AppSemanticColors>()!;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(AppSizes.lg.w),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: semantic.card,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-        border: Border.all(color: AppColors.bordercl),
+        border: Border.all(color: semantic.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -37,7 +39,7 @@ class ProfileRecentActivityCard extends StatelessWidget {
                 'Recent activity',
                 style: TextStyles.caption.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.blackColor,
+                  color: semantic.textPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -86,7 +88,7 @@ class ProfileRecentActivityCard extends StatelessWidget {
                           item.title,
                           style: TextStyles.caption.copyWith(
                             fontFamily: AppFonts.Poppins,
-                            color: AppColors.blackColor,
+                            color: semantic.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -95,7 +97,7 @@ class ProfileRecentActivityCard extends StatelessWidget {
                           item.subtitle,
                           style: TextStyles.caption2.copyWith(
                             fontFamily: AppFonts.Poppins,
-                            color: AppColors.blurcl,
+                            color: semantic.textSecondary,
                           ),
                         ),
                       ],

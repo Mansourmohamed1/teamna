@@ -82,7 +82,10 @@ class HomeHeader extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: WorkspaceTokens.captionStyle(
-                            color: AppColors.lightPrimaryColor,
+                            context: context,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                             fontWeight: FontWeight.w600,
                             fontSize: 11.5.sp,
                           ),
@@ -97,7 +100,7 @@ class HomeHeader extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyles.headline2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.textColor,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w700,
                       fontSize: 21.sp,
                       height: 1.18,
@@ -143,7 +146,8 @@ class HomeHeader extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: WorkspaceTokens.captionStyle(
-                    color: AppColors.textColor,
+                    context: context,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w500,
                     fontSize: 11.5.sp,
                   ),

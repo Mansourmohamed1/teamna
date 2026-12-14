@@ -64,6 +64,20 @@ class HomeCubit extends Cubit<HomeState> {
 
   Future<void> refresh() async {
     if (isClosed) return;
+    if (_subscription != null && state is HomeLoaded) {
+      // Healthy real-time streams are already active; avoid tearing down
+      // all Firestore listeners on pull-to-refresh.
+      final current = state as HomeLoaded;
+      if (!current.isRefreshing) {
+        emit(current.copyWith(isRefreshing: true));
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+        if (!isClosed && state is HomeLoaded) {
+          emit((state as HomeLoaded).copyWith(isRefreshing: false));
+        }
+      }
+      return;
+    }
+
     _refreshCompleter?.complete();
     _refreshCompleter = Completer<void>();
     loadHomeData(showLoadingIfEmpty: false);

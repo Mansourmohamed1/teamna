@@ -66,10 +66,12 @@ class RoleCounterCard extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
       decoration: BoxDecoration(
-        color: AppColors.whiteColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
         border: Border.all(
-          color: isSelected ? AppColors.purple500 : AppColors.bordercl,
+          color: isSelected
+              ? Theme.of(context).colorScheme.primary
+              : Theme.of(context).colorScheme.outline,
           width: isSelected ? 1.5 : 1,
         ),
       ),
@@ -98,7 +100,7 @@ class RoleCounterCard extends StatelessWidget {
                   role.title,
                   style: TextStyles.caption.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.blackColor,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -107,7 +109,7 @@ class RoleCounterCard extends StatelessWidget {
                   role.subtitle,
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.blurcl,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -119,7 +121,7 @@ class RoleCounterCard extends StatelessWidget {
               _CounterCircleButton(
                 icon: Icons.remove,
                 onTap: isSelected ? onDecrement : null,
-                backgroundColor: AppColors.whiteColor,
+                backgroundColor: Theme.of(context).colorScheme.surface,
                 iconColor: isSelected
                     ? AppColors.lightPrimaryColor
                     : AppColors.blurcl,
@@ -134,8 +136,8 @@ class RoleCounterCard extends StatelessWidget {
                   style: TextStyles.caption.copyWith(
                     fontFamily: AppFonts.Poppins,
                     color: isSelected
-                        ? AppColors.blackColor
-                        : AppColors.lightPrimaryColor,
+                        ? Theme.of(context).colorScheme.onSurface
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -186,7 +188,9 @@ class _CounterCircleButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: backgroundColor,
           shape: BoxShape.circle,
-          border: hasBorder ? Border.all(color: AppColors.bordercl) : null,
+          border: hasBorder
+              ? Border.all(color: Theme.of(context).colorScheme.outline)
+              : null,
         ),
         child: Icon(icon, size: AppSizes.iconSmall.sp, color: iconColor),
       ),

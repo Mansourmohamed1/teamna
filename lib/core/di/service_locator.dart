@@ -15,6 +15,11 @@ import 'package:t2mna/features/leader_workspace/domain/usecases/get_user_data_us
 import 'package:t2mna/features/leader_workspace/domain/usecases/leader_workspace_usecases.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/cubit/leader_workspace_application_cubit.dart';
 import 'package:t2mna/features/leader_workspace/presentation/leader_applicants/cubit/user_profile_cubit.dart';
+import 'package:t2mna/features/profile/data/datasources/profile_firebase_datasource.dart';
+import 'package:t2mna/features/profile/data/repositories/profile_repository_impl.dart';
+import 'package:t2mna/features/profile/domain/repositories/profile_repository.dart';
+import 'package:t2mna/features/profile/domain/usecases/profile_usecases.dart';
+import 'package:t2mna/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:t2mna/features/profile_wizard/data/data_sources/remoteDataSource.dart';
 import 'package:t2mna/features/profile_wizard/domain/repo/profile_wizard_repo.dart';
 import 'package:t2mna/features/profile_wizard/domain/repo/profile_wizard_repository_impl.dart';
@@ -28,6 +33,8 @@ import 'package:t2mna/features/splash/presentation/cubit/splash_cubit.dart';
 
 import '../cache/cache_helper.dart';
 
+import 'package:t2mna/core/theme/theme_controller.dart';
+
 final sl = GetIt.instance;
 
 Future<void> initServiceLocator() async {
@@ -39,6 +46,7 @@ Future<void> initServiceLocator() async {
   sl.registerLazySingleton(() => GoogleSignIn());
 
   sl.registerLazySingleton(() => CacheHelper(sl()));
+  sl.registerLazySingleton(() => ThemeController(sl()));
 
   sl.registerLazySingleton<AuthRemoteDataSource>(
     () => AuthRemoteDataSourceImpl(sl(), sl(), sl()),
@@ -89,4 +97,14 @@ Future<void> initServiceLocator() async {
   sl.registerFactory<WorkspaceOverviewCubit>(
     () => WorkspaceOverviewCubit(useCase: sl()),
   );
+
+  // Unified Profile
+  sl.registerLazySingleton<ProfileFirebaseDataSource>(
+    () => ProfileFirebaseDataSource(firestore: sl(), auth: sl()),
+  );
+  sl.registerLazySingleton<ProfileRepository>(
+    () => ProfileRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton<ProfileUseCases>(() => ProfileUseCases(sl()));
+  sl.registerFactory<ProfileCubit>(() => ProfileCubit(sl()));
 }

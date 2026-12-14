@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_avatar.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_badges.dart';
@@ -58,6 +59,7 @@ class WorkspaceMemberCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: WorkspaceTokens.cardTitleStyle(
+                          context: context,
                           fontSize: 14.5.sp,
                         ),
                       ),
@@ -67,7 +69,7 @@ class WorkspaceMemberCard extends StatelessWidget {
                       const WorkspaceTagPill(
                         label: 'You',
                         color: AppColors.greenColor,
-                        backgroundColor: AppColors.lightGreenColor,
+                        backgroundColor: null,
                       ),
                     ],
                   ],
@@ -77,7 +79,10 @@ class WorkspaceMemberCard extends StatelessWidget {
                   member.subtitle.isEmpty ? 'Project member' : member.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: WorkspaceTokens.captionStyle(fontSize: 12.sp),
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    fontSize: 12.sp,
+                  ),
                 ),
                 SizedBox(height: 8.h),
                 Wrap(
@@ -106,15 +111,18 @@ class WorkspaceMemberCard extends StatelessWidget {
                         .map(
                           (skill) => WorkspaceTagPill(
                             label: skill,
-                            color: WorkspaceTokens.slateText,
-                            backgroundColor: WorkspaceTokens.softSlate,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? context.appColors.textSecondary
+                                : WorkspaceTokens.slateText,
                           ),
                         ),
                     if (skills.length > 2)
                       WorkspaceTagPill(
                         label: '+${skills.length - 2}',
-                        color: WorkspaceTokens.slateText,
-                        backgroundColor: WorkspaceTokens.softSlate,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? context.appColors.textSecondary
+                            : WorkspaceTokens.slateText,
                       ),
                   ],
                 ),

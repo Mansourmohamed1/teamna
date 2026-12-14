@@ -6,6 +6,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/domain/entities/workspace_overview_summary.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/overview/workspace_overview_theme.dart';
 
@@ -16,6 +17,8 @@ class ProjectProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pct = summary.completionPercentage.clamp(0.0, 100.0);
     final progressRatio = pct / 100.0;
     final isComplete =
@@ -27,7 +30,7 @@ class ProjectProgressCard extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.all(18.w),
-      decoration: WorkspaceOverviewStyle.cardDecoration(),
+      decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -43,7 +46,7 @@ class ProjectProgressCard extends StatelessWidget {
                           : 'Your Task Progress',
                       style: TextStyles.body.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.textColor,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w700,
                         fontSize: 16.sp,
                       ),
@@ -55,7 +58,7 @@ class ProjectProgressCard extends StatelessWidget {
                           : 'Tasks assigned to you',
                       style: TextStyles.caption2.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.greyColor,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 11.5.sp,
                       ),
                     ),
@@ -66,8 +69,12 @@ class ProjectProgressCard extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                 decoration: BoxDecoration(
                   color: isComplete
-                      ? AppColors.lightGreenColor
-                      : AppColors.lightPurpleColor,
+                      ? (isDark
+                            ? semantic.success.withValues(alpha: 0.16)
+                            : AppColors.lightGreenColor)
+                      : (isDark
+                            ? semantic.selectedSurface
+                            : AppColors.lightPurpleColor),
                   borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                 ),
                 child: Text(
@@ -98,7 +105,9 @@ class ProjectProgressCard extends StatelessWidget {
                     child: CustomPaint(
                       painter: _ProgressRingPainter(
                         progress: animatedValue,
-                        trackColor: AppColors.lightPurpleColor,
+                        trackColor: isDark
+                            ? semantic.selectedSurface
+                            : AppColors.lightPurpleColor,
                         progressColor: ringColor,
                         strokeWidth: 9.w,
                       ),
@@ -110,7 +119,7 @@ class ProjectProgressCard extends StatelessWidget {
                               '${(animatedValue * 100).round()}%',
                               style: TextStyles.title2.copyWith(
                                 fontFamily: AppFonts.Poppins,
-                                color: AppColors.textColor,
+                                color: Theme.of(context).colorScheme.onSurface,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 18.sp,
                               ),
@@ -119,7 +128,9 @@ class ProjectProgressCard extends StatelessWidget {
                               'done',
                               style: TextStyles.caption2.copyWith(
                                 fontFamily: AppFonts.Poppins,
-                                color: AppColors.greyColor,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                                 fontSize: 10.5.sp,
                               ),
                             ),
@@ -163,7 +174,9 @@ class ProjectProgressCard extends StatelessWidget {
             Container(
               padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFF9F7FD),
+                color: isDark
+                    ? semantic.selectedSurface
+                    : const Color(0xFFF9F7FD),
                 borderRadius: BorderRadius.circular(14.r),
                 border: Border.all(
                   color: AppColors.purple500.withValues(alpha: 0.16),
@@ -185,7 +198,7 @@ class ProjectProgressCard extends StatelessWidget {
                           'Project Contribution',
                           style: TextStyles.caption2.copyWith(
                             fontFamily: AppFonts.Poppins,
-                            color: AppColors.textColor,
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontWeight: FontWeight.w600,
                             fontSize: 12.sp,
                           ),
@@ -208,7 +221,9 @@ class ProjectProgressCard extends StatelessWidget {
                       value: (summary.developerContributionPercentage! / 100.0)
                           .clamp(0.0, 1.0),
                       minHeight: 5.h,
-                      backgroundColor: AppColors.lightPurpleColor,
+                      backgroundColor: isDark
+                          ? semantic.selectedSurface
+                          : AppColors.lightPurpleColor,
                       valueColor: const AlwaysStoppedAnimation(
                         AppColors.purple500,
                       ),
@@ -220,7 +235,7 @@ class ProjectProgressCard extends StatelessWidget {
                     '${summary.projectTotalActiveTasksForContribution} active project tasks.',
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.greyColor,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 11.sp,
                     ),
                   ),
@@ -234,8 +249,10 @@ class ProjectProgressCard extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
             decoration: BoxDecoration(
               color: summary.blockedCount > 0
-                  ? AppColors.lighRedColor.withValues(alpha: 0.48)
-                  : const Color(0xFFF6F4FB),
+                  ? (isDark
+                        ? semantic.error.withValues(alpha: 0.16)
+                        : AppColors.lighRedColor.withValues(alpha: 0.48))
+                  : (isDark ? semantic.surface : const Color(0xFFF6F4FB)),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Row(
@@ -259,7 +276,7 @@ class ProjectProgressCard extends StatelessWidget {
                     summary.contextualProgressMessage,
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.textColor,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 11.5.sp,
                       fontWeight: FontWeight.w500,
                     ),
@@ -300,7 +317,7 @@ class _MetricRow extends StatelessWidget {
             label,
             style: TextStyles.caption2.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: AppColors.greyColor,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12.sp,
             ),
           ),
@@ -309,7 +326,7 @@ class _MetricRow extends StatelessWidget {
           value,
           style: TextStyles.caption.copyWith(
             fontFamily: AppFonts.Poppins,
-            color: AppColors.textColor,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
             fontSize: 13.5.sp,
           ),

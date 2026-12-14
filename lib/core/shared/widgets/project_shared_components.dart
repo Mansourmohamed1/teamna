@@ -6,6 +6,7 @@ import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/project_image_resolver.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_states.dart';
 
 /// Compact pill displaying a project's domain with consistent color & icon.
@@ -453,6 +454,8 @@ class ProjectLoadingSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Skeletonizer(
       enabled: true,
+      effect: AppTheme.shimmerEffect(context),
+      containersColor: context.appColors.card,
       child: isDetail
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,7 +464,7 @@ class ProjectLoadingSkeleton extends StatelessWidget {
                   height: 210.h,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: AppColors.whiteColor,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(22.r),
                   ),
                 ),
@@ -470,7 +473,7 @@ class ProjectLoadingSkeleton extends StatelessWidget {
                   height: 24.h,
                   width: 210.w,
                   decoration: BoxDecoration(
-                    color: AppColors.whiteColor,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(8.r),
                   ),
                 ),
@@ -479,7 +482,7 @@ class ProjectLoadingSkeleton extends StatelessWidget {
                   height: 64.h,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: AppColors.whiteColor,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(14.r),
                   ),
                 ),
@@ -488,7 +491,7 @@ class ProjectLoadingSkeleton extends StatelessWidget {
                   height: 92.h,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: AppColors.whiteColor,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(18.r),
                   ),
                 ),
@@ -508,7 +511,11 @@ class ProjectLoadingSkeleton extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(height: 130.h, color: AppColors.accentColor),
+                        Container(
+                          height: 130.h,
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.06),
+                        ),
                         Padding(
                           padding: EdgeInsets.all(14.w),
                           child: Column(

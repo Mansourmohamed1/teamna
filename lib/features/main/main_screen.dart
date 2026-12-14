@@ -8,6 +8,7 @@ import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/Explore/presentation/pages/project_screen.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_problem_view.dart';
@@ -27,7 +28,7 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   late int _selectedIndex;
-  late final List<Widget> _screens;
+  late final List<Widget?> _screens;
   late final HomeCubit _homeCubit;
 
   @override
@@ -35,15 +36,34 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     _selectedIndex = widget.initialIndex;
     _homeCubit = getIt<HomeCubit>()..loadHomeData();
-    _screens = [
-      HomeScreen(
-        onActiveProjectsTap: () => setState(() => _selectedIndex = 2),
-        onExploreTap: () => setState(() => _selectedIndex = 1),
-      ),
-      const ProjectScreen(),
-      const ProjectWorkspaceScreen(),
-      const ProfileView(),
-    ];
+    _screens = List<Widget?>.filled(4, null);
+    _screens[_selectedIndex] = _createTab(_selectedIndex);
+  }
+
+  Widget _createTab(int index) {
+    switch (index) {
+      case 0:
+        return HomeScreen(
+          onActiveProjectsTap: () => _selectTab(2),
+          onExploreTap: () => _selectTab(1),
+        );
+      case 1:
+        return const ProjectScreen();
+      case 2:
+        return const ProjectWorkspaceScreen();
+      case 3:
+        return const ProfileView();
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  void _selectTab(int index) {
+    if (_selectedIndex == index) return;
+    setState(() {
+      _selectedIndex = index;
+      _screens[index] ??= _createTab(index);
+    });
   }
 
   @override
@@ -55,10 +75,11 @@ class _MainScreenState extends State<MainScreen> {
   // ================= CREATE BOTTOM SHEET =================
 
   void _showCreateSheet() {
+    final semantic = context.appColors;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: semantic.elevatedSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppSizes.radiusXxl),
@@ -87,7 +108,7 @@ class _MainScreenState extends State<MainScreen> {
                   'Quick Actions',
                   style: TextStyles.title2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.blackColor,
+                    color: semantic.textPrimary,
                   ),
                 ),
                 SizedBox(height: AppSizes.lg.h),
@@ -121,7 +142,7 @@ class _MainScreenState extends State<MainScreen> {
                   subtitle: 'Manage project handoffs and settings',
                   onTap: () {
                     Navigator.pop(sheetContext);
-                    setState(() => _selectedIndex = 2);
+                    _selectTab(2);
                   },
                 ),
                 SizedBox(height: AppSizes.md.h),
@@ -143,15 +164,16 @@ class _MainScreenState extends State<MainScreen> {
     required String subtitle,
     required VoidCallback onTap,
   }) {
+    final semantic = context.appColors;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppSizes.radiusXl),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
         decoration: BoxDecoration(
-          color: AppColors.whiteColor,
+          color: semantic.card,
           borderRadius: BorderRadius.circular(AppSizes.radiusXl),
-          border: Border.all(color: AppColors.bordercl),
+          border: Border.all(color: semantic.border),
         ),
         child: Row(
           children: [
@@ -173,7 +195,7 @@ class _MainScreenState extends State<MainScreen> {
                     title,
                     style: TextStyles.caption.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.blackColor,
+                      color: semantic.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -182,7 +204,7 @@ class _MainScreenState extends State<MainScreen> {
                     subtitle,
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.lightPrimaryColor,
+                      color: semantic.textSecondary,
                     ),
                   ),
                 ],
@@ -191,7 +213,7 @@ class _MainScreenState extends State<MainScreen> {
             Icon(
               Icons.arrow_forward_ios_rounded,
               size: 14.sp,
-              color: AppColors.blurcl,
+              color: semantic.unselected,
             ),
           ],
         ),
@@ -202,6 +224,8 @@ class _MainScreenState extends State<MainScreen> {
   // ================= NAVIGATION BAR =================
 
   Widget _buildLiquidGlassNavBar() {
+    final semantic = context.appColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SafeArea(
       top: false,
       child: Padding(
@@ -220,7 +244,7 @@ class _MainScreenState extends State<MainScreen> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppSizes.radiusRound),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
               child: Container(
                 height: 68.h,
                 padding: EdgeInsets.symmetric(horizontal: 10.w),
@@ -229,13 +253,13 @@ class _MainScreenState extends State<MainScreen> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      AppColors.whiteColor.withValues(alpha: 0.82),
-                      AppColors.whiteColor.withValues(alpha: 0.66),
+                      semantic.surface.withValues(alpha: isDark ? 0.92 : 0.82),
+                      semantic.surface.withValues(alpha: isDark ? 0.78 : 0.66),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                   border: Border.all(
-                    color: AppColors.whiteColor.withValues(alpha: 0.92),
+                    color: semantic.border.withValues(alpha: 0.92),
                     width: 1.4,
                   ),
                 ),
@@ -321,13 +345,10 @@ class _MainScreenState extends State<MainScreen> {
     required int index,
   }) {
     final bool isSelected = _selectedIndex == index;
+    final semantic = context.appColors;
 
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedIndex = index;
-        });
-      },
+      onTap: () => _selectTab(index),
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
@@ -335,7 +356,9 @@ class _MainScreenState extends State<MainScreen> {
         padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.primaryColor.withValues(alpha: 0.14)
+              ? (Theme.of(context).brightness == Brightness.dark
+                    ? semantic.selectedSurface
+                    : semantic.selected.withValues(alpha: 0.14))
               : Colors.transparent,
           borderRadius: BorderRadius.circular(AppSizes.radiusXl),
         ),
@@ -347,9 +370,7 @@ class _MainScreenState extends State<MainScreen> {
               duration: const Duration(milliseconds: 200),
               child: Icon(
                 isSelected ? activeIcon : icon,
-                color: isSelected
-                    ? AppColors.primaryColor
-                    : AppColors.lightPrimaryColor,
+                color: isSelected ? semantic.selected : semantic.textSecondary,
                 size: 22.sp,
               ),
             ),
@@ -359,9 +380,7 @@ class _MainScreenState extends State<MainScreen> {
               style: TextStyles.caption2.copyWith(
                 fontFamily: AppFonts.Poppins,
                 fontSize: 10.sp,
-                color: isSelected
-                    ? AppColors.primaryColor
-                    : AppColors.lightPrimaryColor,
+                color: isSelected ? semantic.selected : semantic.textSecondary,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
@@ -375,14 +394,27 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return BlocProvider.value(
       value: _homeCubit,
       child: Scaffold(
-        backgroundColor: AppColors.backgroundColor,
+        backgroundColor: semantic.background,
         body: Stack(
           children: [
             Positioned.fill(
-              child: IndexedStack(index: _selectedIndex, children: _screens),
+              child: IndexedStack(
+                index: _selectedIndex,
+                children: List.generate(4, (index) {
+                  final screen = _screens[index];
+                  if (screen == null) {
+                    return const SizedBox.shrink();
+                  }
+                  return TickerMode(
+                    enabled: _selectedIndex == index,
+                    child: screen,
+                  );
+                }),
+              ),
             ),
             Positioned(
               left: 0,
