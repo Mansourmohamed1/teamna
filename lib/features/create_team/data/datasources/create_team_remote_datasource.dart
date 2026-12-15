@@ -235,20 +235,25 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     }
 
     final activeRoleIds = <String>{};
-    for (final role in project.roles.where((r) => r.count > 0)) {
-      final roleId = role.title.toLowerCase().replaceAll(
+    for (final role in project.roles.where(
+      (r) => r.count > 0 || r.category == 'custom',
+    )) {
+      final normalizedRoleId = role.title.toLowerCase().replaceAll(
         RegExp(r'[^a-z0-9]+'),
         '_',
       );
+      final baseRoleId = normalizedRoleId.isEmpty
+          ? 'custom_role'
+          : normalizedRoleId;
+      var roleId = baseRoleId;
+      var suffix = 2;
+      while (activeRoleIds.contains(roleId)) {
+        roleId = '${baseRoleId}_$suffix';
+        suffix++;
+      }
       activeRoleIds.add(roleId);
       final roleRef = docRef.collection('requiredRoles').doc(roleId);
-      batch.set(roleRef, {
-        'title': role.title,
-        'subtitle': role.subtitle,
-        'category': role.category,
-        'totalSeats': role.count,
-        'filledSeats': 0,
-      });
+      batch.set(roleRef, TeamRoleModel.fromEntity(role).toMap());
     }
 
     if (isExistingProject) {

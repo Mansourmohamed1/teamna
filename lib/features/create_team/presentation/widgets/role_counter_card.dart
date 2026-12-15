@@ -10,12 +10,14 @@ class RoleCounterCard extends StatelessWidget {
   final TeamRoleEntity role;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
+  final VoidCallback? onRemove;
 
   const RoleCounterCard({
     super.key,
     required this.role,
     required this.onIncrement,
     required this.onDecrement,
+    this.onRemove,
   });
 
   IconData getIcon(String category) {
@@ -154,6 +156,21 @@ class RoleCounterCard extends StatelessWidget {
                     : AppColors.primaryColor,
                 hasBorder: false,
               ),
+              if (onRemove != null) ...[
+                SizedBox(width: 4.w),
+                IconButton(
+                  onPressed: onRemove,
+                  icon: const Icon(Icons.close_rounded),
+                  iconSize: 16.sp,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints.tightFor(
+                    width: 28.w,
+                    height: 28.w,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
             ],
           ),
         ],

@@ -142,6 +142,7 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
   }
 
   void incrementRole(int index) {
+    if (index < 0 || index >= formData.roles.length) return;
     final updatedRoles = List.of(formData.roles);
     final role = updatedRoles[index];
     updatedRoles[index] = role.copyWith(count: role.count + 1);
@@ -150,6 +151,7 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
   }
 
   void decrementRole(int index) {
+    if (index < 0 || index >= formData.roles.length) return;
     final updatedRoles = List.of(formData.roles);
     final role = updatedRoles[index];
     if (role.count > 0) {
@@ -157,6 +159,40 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
       pendingDraftRoles = updatedRoles;
       emitForm(formData.copyWith(roles: updatedRoles));
     }
+  }
+
+  String? addCustomRole(String title) {
+    final cleanTitle = title.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (cleanTitle.isEmpty) return 'Please enter a role name.';
+
+    final normalizedTitle = cleanTitle.toLowerCase();
+    if (formData.roles.any(
+      (role) => role.title.trim().toLowerCase() == normalizedTitle,
+    )) {
+      return 'This role has already been added.';
+    }
+
+    final updatedRoles = List<TeamRoleEntity>.from(formData.roles)
+      ..add(
+        TeamRoleEntity(
+          title: cleanTitle,
+          subtitle: 'Custom role',
+          category: 'custom',
+        ),
+      );
+    pendingDraftRoles = updatedRoles;
+    emitForm(formData.copyWith(roles: updatedRoles));
+    return null;
+  }
+
+  void removeCustomRole(int index) {
+    if (index < 0 || index >= formData.roles.length) return;
+    if (formData.roles[index].category != 'custom') return;
+
+    final updatedRoles = List<TeamRoleEntity>.from(formData.roles)
+      ..removeAt(index);
+    pendingDraftRoles = updatedRoles;
+    emitForm(formData.copyWith(roles: updatedRoles));
   }
 
   void selectHours(String hours) {

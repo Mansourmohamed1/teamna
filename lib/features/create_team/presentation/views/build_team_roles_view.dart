@@ -13,13 +13,43 @@ import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_commitment_view.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/custom_labeled_text_field.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/role_counter_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/total_seats_card.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/core/utils/app_toast.dart';
 
-class BuildTeamRolesView extends StatelessWidget {
+class BuildTeamRolesView extends StatefulWidget {
   const BuildTeamRolesView({super.key});
+
+  @override
+  State<BuildTeamRolesView> createState() => _BuildTeamRolesViewState();
+}
+
+class _BuildTeamRolesViewState extends State<BuildTeamRolesView> {
+  final customRoleController = TextEditingController();
+
+  @override
+  void dispose() {
+    customRoleController.dispose();
+    super.dispose();
+  }
+
+  void _addCustomRole(BuildContext context, CreateTeamCubit cubit) {
+    final error = cubit.addCustomRole(customRoleController.text);
+    if (error != null) {
+      AppToast.showToast(
+        context: context,
+        title: 'Role not added',
+        description: error,
+        type: ToastificationType.warning,
+      );
+      return;
+    }
+
+    customRoleController.clear();
+    FocusScope.of(context).unfocus();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -126,8 +156,56 @@ class BuildTeamRolesView extends StatelessWidget {
                                         cubit.incrementRole(index),
                                     onDecrement: () =>
                                         cubit.decrementRole(index),
+                                    onRemove: roles[index].category == 'custom'
+                                        ? () => cubit.removeCustomRole(index)
+                                        : null,
                                   );
                                 },
+                              ),
+                              SizedBox(height: AppSizes.lg.h),
+                              Container(
+                                padding: EdgeInsets.all(14.w),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.surface,
+                                  borderRadius: BorderRadius.circular(
+                                    AppSizes.radiusXl,
+                                  ),
+                                  border: Border.all(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outline,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Add a custom role',
+                                      style: TextStyles.caption.copyWith(
+                                        fontFamily: AppFonts.Poppins,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    SizedBox(height: AppSizes.sm.h),
+                                    CustomLabeledTextField(
+                                      label: 'Role name',
+                                      hintText: 'e.g. Front-End Developer',
+                                      controller: customRoleController,
+                                    ),
+                                    SizedBox(height: AppSizes.md.h),
+                                    AppButton(
+                                      text: 'Add Role',
+                                      width: double.infinity,
+                                      onPressed: isLoading
+                                          ? () {}
+                                          : () =>
+                                                _addCustomRole(context, cubit),
+                                    ),
+                                  ],
+                                ),
                               ),
                               SizedBox(height: AppSizes.lg.h),
                               TotalSeatsCard(totalSeats: form.totalSeats()),

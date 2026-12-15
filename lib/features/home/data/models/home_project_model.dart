@@ -99,9 +99,10 @@ class HomeProjectModel extends HomeProjectEntity {
               final title = (map['title'] ?? map['roleName'] ?? e.key)
                   .toString()
                   .trim();
-              final total = (map['totalSeats'] as num?)?.toInt() ?? 0;
+              final rawTotal = map['totalSeats'];
+              final total = (rawTotal as num?)?.toInt() ?? 0;
               final filled = (map['filledSeats'] as num?)?.toInt() ?? 0;
-              final remaining = total > 0
+              final remaining = rawTotal is num
                   ? (total - filled).clamp(0, total)
                   : ((map['count'] ?? map['openSeats'] ?? 1) as num?)
                             ?.toInt() ??
