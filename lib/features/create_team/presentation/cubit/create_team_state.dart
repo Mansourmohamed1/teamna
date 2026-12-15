@@ -64,11 +64,11 @@ class CreateTeamLoaded extends CreateTeamState {
   String formattedStack() => selectedStacks.join(' · ');
 
   String formattedOpenSeats() {
-    final activeRoles = roles.where((r) => r.count > 0).toList();
+    final activeRoles = roles
+        .where((r) => r.count > 0 || r.category == 'custom')
+        .toList();
     if (activeRoles.isEmpty) return 'No seats selected';
-    return activeRoles
-        .map((r) => '${r.count} ${r.title.split(' ').first}')
-        .join(' · ');
+    return activeRoles.map((r) => '${r.title}: ${r.count}').join(' · ');
   }
 
   String formattedCommitment() => '$selectedHours · $selectedDuration';

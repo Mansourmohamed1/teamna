@@ -264,6 +264,10 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
                 handoffsLoadedByProject[projectId] != true) {
               return;
             }
+          } else if (!record.isMissing &&
+              record.isDraft &&
+              !record.requiredRolesLoaded) {
+            return;
           }
         }
 
@@ -299,7 +303,12 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
                 .toString()
                 .trim();
             if (ownerId == uid) {
-              drafts.add(HomeProjectModel.fromFirestore(projectId, data));
+              drafts.add(
+                HomeProjectModel.fromFirestore(projectId, {
+                  ...data,
+                  'requiredRoles': record.requiredRoles,
+                }),
+              );
             }
           } else {
             activeWorkspaces.add(
@@ -468,7 +477,34 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
                       .trim()
                       .toLowerCase();
                   record.isDraft = status == 'draft';
-                  if (!record.isDraft) {
+                  if (record.isDraft && !record.requiredRolesListenerAttached) {
+                    record.requiredRolesListenerAttached = true;
+                    subs.add(
+                      projectRef
+                          .collection('requiredRoles')
+                          .snapshots()
+                          .listen(
+                            (snapshot) {
+                              if (isCancelled || activeUid != uid) return;
+                              record.requiredRoles = {
+                                for (final roleDoc in snapshot.docs)
+                                  roleDoc.id: roleDoc.data(),
+                              };
+                              record.requiredRolesLoaded = true;
+                              emitIfReady();
+                            },
+                            onError: (Object error) {
+                              if (isCancelled || activeUid != uid) return;
+                              debugPrint(
+                                'Home draft roles stream error ($projectId): $error',
+                              );
+                              record.requiredRolesLoaded = true;
+                              projectsError ??= 'Some draft project roles could not be loaded.';
+                              emitIfReady();
+                            },
+                          ),
+                    );
+                  } else if (!record.isDraft) {
                     attachProjectTaskAndHandoffListeners(projectId, uid, subs);
                   }
                 }
@@ -946,6 +982,9 @@ class _ProjectRecord {
   bool membersLoaded = false;
   bool isMissing = false;
   bool isDraft = false;
+  bool requiredRolesLoaded = false;
+  bool requiredRolesListenerAttached = false;
   Map<String, dynamic>? projectData;
   Map<String, dynamic> members = <String, dynamic>{};
+  Map<String, dynamic> requiredRoles = <String, dynamic>{};
 }
