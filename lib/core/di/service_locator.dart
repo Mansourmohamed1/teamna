@@ -34,6 +34,8 @@ import 'package:t2mna/features/project_workspace/domain/repo/workspace_overview_
 import 'package:t2mna/features/project_workspace/domain/usecase/watch_workspace_overview_usecase.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_overview_cubit.dart';
 import 'package:t2mna/features/splash/presentation/cubit/splash_cubit.dart';
+import 'package:t2mna/features/project_chat/data/project_chat_repository_impl.dart';
+import 'package:t2mna/features/project_chat/domain/project_chat_repository.dart';
 
 import '../cache/cache_helper.dart';
 
@@ -49,6 +51,9 @@ Future<void> initServiceLocator() async {
   sl.registerLazySingleton(() => FirebaseAuth.instance);
   sl.registerLazySingleton(() => FirebaseFirestore.instance);
   sl.registerLazySingleton(() => FirebaseStorage.instance);
+  sl.registerLazySingleton<ProjectChatRepository>(
+    () => ProjectChatRepositoryImpl(sl()),
+  );
   sl.registerLazySingleton(() => GoogleSignIn());
 
   sl.registerLazySingleton(() => CacheHelper(sl()));

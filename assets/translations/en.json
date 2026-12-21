@@ -1,0 +1,15 @@
+{
+  "chat": {
+    "title": "Project chat",
+    "member": "Team member",
+    "members": "Project members",
+    "member_count": "{} members",
+    "load_error": "Could not load messages.",
+    "retry": "Retry",
+    "empty": "Start the conversation with your team.",
+    "message_hint": "Message your team",
+    "copy": "Copy",
+    "delete": "Delete message",
+    "deleted": "This message was deleted."
+  }
+}

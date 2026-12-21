@@ -2,6 +2,12 @@ import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 
 export type ProjectDeletionChoice = { action?: 'transfer' | 'delete'; targetUid?: string };
 
+export const deletedUserMarker = 'deleted-user';
+
+export function anonymizeChatMessagePatch() {
+  return { senderId: deletedUserMarker, senderName: 'Deleted user', senderPhotoUrl: null };
+}
+
 export function validateProjectDeletionChoice(hasOtherActiveMembers: boolean, choice: ProjectDeletionChoice | undefined, activeTargetUids: ReadonlySet<string>) {
   if (!hasOtherActiveMembers || choice?.action === 'delete') return;
   if (!choice) throw new HttpsError('failed-precondition', 'OWNED_PROJECTS_NEED_ACTION');

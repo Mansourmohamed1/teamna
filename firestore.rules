@@ -115,6 +115,39 @@ service cloud.firestore {
            (isPrimaryLeader(projectId) && request.resource.data.status == 'completed'));
         allow delete: if false;
       }
+      match /messages/{messageId} {
+        allow read: if isMember(projectId) ||
+          (signedIn() && project(projectId).data.createdByUserId == request.auth.uid);
+        allow create: if isMember(projectId) &&
+          request.resource.data.id == messageId &&
+          request.resource.data.projectId == projectId &&
+          request.resource.data.senderId == request.auth.uid &&
+          request.resource.data.senderName is string &&
+          (request.resource.data.senderPhotoUrl == null || request.resource.data.senderPhotoUrl is string) &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 2000 &&
+          request.resource.data.type == 'text' &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.deleted == false &&
+          request.resource.data.deletedAt == null &&
+          (!request.resource.data.keys().hasAny(['replyToId']) ||
+            request.resource.data.replyToId == null || request.resource.data.replyToId is string) &&
+          request.resource.data.keys().hasOnly(['id', 'projectId', 'senderId', 'senderName', 'senderPhotoUrl', 'text', 'type', 'createdAt', 'deleted', 'deletedAt', 'replyToId']);
+        allow update: if (isMember(projectId) ||
+            (signedIn() && project(projectId).data.createdByUserId == request.auth.uid)) &&
+          resource.data.deleted == false && request.resource.data.deleted == true &&
+          request.resource.data.deletedAt == request.time && request.resource.data.text == '' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'deletedAt', 'text']) &&
+          (resource.data.senderId == request.auth.uid || hasPermission(projectId, 'manageMembers') ||
+            (signedIn() && project(projectId).data.createdByUserId == request.auth.uid));
+        allow delete: if false;
+      }
+      match /chatReads/{uid} {
+        allow read: if isMember(projectId) && signedIn() && uid == request.auth.uid;
+        allow create, update: if isMember(projectId) && signedIn() && uid == request.auth.uid &&
+          request.resource.data.keys().hasOnly(['lastReadAt']) && request.resource.data.lastReadAt == request.time;
+        allow delete: if false;
+      }
     }
     match /applications/{applicationId} {
       allow create: if signedIn() && request.resource.data.applicantId == request.auth.uid && request.resource.data.status == 'pending';

@@ -1,6 +1,6 @@
 import * as admin from 'firebase-admin';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { validateProjectDeletionChoice } from './accountDeletionPolicy';
+import { anonymizeChatMessagePatch, validateProjectDeletionChoice } from './accountDeletionPolicy';
 
 const db = admin.firestore();
 const deletedUser = 'deleted-user';
@@ -134,6 +134,7 @@ export async function executeAccountDeletion(uid: string, actions: ProjectAction
   });
   if (claim.complete) return { deleted: true };
   try {
+    await removeChatReads(uid, claim.actions);
     await applyOwnedProjectActions(uid, claim.actions);
     await cleanupProjectMemberships(uid);
     await deleteMatching('applications', 'applicantId', uid);
@@ -149,6 +150,11 @@ export async function executeAccountDeletion(uid: string, actions: ProjectAction
     await anonymizeCollectionGroup('handoffs', 'initiatorId', uid, { initiatorId: deletedUser, initiatorName: 'Deleted user' });
     await anonymizeCollectionGroup('handoffs', 'receiverId', uid, { receiverId: deletedUser, receiverName: 'Deleted user' });
     await anonymizeCollectionGroup('invitations', 'createdBy', uid, { createdBy: deletedUser, createdByName: 'Deleted user' });
+    // Keep chat text for team continuity while removing all direct sender identity.
+    await anonymizeCollectionGroup('messages', 'senderId', uid, {
+      ...anonymizeChatMessagePatch(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
     await removeUidFromArray('meetings', 'participantIds', uid);
     await anonymizeCollectionGroup('meetings', 'organizerId', uid, { organizerId: deletedUser, organizerName: 'Deleted user' });
 
@@ -168,6 +174,26 @@ export async function executeAccountDeletion(uid: string, actions: ProjectAction
     const code = error instanceof HttpsError ? error.message : 'CLEANUP_FAILED';
     await jobRef.set({ status: 'failed', lastError: code, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
     throw error;
+  }
+}
+
+async function removeChatReads(uid: string, actions: ProjectAction[]) {
+  const [memberships, ownedProjects] = await Promise.all([
+    db.collectionGroup('members').where('userId', '==', uid).get(),
+    db.collection('projects').where('createdByUserId', '==', uid).get(),
+  ]);
+  const projectIds = new Set<string>();
+  for (const membership of memberships.docs) {
+    const projectRef = membership.ref.parent.parent;
+    if (projectRef) projectIds.add(projectRef.id);
+  }
+  for (const project of ownedProjects.docs) projectIds.add(project.id);
+  for (const action of actions) projectIds.add(action.projectId);
+  const refs = [...projectIds].map((id) => db.collection('projects').doc(id).collection('chatReads').doc(uid));
+  for (let offset = 0; offset < refs.length; offset += 400) {
+    const batch = db.batch();
+    refs.slice(offset, offset + 400).forEach((ref) => batch.delete(ref));
+    await batch.commit();
   }
 }
 

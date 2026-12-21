@@ -147,3 +147,11 @@ The four test files that fail at loading are `test/features/project_workspace/me
 | B | `c540700` | Privacy and deletion pages aligned with the landing design. |
 
 Hosting is deployed and was verified earlier: `/`, `/p/test123`, `/invite?projectId=a&inviteId=b`, `/privacy`, and `/delete-account` returned 200; `assetlinks.json` returned `application/json` with the debug and upload fingerprints. The release APK launched and App Links verified on the Android 13 emulator, but authenticated real-device flows remain untested. GitHub CLI is unavailable and no release was created. This follow-up adds account deletion code/tests; it remains undeployed due Spark/Blaze and owner approval requirements.
+
+## Project team chat (local, not deployed)
+
+- Added realtime text chat for active members in both leader and developer workspaces. The workspace FAB is hidden when no membership is present; the chat screen supports the latest 30 messages, older-page loading, optimistic send/retry, link taps, copy, soft delete, member listing, sender avatar, date separators, and a read-state badge.
+- Firestore client rules restrict reads and writes to project members (plus the primary project creator for message reads/moderation), bind sender identity to auth, limit text to 1–2000 characters, allow soft delete only, and isolate each member's `chatReads/{uid}` document.
+- Account deletion now removes the user's read markers and anonymizes their authored project messages (`senderId` becomes `deleted-user`, name becomes `Deleted user`, photo URL becomes null). Message text is retained for team continuity. Project recursive deletion is expected to remove messages with the project via Admin SDK cleanup.
+- Focused cubit tests passed (4/4), function unit tests passed (15/15), and Firestore emulator rules tests passed (12/12). Full Flutter analysis reports 365 findings in the current checkout; chat-specific findings are informational only, with no chat errors or warnings. No live two-account device verification or deployment has been performed.
+- Deferred chat work: message push notifications (requires deployed backend and Blaze), image/file attachments, reactions, typing indicators, and per-project mute.

@@ -6,7 +6,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, setDoc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
 
 const projectId = 'demo-t2mna-rules';
 let env;
@@ -27,6 +27,11 @@ before(async () => {
     });
     await setDoc(doc(db, 'projects/p1/members/owner'), { userId: 'owner' });
     await setDoc(doc(db, 'projects/p1/members/member'), { userId: 'member' });
+    await setDoc(doc(db, 'projects/p1/messages/m1'), {
+      id: 'm1', projectId: 'p1', senderId: 'member', senderName: 'Member',
+      senderPhotoUrl: null, text: 'Hello team', type: 'text',
+      createdAt: Timestamp.now(), deleted: false, deletedAt: null, replyToId: null,
+    });
     await setDoc(doc(db, 'projects/p1/tasks/t1'), {
       projectId: 'p1', title: 'Task', description: '', type: 'task', priority: 'medium',
       status: 'todo', reporterId: 'owner', assigneeId: 'member', archivedAt: null,
@@ -81,6 +86,49 @@ test('organizer can update participants, terminal status cannot be rolled back',
   await assertSucceeds(updateDoc(meeting, { participantIds: ['owner', 'member'] }));
   await assertSucceeds(updateDoc(meeting, { status: 'completed' }));
   await assertFails(updateDoc(meeting, { status: 'scheduled' }));
+});
+
+test('project members can read and create chat messages while outsiders cannot', async () => {
+  const memberDb = env.authenticatedContext('member').firestore();
+  await assertSucceeds(getDoc(doc(memberDb, 'projects/p1/messages/m1')));
+  await assertFails(getDoc(doc(env.authenticatedContext('outsider').firestore(), 'projects/p1/messages/m1')));
+  await assertSucceeds(setDoc(doc(memberDb, 'projects/p1/messages/m2'), {
+    id: 'm2', projectId: 'p1', senderId: 'member', senderName: 'Member',
+    senderPhotoUrl: null, text: 'A valid message', type: 'text',
+    createdAt: serverTimestamp(), deleted: false, deletedAt: null, replyToId: null,
+  }));
+  await assertFails(setDoc(doc(env.authenticatedContext('outsider').firestore(), 'projects/p1/messages/outside'), {
+    id: 'outside', projectId: 'p1', senderId: 'outsider', senderName: 'Outside',
+    senderPhotoUrl: null, text: 'Not a member', type: 'text',
+    createdAt: Timestamp.now(), deleted: false, deletedAt: null, replyToId: null,
+  }));
+});
+
+test('chat rejects sender spoofing and invalid text lengths', async () => {
+  const db = env.authenticatedContext('member').firestore();
+  const payload = { id: 'm3', projectId: 'p1', senderId: 'owner', senderName: 'Forged', senderPhotoUrl: null, text: 'x', type: 'text', createdAt: Timestamp.now(), deleted: false, deletedAt: null, replyToId: null };
+  await assertFails(setDoc(doc(db, 'projects/p1/messages/m3'), payload));
+  await assertFails(setDoc(doc(db, 'projects/p1/messages/m4'), { ...payload, id: 'm4', senderId: 'member', text: '' }));
+  await assertFails(setDoc(doc(db, 'projects/p1/messages/m5'), { ...payload, id: 'm5', senderId: 'member', text: 'x'.repeat(2001) }));
+});
+
+test('senders may soft-delete their messages; other members cannot, primary leader can moderate', async () => {
+  const memberDb = env.authenticatedContext('member').firestore();
+  await assertSucceeds(updateDoc(doc(memberDb, 'projects/p1/messages/m1'), { deleted: true, deletedAt: serverTimestamp(), text: '' }));
+  await env.withSecurityRulesDisabled(async (context) => setDoc(doc(context.firestore(), 'projects/p1/messages/m6'), {
+    id: 'm6', projectId: 'p1', senderId: 'owner', senderName: 'Owner', senderPhotoUrl: null, text: 'Owner message', type: 'text', createdAt: Timestamp.now(), deleted: false, deletedAt: null, replyToId: null,
+  }));
+  await assertFails(updateDoc(doc(memberDb, 'projects/p1/messages/m6'), { deleted: true, deletedAt: serverTimestamp(), text: '' }));
+  await assertSucceeds(updateDoc(doc(env.authenticatedContext('owner').firestore(), 'projects/p1/messages/m6'), { deleted: true, deletedAt: serverTimestamp(), text: '' }));
+  await assertFails(deleteDoc(doc(env.authenticatedContext('owner').firestore(), 'projects/p1/messages/m6')));
+});
+
+test('chat read state is isolated to the signed-in project member', async () => {
+  const memberDb = env.authenticatedContext('member').firestore();
+  await assertSucceeds(setDoc(doc(memberDb, 'projects/p1/chatReads/member'), { lastReadAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(memberDb, 'projects/p1/chatReads/owner'), { lastReadAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(env.authenticatedContext('outsider').firestore(), 'projects/p1/chatReads/outsider'), { lastReadAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(memberDb, 'projects/p1/chatReads/member')));
 });
 
 test('task manager can edit task content but cannot rewrite protected identity or status values', async () => {

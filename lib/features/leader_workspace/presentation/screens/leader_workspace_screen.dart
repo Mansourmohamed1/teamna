@@ -24,6 +24,7 @@ import 'package:t2mna/features/task_management/data/repositories/task_repository
 import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dart';
 import 'package:t2mna/features/task_management/presentation/cubit/task_cubit.dart';
 import 'package:t2mna/features/task_management/presentation/screens/task_board_screen.dart';
+import 'package:t2mna/features/project_chat/presentation/project_chat_fab.dart';
 
 /// Route arguments for opening a particular leader-workspace section.
 class LeaderWorkspaceRouteArguments {
@@ -210,6 +211,10 @@ class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
                   .length;
 
               return Scaffold(
+                floatingActionButton: ProjectChatFab(
+                  project: activeProject,
+                  uid: _userId,
+                ),
                 backgroundColor: Theme.of(context).scaffoldBackgroundColor,
                 body: TeamnaHomeBackground(
                   child: Column(
