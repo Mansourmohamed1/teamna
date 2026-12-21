@@ -1,0 +1,25 @@
+{
+  "name": "t2mna-functions",
+  "version": "1.0.0",
+  "main": "lib/index.js",
+  "description": "Firebase Cloud Functions for T2MNA Google Calendar & Google Meet integration",
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:rules": "firebase emulators:exec --config ../firebase.json --only firestore --project demo-t2mna-rules \"node --test rules-tests/firestoreRules.test.mjs\""
+  },
+  "engines": {
+    "node": "20"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^6.1.0",
+    "googleapis": "^144.0.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.1",
+    "typescript": "^5.7.2"
+  },
+  "private": true
+}
