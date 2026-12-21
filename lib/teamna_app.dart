@@ -20,6 +20,10 @@ class TeamnaApp extends StatelessWidget {
     return EasyLocalization(
       supportedLocales: const [Locale('en'), Locale('ar')],
       path: 'assets/translations',
+      // Keep the interface in English until the localization phase wires the
+      // device-following preference and Settings override.
+      startLocale: const Locale('en'),
+      saveLocale: false,
       fallbackLocale: const Locale('en'),
       child: ScreenUtilInit(
         designSize: const Size(375, 812),
