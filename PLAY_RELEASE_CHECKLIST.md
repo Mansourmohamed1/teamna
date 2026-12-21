@@ -1,5 +1,14 @@
 # Teamna Google Play release checklist
 
+## Latest local verification (21 December 2026)
+
+- Firebase project `t2mna-f4ab0` and Android client `com.teamna.app` are present in the local `google-services.json`; Android `FirebaseOptions` matches the same project/App ID.
+- `flutter clean`, `flutter pub get`, `flutter build apk --release`, and `flutter build appbundle --release` completed successfully. APK: 92,414,386 bytes (about 88.1 MiB). AAB: 90,175,317 bytes (about 86.0 MiB). The APK installed/launched on Android 13 emulator `emulator-5554`; App Links verification for `t2mna-f4ab0.web.app` passed and `/p/test123` was delivered to the app. Authenticated sign-in/Explore were not tested.
+- The upload certificate SHA-256 was verified with `keytool` and matches the second fingerprint already in `landing/public/.well-known/assetlinks.json`. The first (debug) fingerprint remains present. Add the Play App Signing certificate SHA-256 after Play Console setup.
+- Test run: 139 passed, 31 failed. No failure implicated the package/Firebase configuration; failures are in widget expectation/state/layout tests or test files lacking `main()`. Clean baseline provenance is unavailable; see `PROJECT_STATUS.md` for the count and classification.
+- Local browser checks covered English/Arabic, light/dark, 360/768/1280 px home layouts, `/p/test123`, `/invite`, `/privacy`, and `/delete-account`; no overflow was observed. Screenshots were absent from `landing/public/img/screens-src/`, so the app gallery remains placeholders. Mobile Lighthouse: Performance 87, Accessibility 100, Best Practices 100, SEO 100. Desktop scores were 100 in all four categories.
+- Hosting was deployed with approval. Live `/`, `/p/test123`, `/invite`, `/privacy`, and `/delete-account` returned 200; `assetlinks.json` returned `application/json` with both fingerprints. `landing/public/config.js` still has an empty `apkUrl`. `gh` was not found on PATH; install GitHub CLI and run `gh auth login` before publishing the APK release.
+
 ## Store listing draft
 
 **App name:** Teamna — Find Your Team
@@ -59,7 +68,7 @@ Designed for students from DEPI, NTI, ITI and universities, and for anyone who w
 
 - Android package is set to `com.teamna.app`; register this package as an Android app under Firebase project `t2mna-f4ab0`, add debug and upload-certificate SHA fingerprints, download the matching `google-services.json`, and run `flutterfire configure` for the project/platforms in use.
 - Save the local upload keystore and `android/key.properties` in a secure backup. Never commit either file. Configure Play App Signing and later add its SHA-256 fingerprint to Digital Asset Links.
-- Current release APK and AAB builds are blocked until Firebase has a `com.teamna.app` client. Rebuild and install-test the release APK after replacing the local Firebase config.
+- Firebase configuration is in place and both release artifacts build. Install the APK on a real device and verify sign-in, Explore, the `/p/<id>` Android App Link and in-app behavior before publishing.
 - Check the live Play Console target API requirement on submission day. Current Google policy states that from **31 August 2026**, new apps and updates must target Android 16 / API 36 (with stated exceptions/extensions); this project uses Flutter’s `flutter.targetSdkVersion`, so record the resolved value from the final build.
 - Google Play’s current closed-test gate applies to personal developer accounts created after 13 November 2023: at least 12 opted-in testers for 14 continuous days before applying for production access. Confirm account type and current Console checklist.
 - Complete store listing, app access instructions, content rating, target audience, Data safety, privacy, deletion, and testing declarations in Play Console.
@@ -71,6 +80,6 @@ Designed for students from DEPI, NTI, ITI and universities, and for anyone who w
 2. Replace privacy-policy TODOs and `support@example.com` in `landing/public/config.js` with owner-approved contact details and verified retention/sharing practices.
 3. Register the Android app in Firebase and regenerate/download local Android config.
 4. Capture real screenshots using safe demo accounts and finish visual/browser/Lighthouse checks.
-5. Resolve the failing Flutter tests and complete release build/device verification.
+5. Triage the 31 failing Flutter tests and complete release-device verification.
 6. Deploy Hosting only after owner approval, then verify routes, content type, downloads, and App Links fingerprints.
 

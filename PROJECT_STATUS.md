@@ -1,5 +1,14 @@
 # Teamna project status
 
+## Follow-up verification (21 December 2026)
+
+- Firebase registration is now confirmed by reading `android/app/google-services.json`: the project is `t2mna-f4ab0` and the file contains a `com.teamna.app` client. `lib/firebase_options.dart` matches the Android Firebase App ID and project.
+- `flutter clean` and `flutter pub get` completed. Release APK and AAB builds succeeded: 92,414,386 bytes (about 88.1 MiB) and 90,175,317 bytes (about 86.0 MiB), respectively. The APK installed and launched on Android 13 emulator `emulator-5554`; after `pm verify-app-links --re-verify`, `t2mna-f4ab0.web.app` reported `verified`, and a `/p/test123` HTTPS intent was delivered to the app. Sign-in and authenticated Explore remain untested.
+- The landing UI and policy pages were visually checked locally in 24 browser cases: 360/768/1280 px home, English/Arabic, light/dark; project/invite routes; and privacy/deletion pages at 360 px in both languages and themes. No horizontal overflow was observed. The source screenshot directory was absent, so gallery placeholders remain; no fabricated app screenshots were added.
+- Lighthouse mobile run: Performance 87, Accessibility 100, Best Practices 100, SEO 100. Desktop run: 100 in those four categories. Mobile performance remains below the requested 90 target.
+- `flutter test` completed with 139 passing and 31 failing. Twenty-seven are widget expectation/state/layout tests under Explore, Home, project workspace, profile sections and task board; four test files report loading errors because they have no `main()` entry point. No failure points to the Android application ID or Firebase options, and this turn changed no Dart/test source. A clean pre-change baseline was unavailable, so this is an evidence-based classification rather than proof of historical status.
+- With user approval, `keytool` verified the upload certificate SHA-256; it matches the second fingerprint already present in `assetlinks.json`. The debug fingerprint remains alongside it. Hosting deployed with approval and live routes/MIME were checked; GitHub publication remains blocked by missing `gh` CLI/authentication.
+
 **Snapshot:** 21 December 2026  
 **Package:** `t2mna`  ·  **Firebase project:** `t2mna-f4ab0`  ·  **Android package:** `com.teamna.app`
 
@@ -28,7 +37,7 @@ The project has a substantial Flutter feature set, Firebase-backed collaboration
 - Firebase services referenced by dependencies/code include Core, Authentication, Cloud Firestore, Storage, and Cloud Messaging.
 - Google sign-in and Google API libraries support Calendar integration. The Google Calendar/Meet flow needs real-account verification and should be checked for credential and token refresh behavior before launch.
 - Cloudflare Worker source exists under `cloudflare-worker/` for push delivery. This status task did not deploy the Worker or verify live service configuration.
-- `firebase_options.dart` and Android `google-services.json` are platform-specific. The Android application ID changed, but the current Android JSON still corresponds to the old package; the Firebase console registration and replacement file remain manual.
+- `firebase_options.dart` and Android `google-services.json` are platform-specific. The new Android JSON now includes `com.teamna.app`; the Android app ID and Firebase project configuration were verified locally.
 
 ```mermaid
 flowchart LR
@@ -53,7 +62,7 @@ flowchart LR
 - Landing assets and bilingual landing page are under `landing/public/`; `/p/<projectId>` and `/invite?...` are intended to route into the app.
 - Deep link handling in `lib/core/services/deep_link_service.dart` parses project and invitation routes and keeps a link pending until sign-in/main screen readiness. A previous real-phone test verified links using the debug signing key and old package.
 - The new package is set in Android Gradle, `assetlinks.json`, and landing config. The release upload SHA-256 has been added alongside the previous debug fingerprint. Play App Signing’s SHA-256 still needs to be added after Play setup.
-- The landing preview loaded at `http://127.0.0.1:4173/`. Accessibility-tree inspection showed the hero, navigation, gallery, FAQ, role split, and footer links. Responsive viewports, Arabic and dark mode, Lighthouse, rewritten routes, and deployed content type were not fully verified.
+- A local Firebase Hosting emulator preview covered the landing page and rewritten project/invite routes; privacy/deletion routes were also rendered. Screenshots are summarized in the local preview contact sheet generated during verification (not committed because `docs/` is ignored). Live Hosting MIME types and live deploy behavior remain unverified.
 - `landing/public/img/logo.png`, `favicon.ico`, and `og.png` were generated. `landing/public/img/play-feature-graphic.png` is a draft 1024×500 Play graphic. App screenshot slots remain placeholders because a safe fake-data account/session was not available. Do not use personal data in replacement screenshots.
 
 ## Privacy and account deletion
@@ -68,8 +77,9 @@ flowchart LR
 - Android namespace/application ID are `com.teamna.app`; package path and `MainActivity` package declaration were moved accordingly.
 - Local upload keystore and `android/key.properties` were created and are ignored by Git. Back both up securely; never commit either. The certificate fingerprint was added to Digital Asset Links. The password was not recorded in this report.
 - `pubspec.yaml` is `1.0.0+1`; Gradle uses Flutter’s `minSdkVersion` and `targetSdkVersion` values and `compileSdk = 37`.
-- `flutter build apk --release` and `flutter build appbundle --release` both stopped at `:app:processReleaseGoogleServices`: no Google Services client matched `com.teamna.app`. No release artifacts or sizes are available. A release APK could not be installed or tested.
-- Firebase Console action: in project `t2mna-f4ab0`, register Android package `com.teamna.app`, add debug and upload certificate SHA-1/SHA-256 fingerprints (Google Sign-In is present), download the new `google-services.json` into `android/app/`, then run `flutterfire configure --project=t2mna-f4ab0` for the platforms in use and review `lib/firebase_options.dart`. Do not commit config files if repository policy ignores them.
+- Firebase Android client verification passed: `google-services.json` names project `t2mna-f4ab0` and includes package `com.teamna.app`; `lib/firebase_options.dart` matches. `flutter clean` and `flutter pub get` completed.
+- Release APK and AAB builds succeeded (92,414,386 and 90,175,317 bytes). They have not been installed or exercised on a phone. `flutter.targetSdkVersion`/`flutter.minSdkVersion` are used from the Flutter Gradle plugin; verify final resolved SDK values before submission.
+- `keytool` verified the upload certificate SHA-256 as `9A:02:84:93:C7:1D:6A:9F:7F:E4:A1:C6:33:3A:2B:8D:CC:A2:90:DE:7E:51:61:66:1A:42:D6:D0:9B:A1:D5:E5`; it exactly matches the second fingerprint already in `assetlinks.json`. The other fingerprint remains present for debug. Add the Play App Signing SHA-256 later.
 - Release repeat steps are in `tools/release.md`. GitHub repository `Mansourmohamed1/teamna` was observed public, but `gh` is not installed and no APK exists. No GitHub release was created.
 - No Firebase Hosting deploy was run. No irreversible publishing action was taken.
 
@@ -78,16 +88,19 @@ flowchart LR
 | Command | Result |
 |---|---|
 | `flutter analyze --no-pub` | Completed; 355 analyzer issues reported. Visible output is dominated by informational `package:flutter/material.dart` deprecation notices; the full output was truncated. |
-| `flutter test` | 139 passed, 31 failed. Visible failures include Explore and project workspace widget expectations/exceptions. Test files/source were not changed as part of this release work, so failures appear unrelated to landing/package edits, but no clean baseline run was available to prove they predate this work. |
-| `flutter build apk --release` | Failed: missing Google Services client for `com.teamna.app`. |
-| `flutter build appbundle --release` | Failed for the same Firebase Android configuration issue. |
-| Local landing preview | Home page loaded and key sections/links were visible in browser accessibility tree. No Lighthouse or multi-viewport visual pass completed. |
+| `flutter test` | 139 passed, 31 failed. 27 widget assertion/layout/state failures; 4 test-file loading errors (no `main()`). No observed link to package ID/Firebase config; baseline provenance not provable. |
+| `flutter build apk --release` | Passed; 92,414,386 bytes (about 88.1 MiB). |
+| `flutter build appbundle --release` | Passed; 90,175,317 bytes (about 86.0 MiB). |
+| Landing browser matrix | 24 local cases, no horizontal overflow; project and invite banners visible. User screenshot source folder was absent; gallery stays placeholder-based. |
+| Lighthouse | Mobile: Perf 87, Accessibility 100, Best Practices 100, SEO 100. Desktop: 100 in all four categories. |
+
+The four test files that fail at loading are `test/features/project_workspace/meeting_room_phase4_test.dart`, `meeting_room_ui_integration_test.dart`, `pending_meeting_creation_test.dart`, and `test/widget_test.dart`. The other 27 failures are assertions in Explore/Home, project workspace, profile skill/link sections, and task/workspace widget tests. The test log contains no package/Firebase configuration error.
 
 ## Remaining work, in priority order
 
 ### P0 — before a release candidate
 
-1. Register `com.teamna.app` with Firebase, install the matching Google Services file, and regenerate/check FlutterFire configuration. Then rebuild APK/AAB and test both on a device.
+1. Install-test the release APK on a phone, including sign-in, Explore and Android App Links.
 2. Fix the 31 failing Flutter tests; rerun the complete test suite and analyze, retaining full logs for triage.
 3. Implement and test actual in-app account deletion and complete privacy policy TODOs/contact email.
 4. Capture clean screenshots with fake/demo accounts; replace landing gallery placeholders and review the Play feature graphic/listing.
@@ -95,7 +108,7 @@ flowchart LR
 
 ### P1 — before public launch
 
-1. Validate the landing page at 360, 768 and 1280 px in EN/AR and light/dark modes; run Lighthouse and fix any measured accessibility, performance, or SEO issues.
+1. Improve mobile Lighthouse performance from 87 to the 90 target; rerun the full 360/768/1280 EN/AR light/dark matrix after any layout change.
 2. Verify `/privacy`, `/delete-account`, static image delivery, `assetlinks.json` MIME/fingerprints, and APK download after an owner-approved Hosting deploy.
 3. Test Calendar/Meet create, reschedule, cancellation, participants, permission denial, expired OAuth and offline/error paths with real test accounts.
 4. Complete Play Console Data Safety, content rating, target audience, app access, and testing declarations from the final production configuration.
@@ -117,7 +130,10 @@ flowchart LR
 | 5 | `66790fd` | Release signing fingerprint added to App Links; local signing credentials remain ignored. |
 | 6 | `24820aa` | Repeatable release instructions added. |
 | 8 | `1873a4d` | Play checklist and feature graphic. |
-| 9 | Pending | This project status report. |
+| 9 | In progress | This follow-up project status report. |
 
-Steps 7 (Hosting deploy/verification) and GitHub publication were not performed: Hosting deploy requires the user’s explicit approval, while the release build is blocked and `gh` is unavailable.
+| A | `2e68d4a` | Landing UI polish, compact logo mark, robots/sitemap, and local visual validation. |
+| B | `c540700` | Privacy and deletion pages aligned with the landing design. |
+
+The user approved Hosting deployment, GitHub publication, and account deletion implementation. Hosting deployed; `/`, `/p/test123`, `/invite?projectId=a&inviteId=b`, `/privacy`, and `/delete-account` returned 200. `assetlinks.json` returned `application/json` and includes debug plus verified upload fingerprints. The release APK installed/launched and App Links verified on the Android 13 emulator. The live download link is still blank because `gh` CLI/auth is unavailable. Account deletion still needs a safe backend/data policy: Firestore rules deny user-root deletion and only a project’s primary leader can delete a membership; a leader cannot remove themselves. Firebase Functions are unavailable on the current Spark plan. A Worker-based admin cleanup would require a defined recursive/shared-content policy and verified service-account Auth/Firestore/Storage permissions. No partial client-only deletion was added because it could remove Firebase Auth while leaving protected or shared data behind.
 
