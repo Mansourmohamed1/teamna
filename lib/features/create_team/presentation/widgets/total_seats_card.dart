@@ -22,14 +22,18 @@ class TotalSeatsCard extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            'Total open seats',
-            style: TextStyles.caption2.copyWith(
-              fontFamily: AppFonts.Poppins,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
+          Expanded(
+            child: Text(
+              'Total open seats',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyles.caption2.copyWith(
+                fontFamily: AppFonts.Poppins,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
+          SizedBox(width: 8.w),
           Text(
             '$totalSeats ${totalSeats == 1 ? 'seat' : 'seats'}',
             style: TextStyles.body.copyWith(

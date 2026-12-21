@@ -76,4 +76,99 @@ class WorkspaceManagementRepositoryImpl
     handoffId: handoffId,
     actorId: actorId,
   );
+  @override
+  Future<String> createProjectInvitation({
+    required String projectId,
+    required String actorId,
+    String roleTitle = 'Member',
+    String? roleId,
+    String invitationType = 'general',
+    int maxUses = 1,
+    int expiresInDays = 7,
+  }) => _remote.createProjectInvitation(
+    projectId: projectId,
+    actorId: actorId,
+    roleTitle: roleTitle,
+    roleId: roleId,
+    invitationType: invitationType,
+    maxUses: maxUses,
+    expiresInDays: expiresInDays,
+  );
+
+  @override
+  Future<void> revokeProjectInvitation({
+    required String projectId,
+    required String inviteId,
+    required String actorId,
+  }) => _remote.revokeProjectInvitation(
+    projectId: projectId,
+    inviteId: inviteId,
+    actorId: actorId,
+  );
+  @override
+  Future<void> acceptProjectInvitation({
+    required String projectId,
+    required String inviteId,
+    required String actorId,
+  }) => _remote.acceptProjectInvitation(
+    projectId: projectId,
+    inviteId: inviteId,
+    actorId: actorId,
+  );
+
+  @override
+  Future<void> upsertRequiredRole({
+    required String projectId,
+    required String actorId,
+    String? roleId,
+    required String title,
+    required String subtitle,
+    required String category,
+    required int totalSeats,
+    String? trackId,
+    List<String> skills = const [],
+  }) => _remote.upsertRequiredRole(
+    projectId: projectId,
+    actorId: actorId,
+    roleId: roleId,
+    title: title,
+    subtitle: subtitle,
+    category: category,
+    totalSeats: totalSeats,
+    trackId: trackId,
+    skills: skills,
+  );
+
+  @override
+  Future<void> deleteRequiredRole({
+    required String projectId,
+    required String actorId,
+    required String roleId,
+  }) => _remote.deleteRequiredRole(
+    projectId: projectId,
+    actorId: actorId,
+    roleId: roleId,
+  );
+
+  @override
+  Future<void> addProjectTrack({
+    required String projectId,
+    required String actorId,
+    required String trackId,
+  }) => _remote.addProjectTrack(
+    projectId: projectId,
+    actorId: actorId,
+    trackId: trackId,
+  );
+
+  @override
+  Future<void> removeProjectTrack({
+    required String projectId,
+    required String actorId,
+    required String trackId,
+  }) => _remote.removeProjectTrack(
+    projectId: projectId,
+    actorId: actorId,
+    trackId: trackId,
+  );
 }

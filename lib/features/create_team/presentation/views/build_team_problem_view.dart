@@ -13,6 +13,8 @@ import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_stack_view.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/create_team_route_transition.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/create_team_step_header.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/custom_labeled_text_field.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/project_cover_upload_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/selectable_chip_group.dart';
@@ -64,11 +66,8 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
       );
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => BlocProvider.value(
-            value: cubit,
-            child: const BuildTeamStackView(),
-          ),
+        createTeamSlideFadeRoute(
+          BlocProvider.value(value: cubit, child: const BuildTeamStackView()),
         ),
       );
     }
@@ -153,68 +152,67 @@ class _BuildTeamProblemViewState extends State<BuildTeamProblemView> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'What problem are you solving?',
-                                  style: TextStyles.headline2.copyWith(
-                                    fontFamily: AppFonts.Poppins,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
-                                    height: 1.25,
-                                  ),
-                                ),
-                                SizedBox(height: AppSizes.sm.h),
-                                Text(
-                                  'A clear problem helps the right people say yes.',
-                                  style: TextStyles.caption.copyWith(
-                                    fontFamily: AppFonts.Poppins,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                                ),
-                                SizedBox(height: AppSizes.xxl.h),
-                                CustomLabeledTextField(
-                                  label: 'Project name',
-                                  hintText: 'Campus Carpool',
-                                  controller: projectNameController,
-                                  prefixIcon: Icons.edit_outlined,
-                                  validator: (val) => AppValidators.required(
-                                    val,
-                                    message: 'Project name is required',
-                                  ),
+                                const CreateTeamStepHeader(
+                                  step: 1,
+                                  totalSteps: 5,
+                                  title: 'What problem are you solving?',
+                                  subtitle: 'A clear problem helps the right people say yes.',
+                                  icon: Icons.lightbulb_outline_rounded,
                                 ),
                                 SizedBox(height: AppSizes.xl.h),
-                                CustomLabeledTextField(
-                                  label: 'Problem statement',
-                                  hintText: 'Students lose hours every week to unreliable transport...',
-                                  controller: problemStatementController,
-                                  maxLines: 5,
-                                  validator: (val) => AppValidators.required(
-                                    val,
-                                    message: 'Problem statement is required',
+                                CreateTeamSectionCard(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      CustomLabeledTextField(
+                                        label: 'Project name',
+                                        hintText: 'Campus Carpool',
+                                        controller: projectNameController,
+                                        prefixIcon: Icons.edit_outlined,
+                                        validator: (val) =>
+                                            AppValidators.required(
+                                              val,
+                                              message:
+                                                  'Project name is required',
+                                            ),
+                                      ),
+                                      SizedBox(height: AppSizes.lg.h),
+                                      CustomLabeledTextField(
+                                        label: 'Problem statement',
+                                        hintText: 'Students lose hours every week to unreliable transport...',
+                                        controller: problemStatementController,
+                                        maxLines: 5,
+                                        validator: (val) =>
+                                            AppValidators.required(
+                                              val,
+                                              message: 'Problem statement is required',
+                                            ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                SizedBox(height: AppSizes.xxl.h),
-                                SelectableChipGroup(
-                                  title: 'Domain',
-                                  titleStyle: TextStyles.body.copyWith(
-                                    fontFamily: AppFonts.Poppins,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
-                                    fontWeight: FontWeight.w700,
+                                SizedBox(height: AppSizes.lg.h),
+                                CreateTeamSectionCard(
+                                  child: SelectableChipGroup(
+                                    title: 'Domain',
+                                    titleStyle: TextStyles.body.copyWith(
+                                      fontFamily: AppFonts.Poppins,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    items: domains,
+                                    selectedItems: matchedDomain.trim().isEmpty
+                                        ? const {}
+                                        : {matchedDomain},
+                                    singleSelect: true,
+                                    otherHintText: 'Enter custom domain (e.g. AgriTech)...',
+                                    onItemToggle: cubit.selectDomain,
                                   ),
-                                  items: domains,
-                                  selectedItems: matchedDomain.trim().isEmpty
-                                      ? const {}
-                                      : {matchedDomain},
-                                  singleSelect: true,
-                                  otherHintText:
-                                      'Enter custom domain (e.g. AgriTech)...',
-                                  onItemToggle: cubit.selectDomain,
                                 ),
-                                SizedBox(height: AppSizes.xxl.h),
+                                SizedBox(height: AppSizes.lg.h),
                                 ProjectCoverUploadCard(
                                   domain: form.selectedDomain,
                                   projectName:

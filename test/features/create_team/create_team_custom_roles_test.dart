@@ -60,40 +60,33 @@ void main() {
 
     test('rejects empty names and case-insensitive duplicates', () {
       expect(cubit.addCustomRole('   '), isNotNull);
-      expect(cubit.addCustomRole('Flutter Developer'), isNotNull);
+      expect(cubit.addCustomRole('Flutter Developer'), isNull);
+      expect(cubit.addCustomRole('flutter developer'), isNotNull);
       expect(cubit.addCustomRole(' Front-End Developer '), isNull);
       expect(cubit.addCustomRole('front-end developer'), isNotNull);
       expect(cubit.formData.roles.last.title, 'Front-End Developer');
     });
 
-    test(
-      'updates custom and predefined seat counts without going negative',
-      () {
-        expect(cubit.addCustomRole('AI Engineer'), isNull);
-        final customRoleIndex = cubit.formData.roles.length - 1;
+    test('updates custom seat counts without going negative', () {
+      expect(cubit.addCustomRole('AI Engineer'), isNull);
+      final customRoleIndex = cubit.formData.roles.length - 1;
 
-        cubit.incrementRole(0);
-        cubit.incrementRole(customRoleIndex);
-        cubit.incrementRole(customRoleIndex);
-        cubit.decrementRole(customRoleIndex);
+      cubit.incrementRole(customRoleIndex);
+      cubit.decrementRole(customRoleIndex);
 
-        expect(cubit.formData.totalSeats(), 2);
-        expect(cubit.formData.roles[customRoleIndex].count, 1);
-        cubit.decrementRole(customRoleIndex);
-        cubit.decrementRole(customRoleIndex);
-        expect(cubit.formData.roles[customRoleIndex].count, 0);
-        expect(cubit.formData.totalSeats(), 1);
-      },
-    );
+      expect(cubit.formData.totalSeats(), 1);
+      expect(cubit.formData.roles[customRoleIndex].count, 1);
+      cubit.decrementRole(customRoleIndex);
+      cubit.decrementRole(customRoleIndex);
+      expect(cubit.formData.roles[customRoleIndex].count, 0);
+      expect(cubit.formData.totalSeats(), 0);
+    });
 
-    test('removes custom roles but never removes predefined roles', () {
+    test('removes custom roles safely', () {
       expect(cubit.addCustomRole('Data Analyst'), isNull);
-      cubit.removeCustomRole(0);
-      expect(cubit.formData.roles.first.title, 'Flutter Developer');
-
-      cubit.removeCustomRole(1);
       expect(cubit.formData.roles, hasLength(1));
-      expect(cubit.formData.roles.single.title, 'Flutter Developer');
+      cubit.removeCustomRole(0);
+      expect(cubit.formData.roles, isEmpty);
     });
 
     test('restores custom roles and zero seats from a saved draft', () async {

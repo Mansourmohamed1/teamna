@@ -11,6 +11,7 @@ class RoleCounterCard extends StatelessWidget {
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
   final VoidCallback? onRemove;
+  final VoidCallback? onEdit;
 
   const RoleCounterCard({
     super.key,
@@ -18,6 +19,7 @@ class RoleCounterCard extends StatelessWidget {
     required this.onIncrement,
     required this.onDecrement,
     this.onRemove,
+    this.onEdit,
   });
 
   IconData getIcon(String category) {
@@ -77,49 +79,110 @@ class RoleCounterCard extends StatelessWidget {
           width: isSelected ? 1.5 : 1,
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44.w,
-            height: 44.w,
-            decoration: BoxDecoration(
-              color: _getBgColor(role.category), // هنا الاستدعاء
-              borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-            ),
-            child: Icon(
-              getIcon(role.category), // هنا الاستدعاء
-              color: _getIconColor(role.category), // هنا الاستدعاء
-              size: AppSizes.iconMedium.sp,
-            ),
-          ),
-          SizedBox(width: AppSizes.md.w),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  role.title,
-                  style: TextStyles.caption.copyWith(
-                    fontFamily: AppFonts.Poppins,
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42.w,
+                height: 42.w,
+                decoration: BoxDecoration(
+                  color: _getBgColor(role.category),
+                  borderRadius: BorderRadius.circular(AppSizes.radiusLg),
                 ),
-                SizedBox(height: 2.h),
-                Text(
-                  role.subtitle,
+                child: Icon(
+                  getIcon(role.category),
+                  color: _getIconColor(role.category),
+                  size: AppSizes.iconMedium.sp,
+                ),
+              ),
+              SizedBox(width: AppSizes.md.w),
+              Expanded(
+                child: Wrap(
+                  spacing: 6.w,
+                  runSpacing: 4.h,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      role.title,
+                      style: TextStyles.caption.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 7.w,
+                        vertical: 2.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.lightPurpleColor,
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        role.sourceLabel,
+                        style: TextStyles.caption2.copyWith(
+                          fontFamily: AppFonts.Poppins,
+                          fontSize: 9.5.sp,
+                          color: AppColors.primaryColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (onEdit != null)
+                IconButton(
+                  onPressed: onEdit,
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    size: 18.sp,
+                    color: AppColors.primaryColor,
+                  ),
+                  tooltip: 'Edit role & skills',
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints.tightFor(
+                    width: 34.w,
+                    height: 34.w,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              if (onRemove != null)
+                IconButton(
+                  onPressed: onRemove,
+                  icon: const Icon(Icons.close_rounded),
+                  iconSize: 16.sp,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints.tightFor(
+                    width: 34.w,
+                    height: 34.w,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
+          ),
+          SizedBox(height: 10.h),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  role.skills.isEmpty
+                      ? role.subtitle
+                      : '${role.skills.length} skills · ${role.skills.take(2).map((s) => s.name).join(', ')}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-              ],
-            ),
-          ),
-
-          Row(
-            children: [
+              ),
+              SizedBox(width: 8.w),
               _CounterCircleButton(
                 icon: Icons.remove,
                 onTap: isSelected ? onDecrement : null,
@@ -129,9 +192,9 @@ class RoleCounterCard extends StatelessWidget {
                     : AppColors.blurcl,
                 hasBorder: true,
               ),
-              SizedBox(width: 12.w),
-              SizedBox(
-                width: 16.w,
+              SizedBox(width: 10.w),
+              ConstrainedBox(
+                constraints: BoxConstraints(minWidth: 22.w),
                 child: Text(
                   '${role.count}',
                   textAlign: TextAlign.center,
@@ -144,7 +207,7 @@ class RoleCounterCard extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(width: 12.w),
+              SizedBox(width: 10.w),
               _CounterCircleButton(
                 icon: Icons.add,
                 onTap: onIncrement,
@@ -156,21 +219,6 @@ class RoleCounterCard extends StatelessWidget {
                     : AppColors.primaryColor,
                 hasBorder: false,
               ),
-              if (onRemove != null) ...[
-                SizedBox(width: 4.w),
-                IconButton(
-                  onPressed: onRemove,
-                  icon: const Icon(Icons.close_rounded),
-                  iconSize: 16.sp,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  padding: EdgeInsets.zero,
-                  constraints: BoxConstraints.tightFor(
-                    width: 28.w,
-                    height: 28.w,
-                  ),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
             ],
           ),
         ],

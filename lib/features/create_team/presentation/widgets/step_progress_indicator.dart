@@ -19,7 +19,9 @@ class StepProgressIndicator extends StatelessWidget {
       children: List.generate(totalSteps, (index) {
         final isActive = index < currentStep;
         return Expanded(
-          child: Container(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
             height: 4.h,
             margin: EdgeInsets.only(
               right: index < totalSteps - 1 ? AppSizes.sm.w : 0,

@@ -9,6 +9,7 @@ import 'package:t2mna/core/theme/app_text_style.dart';
 class ProjectReviewSummaryCard extends StatelessWidget {
   final String projectName;
   final String domain;
+  final String mainTrack;
   final String stack;
   final String openSeats;
   final String commitment;
@@ -21,6 +22,7 @@ class ProjectReviewSummaryCard extends StatelessWidget {
     super.key,
     required this.projectName,
     required this.domain,
+    this.mainTrack = '',
     required this.stack,
     required this.openSeats,
     required this.commitment,
@@ -99,6 +101,10 @@ class ProjectReviewSummaryCard extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: AppSizes.lg.h),
+                if (mainTrack.trim().isNotEmpty) ...[
+                  _ReviewDetailRow(label: 'Main track', value: mainTrack),
+                  SizedBox(height: 14.h),
+                ],
                 _ReviewDetailRow(label: 'Stack', value: stack),
                 SizedBox(height: 14.h),
                 _ReviewDetailRow(label: 'Open seats', value: openSeats),

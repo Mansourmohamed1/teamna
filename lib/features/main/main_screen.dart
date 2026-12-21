@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/di/injection.dart';
+import 'package:t2mna/core/services/deep_link_service.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
@@ -30,6 +31,7 @@ class _MainScreenState extends State<MainScreen> {
   late int _selectedIndex;
   late final List<Widget?> _screens;
   late final HomeCubit _homeCubit;
+  bool _deepLinkReady = false;
 
   @override
   void initState() {
@@ -38,6 +40,11 @@ class _MainScreenState extends State<MainScreen> {
     _homeCubit = getIt<HomeCubit>()..loadHomeData();
     _screens = List<Widget?>.filled(4, null);
     _screens[_selectedIndex] = _createTab(_selectedIndex);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _deepLinkReady = true;
+      DeepLinkService.instance.mainScreenReady();
+    });
   }
 
   Widget _createTab(int index) {
@@ -68,6 +75,7 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   void dispose() {
+    if (_deepLinkReady) DeepLinkService.instance.mainScreenGone();
     _homeCubit.close();
     super.dispose();
   }

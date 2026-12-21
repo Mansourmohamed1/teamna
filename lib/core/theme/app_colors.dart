@@ -16,7 +16,6 @@ class AppColors {
   static const Color lighRedColor = Color(0xFFFBDCD9);
   static const Color orangeColor = Color(0xFFFF8A24);
   static const Color offwhite = Color(0xFFECF1F6);
-  static const Color whitegray = Color(0xFFF6FF6);
   static const Color bordercl = Color(0xFFE9EBED);
   static const Color bottomcl = Color(0xFFFEFEFE);
   static const Color blurcl = Color(0xFFA7AEC1);

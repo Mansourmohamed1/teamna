@@ -1,9 +1,12 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
+import 'package:t2mna/core/routes/app_routes.dart';
+import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
@@ -25,6 +28,7 @@ class WorkspaceOverview extends StatelessWidget {
   final VoidCallback? onOpenTeam;
   final VoidCallback? onOpenApplications;
   final ValueChanged<int?>? onOpenBoard;
+  final VoidCallback? onOpenMeetings;
 
   const WorkspaceOverview({
     super.key,
@@ -32,6 +36,7 @@ class WorkspaceOverview extends StatelessWidget {
     this.onOpenTeam,
     this.onOpenApplications,
     this.onOpenBoard,
+    this.onOpenMeetings,
   });
 
   @override
@@ -170,6 +175,27 @@ class WorkspaceOverview extends StatelessWidget {
                   )
                   .animate()
                   .fadeIn(delay: 125.ms, duration: 220.ms)
+                  .slideY(begin: 0.04, end: 0),
+              SizedBox(height: 18.h),
+              _WorkspaceMeetingRoomCard(
+                    onTap:
+                        onOpenMeetings ??
+                        () {
+                          final actorId =
+                              FirebaseAuth.instance.currentUser?.uid ?? '';
+                          Navigator.of(context).pushNamed(
+                            RouteNames.meetingRoom,
+                            arguments: MeetingRoomRouteArguments(
+                              projectId: summary.project.id,
+                              actorId: actorId,
+                              isPrimaryLeader:
+                                  summary.project.createdByUserId == actorId,
+                            ),
+                          );
+                        },
+                  )
+                  .animate()
+                  .fadeIn(delay: 140.ms, duration: 220.ms)
                   .slideY(begin: 0.04, end: 0),
               SizedBox(height: 18.h),
               RecentActivitySection(summary: summary, onTaskTap: showTaskDetail)
@@ -312,6 +338,75 @@ class _OverviewStatusView extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _WorkspaceMeetingRoomCard extends StatelessWidget {
+  const _WorkspaceMeetingRoomCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20.r),
+        child: Container(
+          padding: EdgeInsets.all(16.w),
+          decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
+          child: Row(
+            children: [
+              Container(
+                width: 44.w,
+                height: 44.w,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14.r),
+                ),
+                child: Icon(
+                  Icons.video_call_rounded,
+                  color: AppColors.primaryColor,
+                  size: 24.sp,
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Meeting Room',
+                      style: TextStyles.body.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5.sp,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      'Schedule team standups, join live calls, and track meeting status.',
+                      style: TextStyles.caption2.copyWith(
+                        fontFamily: AppFonts.Poppins,
+                        color: AppColors.greyColor,
+                        fontSize: 11.5.sp,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16.sp,
+                color: AppColors.primaryColor,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

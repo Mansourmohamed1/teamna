@@ -63,4 +63,92 @@ class WorkspaceManagementUseCases {
     handoffId: handoffId,
     actorId: actorId,
   );
+  Future<String> createProjectInvitation({
+    required String projectId,
+    required String actorId,
+    String roleTitle = 'Member',
+    String? roleId,
+    String invitationType = 'general',
+    int maxUses = 1,
+    int expiresInDays = 7,
+  }) => _repository.createProjectInvitation(
+    projectId: projectId,
+    actorId: actorId,
+    roleTitle: roleTitle,
+    roleId: roleId,
+    invitationType: invitationType,
+    maxUses: maxUses,
+    expiresInDays: expiresInDays,
+  );
+
+  Future<void> revokeProjectInvitation({
+    required String projectId,
+    required String inviteId,
+    required String actorId,
+  }) => _repository.revokeProjectInvitation(
+    projectId: projectId,
+    inviteId: inviteId,
+    actorId: actorId,
+  );
+  Future<void> acceptProjectInvitation({
+    required String projectId,
+    required String inviteId,
+    required String actorId,
+  }) => _repository.acceptProjectInvitation(
+    projectId: projectId,
+    inviteId: inviteId,
+    actorId: actorId,
+  );
+
+  Future<void> upsertRequiredRole({
+    required String projectId,
+    required String actorId,
+    String? roleId,
+    required String title,
+    required String subtitle,
+    required String category,
+    required int totalSeats,
+    String? trackId,
+    List<String> skills = const [],
+  }) => _repository.upsertRequiredRole(
+    projectId: projectId,
+    actorId: actorId,
+    roleId: roleId,
+    title: title,
+    subtitle: subtitle,
+    category: category,
+    totalSeats: totalSeats,
+    trackId: trackId,
+    skills: skills,
+  );
+
+  Future<void> deleteRequiredRole({
+    required String projectId,
+    required String actorId,
+    required String roleId,
+  }) => _repository.deleteRequiredRole(
+    projectId: projectId,
+    actorId: actorId,
+    roleId: roleId,
+  );
+
+  Future<void> addProjectTrack({
+    required String projectId,
+    required String actorId,
+    required String trackId,
+  }) => _repository.addProjectTrack(
+    projectId: projectId,
+    actorId: actorId,
+    trackId: trackId,
+  );
+
+  Future<void> removeProjectTrack({
+    required String projectId,
+    required String actorId,
+    required String trackId,
+  }) => _repository.removeProjectTrack(
+    projectId: projectId,
+    actorId: actorId,
+    trackId: trackId,
+  );
 }

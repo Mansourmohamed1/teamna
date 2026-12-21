@@ -209,7 +209,15 @@ class _ProjectScreenBodyState extends State<_ProjectScreenBody> {
                 color: AppColors.primaryColor,
                 backgroundColor: Theme.of(context).colorScheme.surface,
                 onRefresh: () => _onRefresh(cubit),
-                child: CustomScrollView(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification.metrics.pixels >=
+                        notification.metrics.maxScrollExtent - 200) {
+                      cubit.loadMoreProjects();
+                    }
+                    return false;
+                  },
+                  child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverPadding(
@@ -479,6 +487,7 @@ class _ProjectScreenBodyState extends State<_ProjectScreenBody> {
                         ),
                     ],
                   ],
+                ),
                 ),
               ),
             ),

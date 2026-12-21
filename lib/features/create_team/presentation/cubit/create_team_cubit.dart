@@ -5,6 +5,8 @@ import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/core/shared/models/project_attachment_model.dart';
 import 'package:t2mna/features/Explore/domain/repositories/project_attachments_repository.dart';
 import 'package:t2mna/features/create_team/domain/entities/project_entity.dart';
+import 'package:t2mna/features/create_team/domain/entities/role_suggestion_engine.dart';
+import 'package:t2mna/features/create_team/domain/entities/tech_catalog_entity.dart';
 import 'package:t2mna/features/create_team/domain/entities/team_role_entity.dart';
 import 'package:t2mna/features/create_team/domain/usecases/get_team_options_usecase.dart';
 import 'package:t2mna/features/create_team/domain/usecases/save_project_usecase.dart';
@@ -56,10 +58,11 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
           ? pendingDraftRoles
           : formData.roles;
 
-      final mergedRoles = mergeRolesWithDraft(
-        baseRoles: options.availableRoles,
-        draftRoles: isEditingDraft ? draftRolesSource : const [],
-      );
+      final mergedRoles = isEditingDraft
+          ? (draftRolesSource.isNotEmpty
+                ? draftRolesSource
+                : const <TeamRoleEntity>[])
+          : formData.roles;
 
       String resolvedDomain;
       final desiredDomain = (pendingDraftDomain ?? formData.selectedDomain)
@@ -89,11 +92,14 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
           ? normalizeTermOption(pendingDraftTerm ?? formData.selectedTerm)
           : formData.selectedTerm;
 
+      // Critical: New projects start with NO selected track, specialization,
+      // technology, or generated role. Drafts preserve their saved selections.
       emitForm(
         formData.copyWith(
           availableDomains: options.domains,
           selectedDomain: resolvedDomain,
           techCategories: options.techCategories,
+          techCatalog: options.techCatalog,
           roles: mergedRoles,
           selectedHours: resolvedHours,
           selectedDuration: resolvedDuration,
@@ -104,6 +110,184 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
       debugPrint('Error loading team options: $e\n$stack');
       emit(CreateTeamError('Failed to load options: $e'));
     }
+  }
+
+  void toggleTrackExpanded(String trackId) {
+    final updated = Set<String>.from(formData.expandedTrackIds);
+    if (!updated.add(trackId)) {
+      updated.remove(trackId);
+    }
+    emitForm(formData.copyWith(expandedTrackIds: updated));
+  }
+
+  void toggleSpecialization(SpecializationCatalogItem spec) {
+    final updatedSpecs = Set<String>.from(formData.selectedSpecializationIds);
+    if (!updatedSpecs.add(spec.id)) {
+      updatedSpecs.remove(spec.id);
+    }
+    _applySpecializationChange(updatedSpecs);
+  }
+
+  void removeTrack(String trackId) {
+    final track = formData.effectiveCatalog.findTrack(trackId);
+    final updatedSpecs = Set<String>.from(formData.selectedSpecializationIds);
+    if (track != null) {
+      for (final spec in track.specializations) {
+        updatedSpecs.remove(spec.id);
+      }
+    }
+    _applySpecializationChange(updatedSpecs);
+  }
+
+  void clearSpecializations() {
+    _applySpecializationChange(
+      const <String>{},
+      updatedStacks: const <String>{},
+    );
+  }
+
+  String? addCustomTrack({
+    required String name,
+    String description = '',
+    List<String> specializations = const [],
+    List<String> skills = const [],
+  }) {
+    final cleanName = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (cleanName.isEmpty) return 'Track name is required.';
+    final norm = cleanName.toLowerCase();
+    final duplicate = formData.effectiveCatalog.tracks.any(
+      (t) => t.name.trim().toLowerCase() == norm,
+    );
+    if (duplicate) {
+      return 'A track named "$cleanName" already exists.';
+    }
+
+    final trackId =
+        'custom_track_${DateTime.now().millisecondsSinceEpoch}_${norm.replaceAll(RegExp(r'[^a-z0-9]+'), '_')}';
+    final entry = CustomTrackEntry(
+      id: trackId,
+      name: cleanName,
+      description: description.trim(),
+      specializationNames: specializations
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList(),
+      skillNames: skills
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList(),
+    );
+    final updatedCustomTracks = [...formData.customTracks, entry];
+    formData = formData.copyWith(customTracks: updatedCustomTracks);
+
+    // Automatically select the custom track's specializations if provided.
+    final customTrackCatalog = entry.toTrackCatalogItem();
+    final updatedSpecs = Set<String>.from(formData.selectedSpecializationIds);
+    for (final spec in customTrackCatalog.specializations) {
+      updatedSpecs.add(spec.id);
+    }
+    _applySpecializationChange(updatedSpecs);
+    return null;
+  }
+
+  void _applySpecializationChange(
+    Set<String> updatedSpecs, {
+    Set<String>? updatedStacks,
+  }) {
+    final catalog = formData.effectiveCatalog;
+    final stacksToUse = updatedStacks ?? formData.selectedStacks;
+    final updatedTracks = <String>{};
+    String primaryTrackId = '';
+    String primaryTrackName = '';
+    for (final track in catalog.tracks) {
+      final hasSpec = track.specializations.any(
+        (s) => updatedSpecs.contains(s.id),
+      );
+      if (hasSpec) {
+        updatedTracks.add(track.id);
+        if (primaryTrackId.isEmpty) {
+          primaryTrackId = track.id;
+          primaryTrackName = track.name;
+        }
+      }
+    }
+
+    final result = RoleSuggestionEngine.reconcile(
+      catalog: catalog,
+      selectedSpecIds: updatedSpecs,
+      currentRoles: formData.roles,
+      dismissedRoleKeys: formData.dismissedGeneratedRoleKeys,
+      selectedTechNames: stacksToUse,
+    );
+    pendingDraftRoles = result.activeRoles;
+
+    emitForm(
+      formData.copyWith(
+        selectedTrackIds: updatedTracks,
+        selectedSpecializationIds: updatedSpecs,
+        selectedStacks: stacksToUse,
+        selectedMainTrackId: primaryTrackId,
+        selectedMainTrackName: primaryTrackName,
+        roles: result.activeRoles,
+        availableSuggestions: result.dismissedSuggestions,
+      ),
+    );
+  }
+
+  void restoreSuggestedRole(TeamRoleEntity role) {
+    final key = role.identityKey;
+    final titleKey = role.title.trim().toLowerCase();
+    final updatedDismissed =
+        Set<String>.from(formData.dismissedGeneratedRoleKeys)
+          ..remove(key)
+          ..remove(titleKey);
+    final alreadyExists = formData.roles.any(
+      (r) => r.identityKey == key || r.title.trim().toLowerCase() == titleKey,
+    );
+    final updatedRoles = alreadyExists
+        ? formData.roles
+        : [...formData.roles, role];
+    final updatedAvailable = formData.availableSuggestions
+        .where(
+          (r) =>
+              r.identityKey != key && r.title.trim().toLowerCase() != titleKey,
+        )
+        .toList();
+    pendingDraftRoles = updatedRoles;
+    emitForm(
+      formData.copyWith(
+        roles: updatedRoles,
+        dismissedGeneratedRoleKeys: updatedDismissed,
+        availableSuggestions: updatedAvailable,
+      ),
+    );
+  }
+
+  void updateRoleDetails({
+    required int index,
+    String? title,
+    List<ProjectSkillRequirement>? skills,
+  }) {
+    if (index < 0 || index >= formData.roles.length) return;
+    final updatedRoles = List<TeamRoleEntity>.from(formData.roles);
+    final current = updatedRoles[index];
+    updatedRoles[index] = current.copyWith(
+      title: title?.trim().isNotEmpty == true ? title!.trim() : current.title,
+      skills: skills ?? current.skills,
+      isManuallyModified: true,
+    );
+    pendingDraftRoles = updatedRoles;
+    emitForm(formData.copyWith(roles: updatedRoles));
+  }
+
+  void selectMainTrack(TrackCatalogItem track) {
+    if (track.id == formData.selectedMainTrackId) return;
+    emitForm(
+      formData.copyWith(
+        selectedMainTrackId: track.id,
+        selectedMainTrackName: track.name,
+      ),
+    );
   }
 
   void updateProblemInfo({
@@ -138,14 +322,20 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     } else {
       updated.add(cleanStack);
     }
-    emitForm(formData.copyWith(selectedStacks: updated));
+    _applySpecializationChange(
+      formData.selectedSpecializationIds,
+      updatedStacks: updated,
+    );
   }
 
   void incrementRole(int index) {
     if (index < 0 || index >= formData.roles.length) return;
     final updatedRoles = List.of(formData.roles);
     final role = updatedRoles[index];
-    updatedRoles[index] = role.copyWith(count: role.count + 1);
+    updatedRoles[index] = role.copyWith(
+      count: role.count + 1,
+      isManuallyModified: true,
+    );
     pendingDraftRoles = updatedRoles;
     emitForm(formData.copyWith(roles: updatedRoles));
   }
@@ -155,10 +345,37 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     final updatedRoles = List.of(formData.roles);
     final role = updatedRoles[index];
     if (role.count > 0) {
-      updatedRoles[index] = role.copyWith(count: role.count - 1);
+      updatedRoles[index] = role.copyWith(
+        count: role.count - 1,
+        isManuallyModified: true,
+      );
       pendingDraftRoles = updatedRoles;
       emitForm(formData.copyWith(roles: updatedRoles));
     }
+  }
+
+  void removeRole(int index) {
+    if (index < 0 || index >= formData.roles.length) return;
+    final removed = formData.roles[index];
+    final updatedRoles = List<TeamRoleEntity>.from(formData.roles)
+      ..removeAt(index);
+    final updatedDismissed = Set<String>.from(
+      formData.dismissedGeneratedRoleKeys,
+    );
+    if (removed.isGenerated) {
+      updatedDismissed.add(removed.identityKey);
+    }
+    final updatedAvailable = removed.isGenerated
+        ? [...formData.availableSuggestions, removed]
+        : formData.availableSuggestions;
+    pendingDraftRoles = updatedRoles;
+    emitForm(
+      formData.copyWith(
+        roles: updatedRoles,
+        dismissedGeneratedRoleKeys: updatedDismissed,
+        availableSuggestions: updatedAvailable,
+      ),
+    );
   }
 
   String? addCustomRole(String title) {
@@ -178,10 +395,20 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
           title: cleanTitle,
           subtitle: 'Custom role',
           category: 'custom',
+          count: 1,
+          isManuallyModified: true,
         ),
       );
+    final updatedDismissed = Set<String>.from(
+      formData.dismissedGeneratedRoleKeys,
+    )..remove(normalizedTitle);
     pendingDraftRoles = updatedRoles;
-    emitForm(formData.copyWith(roles: updatedRoles));
+    emitForm(
+      formData.copyWith(
+        roles: updatedRoles,
+        dismissedGeneratedRoleKeys: updatedDismissed,
+      ),
+    );
     return null;
   }
 
@@ -241,7 +468,14 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
             : formData.projectName,
         problemStatement: formData.problemStatement,
         domain: formData.selectedDomain,
+        mainTrackId: formData.selectedMainTrackId,
+        mainTrackName: formData.selectedMainTrackName,
+        selectedTrackIds: formData.selectedTrackIds.toList(),
+        selectedSpecializationIds: formData.selectedSpecializationIds.toList(),
+        customTracks: formData.customTracks,
+        dismissedRoleKeys: formData.dismissedGeneratedRoleKeys.toList(),
         techStack: formData.selectedStacks.toList(),
+        structuredTechnologies: formData.structuredTechnologies(),
         roles: formData.roles,
         hoursPerWeek: formData.selectedHours,
         duration: formData.selectedDuration,
@@ -329,6 +563,13 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
           )
         : pendingDraftRoles;
 
+    final restoredStacks = draft.structuredTechnologies.isNotEmpty
+        ? draft.structuredTechnologies
+              .map((t) => t.name.trim())
+              .where((n) => n.isNotEmpty)
+              .toSet()
+        : draft.techStack.toSet();
+
     emitForm(
       formData.copyWith(
         projectName: draft.projectName,
@@ -338,7 +579,17 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
             (formData.availableDomains.isNotEmpty
                 ? formData.availableDomains.first
                 : 'transport'),
-        selectedStacks: draft.techStack.toSet(),
+        selectedMainTrackId: (draft.mainTrackId ?? '').trim().isNotEmpty
+            ? draft.mainTrackId!.trim()
+            : formData.selectedMainTrackId,
+        selectedMainTrackName: (draft.mainTrackName ?? '').trim().isNotEmpty
+            ? draft.mainTrackName!.trim()
+            : formData.selectedMainTrackName,
+        selectedTrackIds: draft.selectedTrackIds.toSet(),
+        selectedSpecializationIds: draft.selectedSpecializationIds.toSet(),
+        customTracks: draft.customTracks,
+        dismissedGeneratedRoleKeys: draft.dismissedRoleKeys.toSet(),
+        selectedStacks: restoredStacks,
         roles: updatedRoles,
         selectedHours: pendingDraftHours != null
             ? normalizeHoursOption(pendingDraftHours!)

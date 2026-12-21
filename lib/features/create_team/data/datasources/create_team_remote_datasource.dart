@@ -6,10 +6,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
+import 'package:t2mna/core/constants/app_links.dart';
 import 'package:t2mna/core/services/upload/cloudinary_upload_service.dart';
 import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/features/create_team/data/models/project_model.dart';
 import 'package:t2mna/features/create_team/data/models/team_role_model.dart';
+import 'package:t2mna/features/create_team/domain/entities/master_track_catalog.dart';
+import 'package:t2mna/features/create_team/domain/entities/tech_catalog_entity.dart';
 import 'package:t2mna/features/create_team/domain/entities/team_option_data_entity.dart';
 
 abstract class CreateTeamRemoteDataSource {
@@ -47,10 +50,180 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     'webp',
   };
 
+  TechCatalogData? _cachedCatalog;
+  DateTime? _catalogFetchedAt;
+  static const Duration _catalogCacheTtl = Duration(minutes: 10);
+
+  static const TechCatalogData _fallbackCatalog = MasterTrackCatalog.catalog;
+
+  Future<TechCatalogData> _fetchCatalogWithCache() async {
+    final now = DateTime.now();
+    if (_cachedCatalog != null &&
+        _catalogFetchedAt != null &&
+        now.difference(_catalogFetchedAt!) < _catalogCacheTtl) {
+      return _cachedCatalog!;
+    }
+    try {
+      final results = await Future.wait([
+        _firestore
+            .collection('tracks')
+            .where('isActive', isEqualTo: true)
+            .get(),
+        _firestore
+            .collection('technologies')
+            .where('isActive', isEqualTo: true)
+            .get(),
+      ]);
+      final tracksSnap = results[0];
+      final techSnap = results[1];
+
+      if (tracksSnap.docs.isEmpty || techSnap.docs.isEmpty) {
+        return _fallbackCatalog;
+      }
+
+      final seenTechNames = <String>{};
+      final fallbackById = {for (final t in _fallbackCatalog.tracks) t.id: t};
+      final tracks =
+          tracksSnap.docs
+              .map((doc) {
+                final d = doc.data();
+                final name = (d['name'] ?? '').toString().trim();
+                if (name.isEmpty) return null;
+                final rawSpecs = d['specializations'];
+                List<SpecializationCatalogItem> specs = const [];
+                if (rawSpecs is List && rawSpecs.isNotEmpty) {
+                  specs = rawSpecs
+                      .whereType<Map>()
+                      .map((m) {
+                        final map = Map<String, dynamic>.from(m);
+                        final sName = (map['name'] ?? '').toString().trim();
+                        final sId = (map['id'] ?? sName.toLowerCase())
+                            .toString()
+                            .trim();
+                        if (sName.isEmpty) return null;
+                        final rawRoles = map['suggestedRoles'];
+                        final roles = rawRoles is List
+                            ? rawRoles
+                                  .whereType<Map>()
+                                  .map((r) {
+                                    final rm = Map<String, dynamic>.from(r);
+                                    final rTitle = (rm['title'] ?? '')
+                                        .toString()
+                                        .trim();
+                                    if (rTitle.isEmpty) return null;
+                                    return SuggestedRoleTemplate(
+                                      title: rTitle,
+                                      subtitle: (rm['subtitle'] ?? sName)
+                                          .toString()
+                                          .trim(),
+                                      category: (rm['category'] ?? doc.id)
+                                          .toString()
+                                          .trim(),
+                                      defaultCount:
+                                          (rm['defaultCount'] as num?)
+                                              ?.toInt() ??
+                                          1,
+                                    );
+                                  })
+                                  .whereType<SuggestedRoleTemplate>()
+                                  .toList()
+                            : <SuggestedRoleTemplate>[
+                                SuggestedRoleTemplate(
+                                  title: '$sName Specialist',
+                                  subtitle: '$name · $sName',
+                                  category: doc.id,
+                                ),
+                              ];
+                        return SpecializationCatalogItem(
+                          id: sId,
+                          trackId: doc.id,
+                          name: sName,
+                          description: (map['description'] ?? '')
+                              .toString()
+                              .trim(),
+                          suggestedTechIds:
+                              (map['suggestedTechIds'] as List?)
+                                  ?.map((e) => e.toString().trim())
+                                  .where((e) => e.isNotEmpty)
+                                  .toList() ??
+                              const [],
+                          suggestedRoles: roles,
+                          sortOrder: (map['sortOrder'] as num?)?.toInt() ?? 0,
+                          isActive: map['isActive'] != false,
+                        );
+                      })
+                      .whereType<SpecializationCatalogItem>()
+                      .where((s) => s.isActive)
+                      .toList();
+                } else if (fallbackById.containsKey(doc.id)) {
+                  specs = fallbackById[doc.id]!.specializations;
+                }
+                return TrackCatalogItem(
+                  id: doc.id,
+                  name: name,
+                  description: (d['description'] ?? '').toString().trim(),
+                  isActive: d['isActive'] != false,
+                  sortOrder: (d['sortOrder'] as num?)?.toInt() ?? 0,
+                  recommendedTechIds:
+                      (d['recommendedTechIds'] as List?)
+                          ?.map((e) => e.toString().trim())
+                          .where((e) => e.isNotEmpty)
+                          .toList() ??
+                      const [],
+                  specializations: specs,
+                );
+              })
+              .whereType<TrackCatalogItem>()
+              .toList()
+            ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+
+      final technologies =
+          techSnap.docs
+              .map((doc) {
+                final d = doc.data();
+                final name = (d['name'] ?? '').toString().trim();
+                if (name.isEmpty) return null;
+                final normalized = (d['normalizedName'] ?? name)
+                    .toString()
+                    .trim()
+                    .toLowerCase();
+                if (!seenTechNames.add(normalized)) return null;
+                return TechCatalogItem(
+                  id: doc.id,
+                  name: name,
+                  normalizedName: normalized,
+                  category: (d['category'] ?? 'General').toString().trim(),
+                  isActive: d['isActive'] != false,
+                  sortOrder: (d['sortOrder'] as num?)?.toInt() ?? 0,
+                );
+              })
+              .whereType<TechCatalogItem>()
+              .toList()
+            ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+
+      final catalog = TechCatalogData(
+        tracks: tracks,
+        technologies: technologies,
+        skills: _fallbackCatalog.skills,
+      );
+      _cachedCatalog = catalog;
+      _catalogFetchedAt = now;
+      return catalog;
+    } catch (e) {
+      debugPrint('Tech catalog fetch failed, using fallback: $e');
+      return _cachedCatalog ?? _fallbackCatalog;
+    }
+  }
+
   @override
   Future<TeamOptionsDataEntity> getTeamOptions() async {
-    return const TeamOptionsDataEntity(
-      domains: [
+    final catalog = await _fetchCatalogWithCache();
+    final grouped = <String, List<String>>{};
+    for (final tech in catalog.technologies) {
+      grouped.putIfAbsent(tech.category, () => <String>[]).add(tech.name);
+    }
+    return TeamOptionsDataEntity(
+      domains: const [
         'EdTech',
         'Health',
         'Transport',
@@ -58,13 +231,8 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
         'Social',
         'FinTech',
       ],
-      techCategories: {
-        'Mobile': ['Flutter', 'React Native', 'Kotlin'],
-        'Front-End': ['React', 'Vue', 'Angular'],
-        'Back-End': ['Firebase', 'Node.js', 'Django', 'Laravel'],
-        'Tools': ['Git', 'Figma', 'BLoC', 'Docker'],
-      },
-      availableRoles: [
+      techCategories: grouped,
+      availableRoles: const [
         TeamRoleModel(
           title: 'Flutter Developer',
           subtitle: 'Flutter · BLoC · Dart',
@@ -86,6 +254,7 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
           category: 'qa',
         ),
       ],
+      techCatalog: catalog,
     );
   }
 
@@ -180,17 +349,9 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
       newlyUploadedUrl = resolvedCoverUrl;
     }
 
-    final slug = project.projectName.trim().toLowerCase().replaceAll(
-      RegExp(r'[^a-z0-9]+'),
-      '-',
-    );
-    final shortId = docRef.id.length >= 5
-        ? docRef.id.substring(0, 5)
-        : docRef.id;
-    final generatedUrl =
-        (project.projectUrl != null && project.projectUrl!.trim().isNotEmpty)
-        ? project.projectUrl!.trim()
-        : 't2mna.app/p/$slug-$shortId';
+    // The share link is derived from the document id so it never goes stale
+    // when the project is renamed, and it always matches the landing page.
+    final generatedUrl = AppLinks.projectUri(docRef.id).toString();
 
     final modelWithUser = ProjectModel(
       id: docRef.id,
@@ -198,7 +359,14 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
       projectName: project.projectName,
       problemStatement: project.problemStatement,
       domain: project.domain,
+      mainTrackId: project.mainTrackId,
+      mainTrackName: project.mainTrackName,
+      selectedTrackIds: project.selectedTrackIds,
+      selectedSpecializationIds: project.selectedSpecializationIds,
+      customTracks: project.customTracks,
+      dismissedRoleKeys: project.dismissedRoleKeys,
       techStack: project.techStack,
+      structuredTechnologies: project.structuredTechnologies,
       roles: project.roles,
       hoursPerWeek: project.hoursPerWeek,
       duration: project.duration,
@@ -217,6 +385,7 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     );
     if (isExistingProject) {
       firestoreData.remove('createdAt');
+      firestoreData.remove('activeMembers');
       firestoreData['updatedAt'] = FieldValue.serverTimestamp();
     }
     batch.set(docRef, firestoreData, SetOptions(merge: true));
@@ -234,17 +403,43 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
       });
     }
 
+    Map<String, int> existingFilledSeats = {};
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> existingRoleDocs =
+        const [];
+    final existingIdByTitle = <String, String>{};
+    if (isExistingProject) {
+      // Never swallow read errors here: failing to read existing roles must abort
+      // the save rather than silently resetting filledSeats to 0.
+      final existingRoles = await docRef.collection('requiredRoles').get();
+      existingRoleDocs = existingRoles.docs;
+      for (final doc in existingRoleDocs) {
+        final filled = (doc.data()['filledSeats'] as num?)?.toInt() ?? 0;
+        existingFilledSeats[doc.id] = filled;
+        final existingTitle = (doc.data()['title'] ?? '')
+            .toString()
+            .trim()
+            .toLowerCase();
+        if (existingTitle.isNotEmpty) {
+          existingIdByTitle.putIfAbsent(existingTitle, () => doc.id);
+        }
+      }
+    }
+
     final activeRoleIds = <String>{};
+    var roleIndex = 0;
     for (final role in project.roles.where(
       (r) => r.count > 0 || r.category == 'custom',
     )) {
-      final normalizedRoleId = role.title.toLowerCase().replaceAll(
-        RegExp(r'[^a-z0-9]+'),
-        '_',
-      );
-      final baseRoleId = normalizedRoleId.isEmpty
-          ? 'custom_role'
-          : normalizedRoleId;
+      roleIndex++;
+      // Prefer persisted templateId, then existing doc ID by title, then new stable ID.
+      final stableTemplateId = role.templateId?.trim() ?? '';
+      final matchedExistingId =
+          existingIdByTitle[role.title.trim().toLowerCase()] ?? '';
+      final baseRoleId = stableTemplateId.isNotEmpty
+          ? stableTemplateId
+          : (matchedExistingId.isNotEmpty
+                ? matchedExistingId
+                : 'role_${DateTime.now().millisecondsSinceEpoch}_$roleIndex');
       var roleId = baseRoleId;
       var suffix = 2;
       while (activeRoleIds.contains(roleId)) {
@@ -253,19 +448,24 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
       }
       activeRoleIds.add(roleId);
       final roleRef = docRef.collection('requiredRoles').doc(roleId);
-      batch.set(roleRef, TeamRoleModel.fromEntity(role).toMap());
+      final roleMap = TeamRoleModel.fromEntity(role).toMap();
+      if (existingFilledSeats.containsKey(roleId)) {
+        roleMap.remove('filledSeats');
+      }
+      batch.set(roleRef, roleMap, SetOptions(merge: true));
     }
 
     if (isExistingProject) {
-      try {
-        final existingRoles = await docRef.collection('requiredRoles').get();
-        for (final doc in existingRoles.docs) {
-          if (!activeRoleIds.contains(doc.id)) {
-            batch.delete(doc.reference);
+      for (final doc in existingRoleDocs) {
+        if (!activeRoleIds.contains(doc.id)) {
+          final filled = (doc.data()['filledSeats'] as num?)?.toInt() ?? 0;
+          if (filled > 0) {
+            throw Exception(
+              'Cannot remove occupied role "${doc.data()['title'] ?? doc.id}" with $filled assigned member(s).',
+            );
           }
+          batch.delete(doc.reference);
         }
-      } catch (e) {
-        debugPrint('Existing role cleanup skipped: $e');
       }
     }
 
@@ -273,6 +473,23 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     batch.set(userRef, {
       'createdProjects': FieldValue.arrayUnion([docRef.id]),
     }, SetOptions(merge: true));
+
+    // Create independent pending suggestion records for custom tracks.
+    for (final customTrack in project.customTracks) {
+      final suggestionRef = _firestore.collection('trackSuggestions').doc();
+      batch.set(suggestionRef, {
+        'id': suggestionRef.id,
+        'proposedName': customTrack.name,
+        'normalizedName': customTrack.name.toLowerCase(),
+        'description': customTrack.description,
+        'proposedSpecializations': customTrack.specializationNames,
+        'proposedSkills': customTrack.skillNames,
+        'userId': user.uid,
+        'projectId': docRef.id,
+        'createdAt': FieldValue.serverTimestamp(),
+        'status': 'pending',
+      });
+    }
 
     try {
       await batch.commit();

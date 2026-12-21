@@ -58,18 +58,19 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBzkzr7ytUkV5J4DzT-xUdMQs9Tk7Tsedg',
-    appId: '1:882767410818:android:cd81ea36cde5952c70669b',
+    appId: '1:882767410818:android:6a564865959df61670669b',
     messagingSenderId: '882767410818',
     projectId: 't2mna-f4ab0',
     storageBucket: 't2mna-f4ab0.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCz-CpOLm3PrUCwdzfg6_GPbGnLE-7OQ0Q',
     appId: '1:882767410818:ios:8ada02c5ee1423f870669b',
     messagingSenderId: '882767410818',
     projectId: 't2mna-f4ab0',
     storageBucket: 't2mna-f4ab0.firebasestorage.app',
+    androidClientId: '882767410818-eoirdb1j8jvs6ahmqqqndo3tf320e24h.apps.googleusercontent.com',
+    iosClientId: '882767410818-j57gnsqmkn5rnsg3f5gi5oamcqb7fg50.apps.googleusercontent.com',
     iosBundleId: 'com.example.t2mna',
   );
 }

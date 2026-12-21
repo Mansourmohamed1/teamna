@@ -1,317 +1,1192 @@
 <!doctype html>
 <html lang="en" dir="ltr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Teamna — Find your people. Build real teams.</title>
-<meta name="description" content="Teamna connects developers, designers and creators from DEPI, NTI, ITI and universities to build real projects together.">
-<meta name="theme-color" content="#5B3AA8">
-<link rel="canonical" href="https://t2mna-f4ab0.web.app/">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://t2mna-f4ab0.web.app/">
-<meta property="og:title" content="Teamna — Find your people. Build real teams.">
-<meta property="og:description" content="Find projects, form teams and ship together.">
-<meta property="og:image" content="https://t2mna-f4ab0.web.app/img/og.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Teamna — Find your people. Build real teams.">
-<meta name="twitter:description" content="Find projects, form teams and ship together.">
-<meta name="twitter:image" content="https://t2mna-f4ab0.web.app/img/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"MobileApplication","name":"Teamna","operatingSystem":"Android","applicationCategory":"SocialNetworkingApplication","description":"Find teammates and build real projects together.","url":"https://t2mna-f4ab0.web.app/","image":"https://t2mna-f4ab0.web.app/img/og.png","inLanguage":["en","ar"]}</script>
-<link rel="icon" type="image/x-icon" href="/img/favicon.ico">
-<link rel="apple-touch-icon" href="/img/logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Poppins:wght@400;500;600;700;800&display=optional" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Poppins:wght@400;500;600;700;800&display=optional" rel="stylesheet"></noscript>
-<style>
-:root{--p:#5B3AA8;--p2:#8666D0;--accent:#5B3AA8;--lp:#EFEAFB;--bg:#FBF0E6;--surf:#fff;--tx:#2D1B55;--mut:#59636D;--or:#FF8A24;--gr:#2BA58B;--line:#E9EBED;--sh:0 16px 42px rgba(45,27,85,.13)}
-@media (prefers-color-scheme:dark){:root{--bg:#171123;--surf:#211B30;--tx:#F5F0FF;--mut:#C7BCD6;--accent:#C6B3FF;--lp:#2B2340;--line:#382D50;--sh:0 16px 42px rgba(0,0,0,.42)}}
-*{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth;scroll-padding-top:76px}
-body{font-family:'Poppins','Cairo',system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.6;padding-bottom:env(safe-area-inset-bottom)}
-[dir=rtl] body{font-family:'Cairo','Poppins',sans-serif}
-[hidden]{display:none!important}
-a{color:inherit;text-decoration:none}
-a:focus-visible,button:focus-visible{outline:3px solid var(--or);outline-offset:3px;border-radius:8px}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;justify-content:space-between;height:64px;gap:10px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.25rem;color:var(--accent)}
-.mark{width:38px;height:38px;border-radius:11px;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:800;position:relative;overflow:hidden}
-.mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--p)}
-.nav-r{display:flex;gap:8px;align-items:center}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:14px;border:0;font:600 .95rem inherit;font-family:inherit;cursor:pointer;background:var(--p);color:#fff;transition:transform .15s,box-shadow .15s}
-.btn:hover{transform:translateY(-2px);box-shadow:var(--sh)}
-.btn.alt{background:var(--surf);color:var(--p);border:1.5px solid var(--p2)}
-.btn.sm{padding:8px 16px;font-size:.85rem;border-radius:11px}
-.btn[aria-disabled=true]{opacity:.55;pointer-events:none}
-.ghost{background:none;border:0;color:var(--mut);font:600 .85rem inherit;font-family:inherit;cursor:pointer;padding:8px}
-.banner{background:var(--p);color:#fff;padding:16px 0}
-.banner .wrap{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.banner h2{font-size:1.05rem}.banner p{opacity:.85;font-size:.9rem}
-.banner .btn{background:#fff;color:var(--p)}
-.hero{position:relative;isolation:isolate;overflow:hidden;padding:76px 0 48px;background:radial-gradient(ellipse at 78% 30%,rgba(134,102,208,.2),transparent 34%),radial-gradient(ellipse at 8% 5%,rgba(255,138,36,.11),transparent 30%)}
-.hero:before{content:"";position:absolute;z-index:-1;width:340px;height:340px;border-radius:50%;background:rgba(134,102,208,.13);filter:blur(46px);inset-inline-end:8%;top:2%}
-.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
-.pill{display:inline-block;background:var(--lp);color:var(--p2);font-weight:600;font-size:.8rem;padding:6px 14px;border-radius:99px;margin-bottom:16px}
-h1{font-size:clamp(2.1rem,5.2vw,3.5rem);line-height:1.12;font-weight:800;letter-spacing:-.02em}
-h1 em{font-style:normal;color:var(--accent)}
-.lead{color:var(--mut);font-size:1.1rem;margin:18px 0 26px;max-width:520px}
-.cta{display:flex;gap:12px;flex-wrap:wrap}
-.note{margin-top:14px;font-size:.85rem;color:var(--mut)}
-.phone{position:relative;width:min(100%,250px);aspect-ratio:9/19;border:7px solid #1d1530;border-radius:34px;background:linear-gradient(160deg,var(--p),var(--p2));overflow:hidden;box-shadow:0 24px 55px rgba(45,27,85,.22);flex:none}
-.phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--surf)}
-.phone .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;font-weight:600;padding:16px;font-size:.9rem}
-.heroph{display:flex;justify-content:center;gap:16px}
-.heroph .phone:nth-child(2){margin-top:38px}
-section{padding:56px 0}
-.t{text-align:center;max-width:620px;margin:0 auto 34px}
-.t h2{font-size:clamp(1.6rem,3.6vw,2.3rem);font-weight:800;line-height:1.2}
-.t p{color:var(--mut);margin-top:10px}
-.grid{display:grid;gap:18px}
-.g3{grid-template-columns:repeat(3,1fr)}
-.card{background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 2px 0 rgba(91,58,168,.04);transition:transform .2s ease,box-shadow .2s ease}
-.card:hover{transform:translateY(-3px);box-shadow:var(--sh)}
-.card h3{font-size:1.08rem;margin:12px 0 6px}
-.card p{color:var(--mut);font-size:.94rem}
-.ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:1.4rem;background:var(--lp)}
-.num{width:38px;height:38px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:700}
-.band{background:var(--p);color:#fff;border-radius:28px;padding:40px 24px;text-align:center}
-.band .t{margin-bottom:0}.band .t p{color:#E4DAFA}
-.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
-.chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:8px 16px;border-radius:99px;font-size:.88rem;font-weight:500}
-.partners{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 28px;color:var(--mut);font-weight:700;letter-spacing:.04em;font-size:.95rem;padding:6px 0}
-.gal{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 20px;justify-content:safe center}
-.gal figure{scroll-snap-align:center;text-align:center;flex:none}
-.gal .phone{width:210px}
-.gal figcaption{margin-top:12px;font-weight:600;font-size:.9rem;color:var(--mut)}
-.final{text-align:center}
-.final h2{font-size:clamp(1.7rem,4vw,2.5rem);font-weight:800}
-.final .cta{justify-content:center;margin-top:24px}
-footer{padding:28px 0 96px;text-align:center;color:var(--mut);font-size:.85rem;border-top:1px solid var(--line)}
-footer nav{display:flex;justify-content:center;gap:18px;margin-top:8px}
-.audience{display:grid;grid-template-columns:1fr 1fr;gap:20px}.reveal{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s ease}.reveal.visible{opacity:1;transform:none}
-.sticky-download{display:none}
-@media(max-width:600px){.sticky-download{position:fixed;display:flex;z-index:8;bottom:0;left:0;right:0;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(12px)}.sticky-download .btn{width:min(100%,420px)}}
-@media(max-width:700px){.audience{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
-@media(max-width:820px){.hero{padding-top:52px}.hero .wrap{grid-template-columns:1fr;text-align:center;gap:28px}.hero .wrap>div:first-child{min-height:360px}.lead{margin-inline:auto}.cta{justify-content:center}.g3{grid-template-columns:1fr}.heroph .phone{width:44%}}
-@media(min-width:821px) and (max-width:980px){.g3{grid-template-columns:repeat(2,1fr)}}
-</style>
-</head>
-<body>
-<header><div class="wrap nav">
-  <a class="brand" href="/"><span class="mark">T<img src="/img/logo-mark.webp" width="96" height="96" alt="" onerror="this.remove()"></span>Teamna</a>
-  <div class="nav-r"><button class="ghost" id="lang" type="button"></button><a class="btn sm" href="#download" data-t="getApp"></a></div>
-</div></header>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Teamna — Find your people. Build real teams.</title>
+    <meta
+      name="description"
+      content="Teamna connects developers, designers and creators from DEPI, NTI, ITI and universities to build real projects together."
+    />
+    <meta name="theme-color" content="#5B3AA8" />
+    <link rel="canonical" href="https://t2mna-f4ab0.web.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://t2mna-f4ab0.web.app/" />
+    <meta
+      property="og:title"
+      content="Teamna — Find your people. Build real teams."
+    />
+    <meta
+      property="og:description"
+      content="Find projects, form teams and ship together."
+    />
+    <meta
+      property="og:image"
+      content="https://t2mna-f4ab0.web.app/img/og.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Teamna — Find your people. Build real teams."
+    />
+    <meta
+      name="twitter:description"
+      content="Find projects, form teams and ship together."
+    />
+    <meta
+      name="twitter:image"
+      content="https://t2mna-f4ab0.web.app/img/og.png"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "MobileApplication",
+        "name": "Teamna",
+        "operatingSystem": "Android",
+        "applicationCategory": "SocialNetworkingApplication",
+        "description": "Find teammates and build real projects together.",
+        "url": "https://t2mna-f4ab0.web.app/",
+        "image": "https://t2mna-f4ab0.web.app/img/og.png",
+        "inLanguage": ["en", "ar"]
+      }
+    </script>
+    <link rel="icon" type="image/x-icon" href="/img/favicon.ico" />
+    <link rel="apple-touch-icon" href="/img/logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Poppins:wght@400;500;600;700;800&display=optional"
+      onload="
+        this.onload = null;
+        this.rel = 'stylesheet';
+      "
+    />
+    <noscript
+      ><link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Poppins:wght@400;500;600;700;800&display=optional"
+        rel="stylesheet"
+    /></noscript>
+    <style>
+      :root {
+        --p: #5b3aa8;
+        --p2: #8666d0;
+        --accent: #5b3aa8;
+        --lp: #efeafb;
+        --bg: #fbf0e6;
+        --surf: #fff;
+        --tx: #2d1b55;
+        --mut: #59636d;
+        --or: #ff8a24;
+        --gr: #2ba58b;
+        --line: #e9ebed;
+        --sh: 0 16px 42px rgba(45, 27, 85, 0.13);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171123;
+          --surf: #211b30;
+          --tx: #f5f0ff;
+          --mut: #c7bcd6;
+          --accent: #c6b3ff;
+          --lp: #2b2340;
+          --line: #382d50;
+          --sh: 0 16px 42px rgba(0, 0, 0, 0.42);
+        }
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 76px;
+      }
+      body {
+        font-family: "Poppins", "Cairo", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--tx);
+        line-height: 1.6;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      [dir="rtl"] body {
+        font-family: "Cairo", "Poppins", sans-serif;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid var(--or);
+        outline-offset: 3px;
+        border-radius: 8px;
+      }
+      .wrap {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+      }
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        gap: 10px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 1.25rem;
+        color: var(--accent);
+      }
+      .mark {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: var(--p);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        position: relative;
+        overflow: hidden;
+      }
+      .mark img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        background: var(--p);
+      }
+      .nav-r {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 22px;
+        border-radius: 14px;
+        border: 0;
+        font: 600 0.95rem inherit;
+        font-family: inherit;
+        cursor: pointer;
+        background: var(--p);
+        color: #fff;
+        transition:
+          transform 0.15s,
+          box-shadow 0.15s;
+      }
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--sh);
+      }
+      .btn.alt {
+        background: var(--surf);
+        color: var(--p);
+        border: 1.5px solid var(--p2);
+      }
+      .btn.sm {
+        padding: 8px 16px;
+        font-size: 0.85rem;
+        border-radius: 11px;
+      }
+      .btn[aria-disabled="true"] {
+        opacity: 0.55;
+        pointer-events: none;
+      }
+      .ghost {
+        background: none;
+        border: 0;
+        color: var(--mut);
+        font: 600 0.85rem inherit;
+        font-family: inherit;
+        cursor: pointer;
+        padding: 8px;
+      }
+      .banner {
+        background: var(--p);
+        color: #fff;
+        padding: 16px 0;
+      }
+      .banner .wrap {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .banner h2 {
+        font-size: 1.05rem;
+      }
+      .banner p {
+        opacity: 0.85;
+        font-size: 0.9rem;
+      }
+      .banner .btn {
+        background: #fff;
+        color: var(--p);
+      }
+      .hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        padding: 76px 0 48px;
+        background:
+          radial-gradient(
+            ellipse at 78% 30%,
+            rgba(134, 102, 208, 0.2),
+            transparent 34%
+          ),
+          radial-gradient(
+            ellipse at 8% 5%,
+            rgba(255, 138, 36, 0.11),
+            transparent 30%
+          );
+      }
+      .hero:before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        width: 340px;
+        height: 340px;
+        border-radius: 50%;
+        background: rgba(134, 102, 208, 0.13);
+        filter: blur(46px);
+        inset-inline-end: 8%;
+        top: 2%;
+      }
+      .hero .wrap {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 48px;
+        align-items: center;
+      }
+      .pill {
+        display: inline-block;
+        background: var(--lp);
+        color: var(--p2);
+        font-weight: 600;
+        font-size: 0.8rem;
+        padding: 6px 14px;
+        border-radius: 99px;
+        margin-bottom: 16px;
+      }
+      h1 {
+        font-size: clamp(2.1rem, 5.2vw, 3.5rem);
+        line-height: 1.12;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font-style: normal;
+        color: var(--accent);
+      }
+      .lead {
+        color: var(--mut);
+        font-size: 1.1rem;
+        margin: 18px 0 26px;
+        max-width: 520px;
+      }
+      .cta {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .note {
+        margin-top: 14px;
+        font-size: 0.85rem;
+        color: var(--mut);
+      }
+      .phone {
+        position: relative;
+        width: min(100%, 250px);
+        aspect-ratio: 9/19;
+        border: 7px solid #1d1530;
+        border-radius: 34px;
+        background: linear-gradient(160deg, var(--p), var(--p2));
+        overflow: hidden;
+        box-shadow: 0 24px 55px rgba(45, 27, 85, 0.22);
+        flex: none;
+      }
+      .phone img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        background: var(--surf);
+      }
+      .phone .ph {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        color: #fff;
+        font-weight: 600;
+        padding: 16px;
+        font-size: 0.9rem;
+      }
+      .heroph {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+      }
+      .heroph .phone:nth-child(2) {
+        margin-top: 38px;
+      }
+      section {
+        padding: 56px 0;
+      }
+      .t {
+        text-align: center;
+        max-width: 620px;
+        margin: 0 auto 34px;
+      }
+      .t h2 {
+        font-size: clamp(1.6rem, 3.6vw, 2.3rem);
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .t p {
+        color: var(--mut);
+        margin-top: 10px;
+      }
+      .grid {
+        display: grid;
+        gap: 18px;
+      }
+      .g3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .card {
+        background: var(--surf);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        padding: 26px;
+        box-shadow: 0 2px 0 rgba(91, 58, 168, 0.04);
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+      .card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--sh);
+      }
+      .card h3 {
+        font-size: 1.08rem;
+        margin: 12px 0 6px;
+      }
+      .card p {
+        color: var(--mut);
+        font-size: 0.94rem;
+      }
+      .ic {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        font-size: 1.4rem;
+        background: var(--lp);
+      }
+      .num {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: var(--p);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+      .band {
+        background: var(--p);
+        color: #fff;
+        border-radius: 28px;
+        padding: 40px 24px;
+        text-align: center;
+      }
+      .band .t {
+        margin-bottom: 0;
+      }
+      .band .t p {
+        color: #e4dafa;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 22px;
+      }
+      .chip {
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        padding: 8px 16px;
+        border-radius: 99px;
+        font-size: 0.88rem;
+        font-weight: 500;
+      }
+      .partners {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px 28px;
+        color: var(--mut);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        font-size: 0.95rem;
+        padding: 6px 0;
+      }
+      .gal {
+        display: flex;
+        gap: 22px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding: 6px 4px 20px;
+        justify-content: safe center;
+      }
+      .gal figure {
+        scroll-snap-align: center;
+        text-align: center;
+        flex: none;
+      }
+      .gal .phone {
+        width: 210px;
+      }
+      .gal figcaption {
+        margin-top: 12px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: var(--mut);
+      }
+      .final {
+        text-align: center;
+      }
+      .final h2 {
+        font-size: clamp(1.7rem, 4vw, 2.5rem);
+        font-weight: 800;
+      }
+      .final .cta {
+        justify-content: center;
+        margin-top: 24px;
+      }
+      footer {
+        padding: 28px 0 96px;
+        text-align: center;
+        color: var(--mut);
+        font-size: 0.85rem;
+        border-top: 1px solid var(--line);
+      }
+      footer nav {
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        margin-top: 8px;
+      }
+      .audience {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .reveal {
+        opacity: 0;
+        transform: translateY(16px);
+        transition:
+          opacity 0.55s ease,
+          transform 0.55s ease;
+      }
+      .reveal.visible {
+        opacity: 1;
+        transform: none;
+      }
+      .sticky-download {
+        display: none;
+      }
+      @media (max-width: 600px) {
+        .sticky-download {
+          position: fixed;
+          display: flex;
+          z-index: 8;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          justify-content: center;
+          padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+          background: color-mix(in srgb, var(--bg) 94%, transparent);
+          border-top: 1px solid var(--line);
+          backdrop-filter: blur(12px);
+        }
+        .sticky-download .btn {
+          width: min(100%, 420px);
+        }
+      }
+      @media (max-width: 700px) {
+        .audience {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        .reveal {
+          opacity: 1;
+          transform: none;
+          transition: none;
+        }
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      @media (max-width: 820px) {
+        .hero {
+          padding-top: 52px;
+        }
+        .hero .wrap {
+          grid-template-columns: 1fr;
+          text-align: center;
+          gap: 28px;
+        }
+        .hero .wrap > div:first-child {
+          min-height: 360px;
+        }
+        .lead {
+          margin-inline: auto;
+        }
+        .cta {
+          justify-content: center;
+        }
+        .g3 {
+          grid-template-columns: 1fr;
+        }
+        .heroph .phone {
+          width: 44%;
+        }
+      }
+      @media (min-width: 821px) and (max-width: 980px) {
+        .g3 {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a class="brand" href="/"
+          ><span class="mark"
+            >T<img
+              src="/img/logo-mark.webp"
+              width="96"
+              height="96"
+              alt=""
+              onerror="this.remove()" /></span
+          >Teamna</a
+        >
+        <div class="nav-r">
+          <button class="ghost" id="lang" type="button"></button
+          ><a class="btn sm" href="#download" data-t="getApp"></a>
+        </div>
+      </div>
+    </header>
 
-<div class="banner" id="banner" hidden><div class="wrap">
-  <div><h2 id="bTitle"></h2><p id="bSub"></p></div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap">
-    <a class="btn" id="openApp" hidden></a>
-    <button class="btn" id="copy" type="button" style="background:rgba(255,255,255,.18);color:#fff"></button>
-  </div>
-</div></div>
-
-<main>
-<section class="hero"><div class="wrap">
-  <div>
-    <span class="pill" data-t="pill"></span>
-    <h1 data-t="h1"></h1>
-    <p class="lead" data-t="lead"></p>
-    <div class="cta" id="downloads">
-      <a class="btn" id="dlPlay"></a>
-      <a class="btn alt" id="dlApk"></a>
+    <div class="banner" id="banner" hidden>
+      <div class="wrap">
+        <div>
+          <h2 id="bTitle"></h2>
+          <p id="bSub"></p>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <a class="btn" id="openApp" hidden></a>
+          <button
+            class="btn"
+            id="copy"
+            type="button"
+            style="background: rgba(255, 255, 255, 0.18); color: #fff"
+          ></button>
+        </div>
+      </div>
     </div>
-    <p class="note" id="after"></p>
-  </div>
-  <div class="heroph">
-    <div class="phone"><div class="ph" data-t="s1"></div><img src="/img/screens/home.png" data-alt="s1Alt" width="540" height="1140" fetchpriority="high" decoding="async" alt="Teamna home screen" onerror="this.remove()"></div>
-    <div class="phone"><div class="ph" data-t="s2"></div><img src="/img/screens/explore.png" data-alt="s2Alt" width="540" height="1140" loading="lazy" decoding="async" alt="Explore projects in Teamna" onerror="this.remove()"></div>
-  </div>
-</div></section>
 
-<div class="wrap"><div class="partners"><span data-t="from"></span><span>DEPI</span><span>NTI</span><span>ITI</span><span data-t="uni"></span></div></div>
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <div>
+            <span class="pill" data-t="pill"></span>
+            <h1 data-t="h1"></h1>
+            <p class="lead" data-t="lead"></p>
+            <div class="cta" id="downloads">
+              <a class="btn" id="dlPlay"></a>
+              <a class="btn alt" id="dlApk"></a>
+            </div>
+            <p class="note" id="after"></p>
+          </div>
+          <div class="heroph">
+            <div class="phone">
+              <div class="ph" data-t="s1"></div>
+              <img
+                src="/img/screens/home.png"
+                data-alt="s1Alt"
+                width="540"
+                height="1140"
+                fetchpriority="high"
+                decoding="async"
+                alt="Teamna home screen"
+                onerror="this.remove()"
+              />
+            </div>
+            <div class="phone">
+              <div class="ph" data-t="s2"></div>
+              <img
+                src="/img/screens/explore.png"
+                data-alt="s2Alt"
+                width="540"
+                height="1140"
+                loading="lazy"
+                decoding="async"
+                alt="Explore projects in Teamna"
+                onerror="this.remove()"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
 
-<section><div class="wrap">
-  <div class="t"><h2 data-t="howT"></h2><p data-t="howP"></p></div>
-  <div class="grid g3">
-    <div class="card"><div class="num">1</div><h3 data-t="st1"></h3><p data-t="st1p"></p></div>
-    <div class="card"><div class="num">2</div><h3 data-t="st2"></h3><p data-t="st2p"></p></div>
-    <div class="card"><div class="num">3</div><h3 data-t="st3"></h3><p data-t="st3p"></p></div>
-  </div>
-</div></section>
+      <div class="wrap">
+        <div class="partners">
+          <span data-t="from"></span><span>DEPI</span><span>NTI</span
+          ><span>ITI</span><span data-t="uni"></span>
+        </div>
+      </div>
 
-<section style="padding-top:0"><div class="wrap">
-  <div class="t"><h2 data-t="featT"></h2></div>
-  <div class="grid g3">
-    <div class="card"><div class="ic">🔎</div><h3 data-t="f1"></h3><p data-t="f1p"></p></div>
-    <div class="card"><div class="ic">👑</div><h3 data-t="f2"></h3><p data-t="f2p"></p></div>
-    <div class="card"><div class="ic">✅</div><h3 data-t="f3"></h3><p data-t="f3p"></p></div>
-    <div class="card"><div class="ic">🧑‍💻</div><h3 data-t="f4"></h3><p data-t="f4p"></p></div>
-    <div class="card"><div class="ic">🔔</div><h3 data-t="f5"></h3><p data-t="f5p"></p></div>
-    <div class="card"><div class="ic">🌗</div><h3 data-t="f6"></h3><p data-t="f6p"></p></div>
-  </div>
-</div></section>
+      <section>
+        <div class="wrap">
+          <div class="t">
+            <h2 data-t="howT"></h2>
+            <p data-t="howP"></p>
+          </div>
+          <div class="grid g3">
+            <div class="card">
+              <div class="num">1</div>
+              <h3 data-t="st1"></h3>
+              <p data-t="st1p"></p>
+            </div>
+            <div class="card">
+              <div class="num">2</div>
+              <h3 data-t="st2"></h3>
+              <p data-t="st2p"></p>
+            </div>
+            <div class="card">
+              <div class="num">3</div>
+              <h3 data-t="st3"></h3>
+              <p data-t="st3p"></p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-<section style="padding-top:0"><div class="wrap">
-  <div class="t"><h2 data-t="galT"></h2></div>
-  <div class="gal">
-    <figure><div class="phone"><div class="ph" data-t="s1"></div><img src="/img/screens/home.png" data-alt="s1Alt" width="540" height="1140" loading="lazy" decoding="async" alt="Teamna home screen" onerror="this.remove()"></div><figcaption data-t="s1"></figcaption></figure>
-    <figure><div class="phone"><div class="ph" data-t="s2"></div><img src="/img/screens/explore.png" data-alt="s2Alt" width="540" height="1140" loading="lazy" decoding="async" alt="Explore projects in Teamna" onerror="this.remove()"></div><figcaption data-t="s2"></figcaption></figure>
-    <figure><div class="phone"><div class="ph" data-t="s3"></div><img src="/img/screens/project.png" data-alt="s3Alt" width="540" height="1140" loading="lazy" decoding="async" alt="Teamna project details" onerror="this.remove()"></div><figcaption data-t="s3"></figcaption></figure>
-    <figure><div class="phone"><div class="ph" data-t="s4"></div><img src="/img/screens/tasks.png" data-alt="s4Alt" width="540" height="1140" loading="lazy" decoding="async" alt="Teamna workspace tasks" onerror="this.remove()"></div><figcaption data-t="s4"></figcaption></figure>
-  </div>
-</div></section>
+      <section style="padding-top: 0">
+        <div class="wrap">
+          <div class="t"><h2 data-t="featT"></h2></div>
+          <div class="grid g3">
+            <div class="card">
+              <div class="ic">🔎</div>
+              <h3 data-t="f1"></h3>
+              <p data-t="f1p"></p>
+            </div>
+            <div class="card">
+              <div class="ic">👑</div>
+              <h3 data-t="f2"></h3>
+              <p data-t="f2p"></p>
+            </div>
+            <div class="card">
+              <div class="ic">✅</div>
+              <h3 data-t="f3"></h3>
+              <p data-t="f3p"></p>
+            </div>
+            <div class="card">
+              <div class="ic">🧑‍💻</div>
+              <h3 data-t="f4"></h3>
+              <p data-t="f4p"></p>
+            </div>
+            <div class="card">
+              <div class="ic">🔔</div>
+              <h3 data-t="f5"></h3>
+              <p data-t="f5p"></p>
+            </div>
+            <div class="card">
+              <div class="ic">🌗</div>
+              <h3 data-t="f6"></h3>
+              <p data-t="f6p"></p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-<section style="padding-top:0"><div class="wrap"><div class="band">
-  <div class="t"><h2 data-t="trT"></h2><p data-t="trP"></p></div>
-  <div class="chips" id="tracks"></div>
-</div></div></section>
+      <section style="padding-top: 0">
+        <div class="wrap">
+          <div class="t"><h2 data-t="galT"></h2></div>
+          <div class="gal">
+            <figure>
+              <div class="phone">
+                <div class="ph" data-t="s1"></div>
+                <img
+                  src="/img/screens/home.png"
+                  data-alt="s1Alt"
+                  width="540"
+                  height="1140"
+                  loading="lazy"
+                  decoding="async"
+                  alt="Teamna home screen"
+                  onerror="this.remove()"
+                />
+              </div>
+              <figcaption data-t="s1"></figcaption>
+            </figure>
+            <figure>
+              <div class="phone">
+                <div class="ph" data-t="s2"></div>
+                <img
+                  src="/img/screens/explore.png"
+                  data-alt="s2Alt"
+                  width="540"
+                  height="1140"
+                  loading="lazy"
+                  decoding="async"
+                  alt="Explore projects in Teamna"
+                  onerror="this.remove()"
+                />
+              </div>
+              <figcaption data-t="s2"></figcaption>
+            </figure>
+            <figure>
+              <div class="phone">
+                <div class="ph" data-t="s3"></div>
+                <img
+                  src="/img/screens/project.png"
+                  data-alt="s3Alt"
+                  width="540"
+                  height="1140"
+                  loading="lazy"
+                  decoding="async"
+                  alt="Teamna project details"
+                  onerror="this.remove()"
+                />
+              </div>
+              <figcaption data-t="s3"></figcaption>
+            </figure>
+            <figure>
+              <div class="phone">
+                <div class="ph" data-t="s4"></div>
+                <img
+                  src="/img/screens/tasks.png"
+                  data-alt="s4Alt"
+                  width="540"
+                  height="1140"
+                  loading="lazy"
+                  decoding="async"
+                  alt="Teamna workspace tasks"
+                  onerror="this.remove()"
+                />
+              </div>
+              <figcaption data-t="s4"></figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
 
-<section class="final" id="download"><div class="wrap">
-  <h2 data-t="endT"></h2>
-  <p class="lead" style="margin-inline:auto" data-t="endP"></p>
-  <div class="cta" id="downloads2"></div>
-</div></section>
-</main>
-<section><div class="wrap audience">
-  <article class="card reveal"><div class="ic">👑</div><h3 data-t="leadersT"></h3><p data-t="leadersP"></p></article>
-  <article class="card reveal"><div class="ic">🧑‍💻</div><h3 data-t="buildersT"></h3><p data-t="buildersP"></p></article>
-</div></section>
-<section><div class="wrap"><div class="t"><h2 data-t="faqT"></h2></div><div class="grid g3">
-  <article class="card reveal"><h3 data-t="faq1Q"></h3><p data-t="faq1A"></p></article>
-  <article class="card reveal"><h3 data-t="faq2Q"></h3><p data-t="faq2A"></p></article>
-  <article class="card reveal"><h3 data-t="faq3Q"></h3><p data-t="faq3A"></p></article>
-</div></div></section>
-<footer><div class="wrap">© <span id="yr"></span> Teamna<nav><a href="/privacy" data-t="privacy"></a><a href="/delete-account" data-t="delete"></a></nav></div></footer>
-<div class="sticky-download"><a class="btn" href="#download" data-t="sticky"></a></div>
+      <section style="padding-top: 0">
+        <div class="wrap">
+          <div class="band">
+            <div class="t">
+              <h2 data-t="trT"></h2>
+              <p data-t="trP"></p>
+            </div>
+            <div class="chips" id="tracks"></div>
+          </div>
+        </div>
+      </section>
 
-<script src="/config.js"></script>
-<script>
-(function () {
-  var cfg = window.TEAMNA_CONFIG || {};
-  var T = {
-    en: { other:'العربية', getApp:'Get the app', pill:'For DEPI, NTI, ITI & university students',
-      h1:'Find your people.<br><em>Build real teams.</em>',
-      lead:'Teamna connects developers, designers and creators to turn great ideas into real projects.',
-      play:'Google Play — soon', apk:'Download APK', apkSoon:'Android download — soon', from:'Built for people from',
-      uni:'Universities', after:'Android app. After installing, open any Teamna link again and it opens right inside the app.',
-      howT:'From idea to team in three steps', howP:'Everything you need to go from “I have an idea” to a team that ships.',
-      st1:'Find your people', st1p:'Browse projects and teammates by track and skills, from DEPI, NTI, ITI and more.',
-      st2:'Build real teams', st2p:'Publish your project, define the roles you need, review applicants and invite the right people.',
-      st3:'From ideas to impact', st3p:'Manage tasks, track progress and collaborate with your team until it ships.',
-      featT:'Everything your team needs',
-      f1:'Explore projects', f1p:'Discover open projects, check the roles they need and apply in a few taps.',
-      f2:'Tools for team leaders', f2p:'Publish a project, set the roles, review applicants and accept the best fit.',
-      f3:'Task management', f3p:'Plan the work, assign tasks and follow progress in a shared workspace.',
-      f4:'Your profile', f4p:'Show your track, skills and background so the right teams can find you.',
-      f5:'Notifications', f5p:'Stay on top of applications, invitations and updates from your team.',
-      f6:'Arabic, English & dark mode', f6p:'Use Teamna in your language, in light or dark, whichever suits you.',
-      leadersT:'For team leaders', leadersP:'Share your project, shape the roles and bring the right collaborators together.', buildersT:'For developers and creators', buildersP:'Find a team that fits your skills and turn your ideas into shipped work.',
-      faqT:'Frequently asked questions', faq1Q:'Who is Teamna for?', faq1A:'Students and early-career builders looking for teammates and real project experience.', faq2Q:'Can I lead a project?', faq2A:'Yes. Create a project, describe the roles and review applications in your workspace.', faq3Q:'Is the app free?', faq3A:'Teamna is currently available as an Android app. Check the download buttons for availability.', sticky:'Get Teamna', privacy:'Privacy', delete:'Delete account',
-      galT:'A look inside the app', s1:'Home', s2:'Explore', s3:'Project details', s4:'Tasks', s1Alt:'Teamna home screen',s2Alt:'Explore projects in Teamna',s3Alt:'Teamna project details',s4Alt:'Teamna workspace tasks',
-      trT:'Every track, one place', trP:'Whatever you build, you will find your teammates here.',
-      endT:'Ready to build your team?', endP:'Download Teamna and start your next project today.',
-      bProject:'Check out this project on Teamna', bProjectS:'Open it in the app to see the roles and apply.',
-      bInvite:'You’re invited to join a project', bInviteS:'Open the invitation in the app to join the team.',
-      open:'Open in Teamna', copy:'Copy link', copied:'Link copied ✓' },
-    ar: { other:'English', getApp:'نزّل التطبيق', pill:'لطلاب DEPI وNTI وITI والجامعات',
-      h1:'لاقي ناسك.<br><em>كوّن فريق حقيقي.</em>',
-      lead:'Teamna بتجمّع المطورين والمصممين وصنّاع المحتوى عشان الأفكار الحلوة تبقى مشاريع حقيقية.',
-      play:'Google Play — قريبًا', apk:'نزّل APK', apkSoon:'تنزيل أندرويد — قريبًا', from:'متعمل لناس من',
-      uni:'الجامعات', after:'تطبيق أندرويد. بعد ما تنزّله، افتح أي لينك Teamna تاني وهيفتح جوه التطبيق على طول.',
-      howT:'من الفكرة للفريق في 3 خطوات', howP:'كل اللي محتاجه من “عندي فكرة” لحد فريق بيسلّم الشغل.',
-      st1:'لاقي ناسك', st1p:'دوّر على مشاريع وزمايل حسب المسار والمهارات، من DEPI وNTI وITI وغيرهم.',
-      st2:'كوّن فريق حقيقي', st2p:'انشر مشروعك، حدّد الأدوار اللي محتاجها، راجع المتقدمين وادعي الناس المناسبة.',
-      st3:'من الفكرة للتأثير', st3p:'نظّم المهام، تابع التقدّم واشتغل مع فريقك لحد ما المشروع يخلص.',
-      featT:'كل اللي فريقك محتاجه',
-      f1:'استكشف المشاريع', f1p:'شوف المشاريع المفتوحة والأدوار المطلوبة وقدّم بكام ضغطة.',
-      f2:'أدوات لقائد الفريق', f2p:'انشر المشروع، حدّد الأدوار، راجع المتقدمين واقبل الأنسب.',
-      f3:'إدارة المهام', f3p:'خطّط الشغل، وزّع المهام وتابع التقدّم في مساحة عمل مشتركة.',
-      f4:'بروفايلك', f4p:'اعرض مسارك ومهاراتك وخلفيتك عشان الفرق المناسبة توصلك.',
-      f5:'الإشعارات', f5p:'خلّيك عارف كل جديد في الطلبات والدعوات وتحديثات فريقك.',
-      f6:'عربي وإنجليزي ودارك مود', f6p:'استخدم Teamna بلغتك، فاتح أو غامق، زي ما يريّحك.',
-      leadersT:'لقادة الفرق', leadersP:'اعرض مشروعك وحدد الأدوار واجمع الناس المناسبة مع بعض.', buildersT:'للمطورين وصنّاع المشاريع', buildersP:'لاقي فريق مناسب لمهاراتك وحوّل أفكارك لشغل حقيقي.',
-      faqT:'أسئلة شائعة', faq1Q:'Teamna مناسب لمين؟', faq1A:'للطلاب والناس اللي في بداية مشوارهم وعايزين زمايل وخبرة عملية.', faq2Q:'أقدر أقود مشروع؟', faq2A:'أيوه. أنشئ مشروع وحدد الأدوار وراجع الطلبات من مساحة العمل.', faq3Q:'التطبيق مجاني؟', faq3A:'Teamna متاح حاليًا كتطبيق أندرويد. راجع أزرار التنزيل للتوفر.', sticky:'نزّل Teamna', privacy:'الخصوصية', delete:'حذف الحساب',
-      galT:'بصّة جوه التطبيق', s1:'الرئيسية', s2:'استكشاف', s3:'تفاصيل المشروع', s4:'المهام', s1Alt:'الشاشة الرئيسية في Teamna',s2Alt:'استكشاف المشاريع في Teamna',s3Alt:'تفاصيل مشروع في Teamna',s4Alt:'مهام مساحة العمل في Teamna',
-      trT:'كل المسارات في مكان واحد', trP:'مهما كنت بتبني، هتلاقي زمايلك هنا.',
-      endT:'جاهز تكوّن فريقك؟', endP:'نزّل Teamna وابدأ مشروعك الجاي النهارده.',
-      bProject:'شوف المشروع ده على Teamna', bProjectS:'افتحه في التطبيق عشان تشوف الأدوار وتقدّم.',
-      bInvite:'اتعمللك دعوة لمشروع', bInviteS:'افتح الدعوة في التطبيق عشان تنضم للفريق.',
-      open:'افتح في Teamna', copy:'انسخ اللينك', copied:'اتنسخ ✓' }
-  };
-  var TRACKS = {
-    en:['Software & Engineering','AI & Data','Design & Product','Cloud & Cybersecurity','QA & Testing','Business & Growth','Creative & Media','Specialized Fields'],
-    ar:['البرمجة والهندسة','الذكاء الاصطناعي والبيانات','التصميم والمنتج','السحابة والأمن السيبراني','الجودة والاختبار','الأعمال والنمو','الإبداع والميديا','مجالات متخصصة']
-  };
-  var kind = 'home';
-  if (/^\/p\/[^/]+/.test(location.pathname)) kind = 'project';
-  else if (location.pathname.indexOf('/invite') === 0) kind = 'invite';
-  var isAndroid = /Android/i.test(navigator.userAgent || '');
-  var saved = null; try { saved = localStorage.getItem('teamna_lang'); } catch (e) {}
-  var lang = saved || ((navigator.language || 'en').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en');
-  function $(id) { return document.getElementById(id); }
-  function ok(v) { return v && String(v).indexOf('REPLACE') !== 0; }
+      <section class="final" id="download">
+        <div class="wrap">
+          <h2 data-t="endT"></h2>
+          <p class="lead" style="margin-inline: auto" data-t="endP"></p>
+          <div class="cta" id="downloads2"></div>
+        </div>
+      </section>
+    </main>
+    <section>
+      <div class="wrap audience">
+        <article class="card reveal">
+          <div class="ic">👑</div>
+          <h3 data-t="leadersT"></h3>
+          <p data-t="leadersP"></p>
+        </article>
+        <article class="card reveal">
+          <div class="ic">🧑‍💻</div>
+          <h3 data-t="buildersT"></h3>
+          <p data-t="buildersP"></p>
+        </article>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <div class="t"><h2 data-t="faqT"></h2></div>
+        <div class="grid g3">
+          <article class="card reveal">
+            <h3 data-t="faq1Q"></h3>
+            <p data-t="faq1A"></p>
+          </article>
+          <article class="card reveal">
+            <h3 data-t="faq2Q"></h3>
+            <p data-t="faq2A"></p>
+          </article>
+          <article class="card reveal">
+            <h3 data-t="faq3Q"></h3>
+            <p data-t="faq3A"></p>
+          </article>
+        </div>
+      </div>
+    </section>
+    <footer>
+      <div class="wrap">
+        © <span id="yr"></span> Teamna
+        <nav>
+          <a href="/privacy" data-t="privacy"></a
+          ><a href="/delete-account" data-t="delete"></a>
+        </nav>
+      </div>
+    </footer>
+    <div class="sticky-download">
+      <a class="btn" href="#download" data-t="sticky"></a>
+    </div>
 
-  function buttons(s) {
-    var h = '';
-    if (cfg.playUrl) h += '<a class="btn" href="' + cfg.playUrl + '">Google Play</a>';
-    if (cfg.apkUrl) h += '<a class="btn' + (cfg.playUrl ? ' alt' : '') + '" href="' + cfg.apkUrl + '" download>⬇ ' + s.apk + '</a>';
-    if (!cfg.playUrl && !cfg.apkUrl) h = '<a class="btn" aria-disabled="true">' + s.apkSoon + '</a>';
-    else if (!cfg.playUrl) h += '<a class="btn alt" aria-disabled="true">' + s.play + '</a>';
-    return h;
-  }
+    <script src="/config.js"></script>
+    <script>
+      (function () {
+        var cfg = window.TEAMNA_CONFIG || {};
+        var T = {
+          en: {
+            other: "العربية",
+            getApp: "Get the app",
+            pill: "For DEPI, NTI, ITI & university students",
+            h1: "Find your people.<br><em>Build real teams.</em>",
+            lead: "Teamna connects developers, designers and creators to turn great ideas into real projects.",
+            play: "Google Play — soon",
+            apk: "Download APK",
+            apkSoon: "Android download — soon",
+            from: "Built for people from",
+            uni: "Universities",
+            after:
+              "Android app. After installing, open any Teamna link again and it opens right inside the app.",
+            howT: "From idea to team in three steps",
+            howP: "Everything you need to go from “I have an idea” to a team that ships.",
+            st1: "Find your people",
+            st1p: "Browse projects and teammates by track and skills, from DEPI, NTI, ITI and more.",
+            st2: "Build real teams",
+            st2p: "Publish your project, define the roles you need, review applicants and invite the right people.",
+            st3: "From ideas to impact",
+            st3p: "Manage tasks, track progress and collaborate with your team until it ships.",
+            featT: "Everything your team needs",
+            f1: "Explore projects",
+            f1p: "Discover open projects, check the roles they need and apply in a few taps.",
+            f2: "Tools for team leaders",
+            f2p: "Publish a project, set the roles, review applicants and accept the best fit.",
+            f3: "Task management",
+            f3p: "Plan the work, assign tasks and follow progress in a shared workspace.",
+            f4: "Your profile",
+            f4p: "Show your track, skills and background so the right teams can find you.",
+            f5: "Notifications",
+            f5p: "Stay on top of applications, invitations and updates from your team.",
+            f6: "Arabic, English & dark mode",
+            f6p: "Use Teamna in your language, in light or dark, whichever suits you.",
+            leadersT: "For team leaders",
+            leadersP:
+              "Share your project, shape the roles and bring the right collaborators together.",
+            buildersT: "For developers and creators",
+            buildersP:
+              "Find a team that fits your skills and turn your ideas into shipped work.",
+            faqT: "Frequently asked questions",
+            faq1Q: "Who is Teamna for?",
+            faq1A:
+              "Students and early-career builders looking for teammates and real project experience.",
+            faq2Q: "Can I lead a project?",
+            faq2A:
+              "Yes. Create a project, describe the roles and review applications in your workspace.",
+            faq3Q: "Is the app free?",
+            faq3A:
+              "Teamna is currently available as an Android app. Check the download buttons for availability.",
+            sticky: "Get Teamna",
+            privacy: "Privacy",
+            delete: "Delete account",
+            galT: "A look inside the app",
+            s1: "Home",
+            s2: "Explore",
+            s3: "Project details",
+            s4: "Tasks",
+            s1Alt: "Teamna home screen",
+            s2Alt: "Explore projects in Teamna",
+            s3Alt: "Teamna project details",
+            s4Alt: "Teamna workspace tasks",
+            trT: "Every track, one place",
+            trP: "Whatever you build, you will find your teammates here.",
+            endT: "Ready to build your team?",
+            endP: "Download Teamna and start your next project today.",
+            bProject: "Check out this project on Teamna",
+            bProjectS: "Open it in the app to see the roles and apply.",
+            bInvite: "You’re invited to join a project",
+            bInviteS: "Open the invitation in the app to join the team.",
+            open: "Open in Teamna",
+            copy: "Copy link",
+            copied: "Link copied ✓",
+          },
+          ar: {
+            other: "English",
+            getApp: "نزّل التطبيق",
+            pill: "لطلاب DEPI وNTI وITI والجامعات",
+            h1: "لاقي ناسك.<br><em>كوّن فريق حقيقي.</em>",
+            lead: "Teamna بتجمّع المطورين والمصممين وصنّاع المحتوى عشان الأفكار الحلوة تبقى مشاريع حقيقية.",
+            play: "Google Play — قريبًا",
+            apk: "نزّل APK",
+            apkSoon: "تنزيل أندرويد — قريبًا",
+            from: "متعمل لناس من",
+            uni: "الجامعات",
+            after:
+              "تطبيق أندرويد. بعد ما تنزّله، افتح أي لينك Teamna تاني وهيفتح جوه التطبيق على طول.",
+            howT: "من الفكرة للفريق في 3 خطوات",
+            howP: "كل اللي محتاجه من “عندي فكرة” لحد فريق بيسلّم الشغل.",
+            st1: "لاقي ناسك",
+            st1p: "دوّر على مشاريع وزمايل حسب المسار والمهارات، من DEPI وNTI وITI وغيرهم.",
+            st2: "كوّن فريق حقيقي",
+            st2p: "انشر مشروعك، حدّد الأدوار اللي محتاجها، راجع المتقدمين وادعي الناس المناسبة.",
+            st3: "من الفكرة للتأثير",
+            st3p: "نظّم المهام، تابع التقدّم واشتغل مع فريقك لحد ما المشروع يخلص.",
+            featT: "كل اللي فريقك محتاجه",
+            f1: "استكشف المشاريع",
+            f1p: "شوف المشاريع المفتوحة والأدوار المطلوبة وقدّم بكام ضغطة.",
+            f2: "أدوات لقائد الفريق",
+            f2p: "انشر المشروع، حدّد الأدوار، راجع المتقدمين واقبل الأنسب.",
+            f3: "إدارة المهام",
+            f3p: "خطّط الشغل، وزّع المهام وتابع التقدّم في مساحة عمل مشتركة.",
+            f4: "بروفايلك",
+            f4p: "اعرض مسارك ومهاراتك وخلفيتك عشان الفرق المناسبة توصلك.",
+            f5: "الإشعارات",
+            f5p: "خلّيك عارف كل جديد في الطلبات والدعوات وتحديثات فريقك.",
+            f6: "عربي وإنجليزي ودارك مود",
+            f6p: "استخدم Teamna بلغتك، فاتح أو غامق، زي ما يريّحك.",
+            leadersT: "لقادة الفرق",
+            leadersP: "اعرض مشروعك وحدد الأدوار واجمع الناس المناسبة مع بعض.",
+            buildersT: "للمطورين وصنّاع المشاريع",
+            buildersP: "لاقي فريق مناسب لمهاراتك وحوّل أفكارك لشغل حقيقي.",
+            faqT: "أسئلة شائعة",
+            faq1Q: "Teamna مناسب لمين؟",
+            faq1A:
+              "للطلاب والناس اللي في بداية مشوارهم وعايزين زمايل وخبرة عملية.",
+            faq2Q: "أقدر أقود مشروع؟",
+            faq2A:
+              "أيوه. أنشئ مشروع وحدد الأدوار وراجع الطلبات من مساحة العمل.",
+            faq3Q: "التطبيق مجاني؟",
+            faq3A:
+              "Teamna متاح حاليًا كتطبيق أندرويد. راجع أزرار التنزيل للتوفر.",
+            sticky: "نزّل Teamna",
+            privacy: "الخصوصية",
+            delete: "حذف الحساب",
+            galT: "بصّة جوه التطبيق",
+            s1: "الرئيسية",
+            s2: "استكشاف",
+            s3: "تفاصيل المشروع",
+            s4: "المهام",
+            s1Alt: "الشاشة الرئيسية في Teamna",
+            s2Alt: "استكشاف المشاريع في Teamna",
+            s3Alt: "تفاصيل مشروع في Teamna",
+            s4Alt: "مهام مساحة العمل في Teamna",
+            trT: "كل المسارات في مكان واحد",
+            trP: "مهما كنت بتبني، هتلاقي زمايلك هنا.",
+            endT: "جاهز تكوّن فريقك؟",
+            endP: "نزّل Teamna وابدأ مشروعك الجاي النهارده.",
+            bProject: "شوف المشروع ده على Teamna",
+            bProjectS: "افتحه في التطبيق عشان تشوف الأدوار وتقدّم.",
+            bInvite: "اتعمللك دعوة لمشروع",
+            bInviteS: "افتح الدعوة في التطبيق عشان تنضم للفريق.",
+            open: "افتح في Teamna",
+            copy: "انسخ اللينك",
+            copied: "اتنسخ ✓",
+          },
+        };
+        var TRACKS = {
+          en: [
+            "Software & Engineering",
+            "AI & Data",
+            "Design & Product",
+            "Cloud & Cybersecurity",
+            "QA & Testing",
+            "Business & Growth",
+            "Creative & Media",
+            "Specialized Fields",
+          ],
+          ar: [
+            "البرمجة والهندسة",
+            "الذكاء الاصطناعي والبيانات",
+            "التصميم والمنتج",
+            "السحابة والأمن السيبراني",
+            "الجودة والاختبار",
+            "الأعمال والنمو",
+            "الإبداع والميديا",
+            "مجالات متخصصة",
+          ],
+        };
+        var kind = "home";
+        if (/^\/p\/[^/]+/.test(location.pathname)) kind = "project";
+        else if (location.pathname.indexOf("/invite") === 0) kind = "invite";
+        var isAndroid = /Android/i.test(navigator.userAgent || "");
+        var saved = null;
+        try {
+          saved = localStorage.getItem("teamna_lang");
+        } catch (e) {}
+        var lang =
+          saved ||
+          ((navigator.language || "en").toLowerCase().indexOf("ar") === 0
+            ? "ar"
+            : "en");
+        function $(id) {
+          return document.getElementById(id);
+        }
+        function ok(v) {
+          return v && String(v).indexOf("REPLACE") !== 0;
+        }
 
-  function render() {
-    var s = T[lang];
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    document.querySelectorAll('[data-t]').forEach(function (el) { el.innerHTML = s[el.getAttribute('data-t')]; });
-    document.querySelectorAll('[data-alt]').forEach(function (el) { el.alt = s[el.getAttribute('data-alt')]; });
-    $('lang').textContent = s.other;
-    $('after').textContent = s.after;
-    $('downloads').innerHTML = buttons(s);
-    $('downloads2').innerHTML = buttons(s);
-    $('tracks').innerHTML = TRACKS[lang].map(function (x) { return '<span class="chip">' + x + '</span>'; }).join('');
-    $('copy').textContent = s.copy;
-    $('yr').textContent = new Date().getFullYear();
-    var b = $('banner');
-    b.hidden = kind === 'home';
-    if (kind !== 'home') {
-      $('bTitle').textContent = kind === 'project' ? s.bProject : s.bInvite;
-      $('bSub').textContent = kind === 'project' ? s.bProjectS : s.bInviteS;
-      var o = $('openApp');
-      if (isAndroid && ok(cfg.androidPackage)) {
-        var fb = location.href.split('#')[0] + '#download';
-        o.href = 'intent://' + location.host + location.pathname + location.search +
-          '#Intent;scheme=https;package=' + cfg.androidPackage +
-          ';S.browser_fallback_url=' + encodeURIComponent(fb) + ';end';
-        o.textContent = s.open; o.hidden = false;
-      } else o.hidden = true;
-    }
-  }
-  if ('IntersectionObserver' in window) {
-    var revealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) { entry.target.classList.add('visible'); revealObserver.unobserve(entry.target); }
-      });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('.card').forEach(function (card) { card.classList.add('reveal'); revealObserver.observe(card); });
-  }
-  $('lang').onclick = function () {
-    lang = lang === 'en' ? 'ar' : 'en';
-    try { localStorage.setItem('teamna_lang', lang); } catch (e) {}
-    render();
-  };
-  $('copy').onclick = function () {
-    var btn = this, s = T[lang];
-    if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () {
-      btn.textContent = s.copied; setTimeout(function () { btn.textContent = s.copy; }, 2000);
-    });
-  };
-  render();
-})();
-</script>
-</body>
+        function buttons(s) {
+          var h = "";
+          if (cfg.playUrl)
+            h += '<a class="btn" href="' + cfg.playUrl + '">Google Play</a>';
+          if (cfg.apkUrl)
+            h +=
+              '<a class="btn' +
+              (cfg.playUrl ? " alt" : "") +
+              '" href="' +
+              cfg.apkUrl +
+              '" download>⬇ ' +
+              s.apk +
+              "</a>";
+          if (!cfg.playUrl && !cfg.apkUrl)
+            h = '<a class="btn" aria-disabled="true">' + s.apkSoon + "</a>";
+          else if (!cfg.playUrl)
+            h += '<a class="btn alt" aria-disabled="true">' + s.play + "</a>";
+          return h;
+        }
+
+        function render() {
+          var s = T[lang];
+          document.documentElement.lang = lang;
+          document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+          document.querySelectorAll("[data-t]").forEach(function (el) {
+            el.innerHTML = s[el.getAttribute("data-t")];
+          });
+          document.querySelectorAll("[data-alt]").forEach(function (el) {
+            el.alt = s[el.getAttribute("data-alt")];
+          });
+          $("lang").textContent = s.other;
+          $("after").textContent = s.after;
+          $("downloads").innerHTML = buttons(s);
+          $("downloads2").innerHTML = buttons(s);
+          $("tracks").innerHTML = TRACKS[lang]
+            .map(function (x) {
+              return '<span class="chip">' + x + "</span>";
+            })
+            .join("");
+          $("copy").textContent = s.copy;
+          $("yr").textContent = new Date().getFullYear();
+          var b = $("banner");
+          b.hidden = kind === "home";
+          if (kind !== "home") {
+            $("bTitle").textContent =
+              kind === "project" ? s.bProject : s.bInvite;
+            $("bSub").textContent =
+              kind === "project" ? s.bProjectS : s.bInviteS;
+            var o = $("openApp");
+            if (isAndroid && ok(cfg.androidPackage)) {
+              var fb = location.href.split("#")[0] + "#download";
+              o.href =
+                "intent://" +
+                location.host +
+                location.pathname +
+                location.search +
+                "#Intent;scheme=https;package=" +
+                cfg.androidPackage +
+                ";S.browser_fallback_url=" +
+                encodeURIComponent(fb) +
+                ";end";
+              o.textContent = s.open;
+              o.hidden = false;
+            } else o.hidden = true;
+          }
+        }
+        if ("IntersectionObserver" in window) {
+          var revealObserver = new IntersectionObserver(
+            function (entries) {
+              entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add("visible");
+                  revealObserver.unobserve(entry.target);
+                }
+              });
+            },
+            { threshold: 0.12 },
+          );
+          document.querySelectorAll(".card").forEach(function (card) {
+            card.classList.add("reveal");
+            revealObserver.observe(card);
+          });
+        }
+        $("lang").onclick = function () {
+          lang = lang === "en" ? "ar" : "en";
+          try {
+            localStorage.setItem("teamna_lang", lang);
+          } catch (e) {}
+          render();
+        };
+        $("copy").onclick = function () {
+          var btn = this,
+            s = T[lang];
+          if (navigator.clipboard)
+            navigator.clipboard.writeText(location.href).then(function () {
+              btn.textContent = s.copied;
+              setTimeout(function () {
+                btn.textContent = s.copy;
+              }, 2000);
+            });
+        };
+        render();
+      })();
+    </script>
+  </body>
 </html>

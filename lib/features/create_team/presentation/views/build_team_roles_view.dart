@@ -8,12 +8,14 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/features/create_team/domain/entities/tech_catalog_entity.dart';
 import 'package:t2mna/features/create_team/domain/entities/team_role_entity.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_commitment_view.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
-import 'package:t2mna/features/create_team/presentation/widgets/custom_labeled_text_field.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/create_team_route_transition.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/create_team_step_header.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/role_counter_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/total_seats_card.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
@@ -27,28 +29,147 @@ class BuildTeamRolesView extends StatefulWidget {
 }
 
 class _BuildTeamRolesViewState extends State<BuildTeamRolesView> {
-  final customRoleController = TextEditingController();
+  Future<void> _showRoleEditorSheet(
+    BuildContext context,
+    CreateTeamCubit cubit,
+    int index,
+    TeamRoleEntity role,
+  ) async {
+    final titleCtrl = TextEditingController(text: role.title);
+    final skillCtrl = TextEditingController();
+    final skills = List<ProjectSkillRequirement>.from(role.skills);
 
-  @override
-  void dispose() {
-    customRoleController.dispose();
-    super.dispose();
-  }
-
-  void _addCustomRole(BuildContext context, CreateTeamCubit cubit) {
-    final error = cubit.addCustomRole(customRoleController.text);
-    if (error != null) {
-      AppToast.showToast(
-        context: context,
-        title: 'Role not added',
-        description: error,
-        type: ToastificationType.warning,
-      );
-      return;
-    }
-
-    customRoleController.clear();
-    FocusScope.of(context).unfocus();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            16.w,
+            16.h,
+            16.w,
+            MediaQuery.of(ctx).viewInsets.bottom + 16.h,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Edit Role & Skills',
+                  style: TextStyles.title2.copyWith(
+                    fontFamily: AppFonts.Poppins,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Role title',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                Text(
+                  'Skills (${skills.length})',
+                  style: TextStyles.caption.copyWith(
+                    fontFamily: AppFonts.Poppins,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                ...skills.asMap().entries.map((entry) {
+                  final i = entry.key;
+                  final skill = entry.value;
+                  final isMust = skill.priority == SkillPriority.mustHave;
+                  return ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(skill.name),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ChoiceChip(
+                          label: Text(isMust ? 'Must Have' : 'Nice to Have'),
+                          selected: isMust,
+                          onSelected: (_) => setSheetState(() {
+                            skills[i] = skill.copyWith(
+                              priority: isMust
+                                  ? SkillPriority.niceToHave
+                                  : SkillPriority.mustHave,
+                            );
+                          }),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () =>
+                              setSheetState(() => skills.removeAt(i)),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                SizedBox(height: 8.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: skillCtrl,
+                        decoration: const InputDecoration(
+                          hintText: 'Add custom skill...',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                    ElevatedButton(
+                      onPressed: () {
+                        final clean = skillCtrl.text.trim();
+                        if (clean.isEmpty) return;
+                        final dup = skills.any(
+                          (s) => s.name.toLowerCase() == clean.toLowerCase(),
+                        );
+                        if (!dup) {
+                          setSheetState(() {
+                            skills.add(
+                              ProjectSkillRequirement(
+                                name: clean,
+                                isCustom: true,
+                              ),
+                            );
+                            skillCtrl.clear();
+                          });
+                        }
+                      },
+                      child: const Text('Add'),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 16.h),
+                AppButton(
+                  text: 'Save Role',
+                  width: double.infinity,
+                  onPressed: () {
+                    cubit.updateRoleDetails(
+                      index: index,
+                      title: titleCtrl.text,
+                      skills: skills,
+                    );
+                    Navigator.pop(sheetCtx);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    titleCtrl.dispose();
+    skillCtrl.dispose();
   }
 
   @override
@@ -77,20 +198,7 @@ class _BuildTeamRolesViewState extends State<BuildTeamRolesView> {
         final form = cubit.formData;
         final isLoading = state is CreateTeamLoading;
 
-        final roles = form.roles.isEmpty
-            ? const [
-                TeamRoleEntity(
-                  title: 'Flutter Developer',
-                  subtitle: 'Flutter · BLoC · Dart',
-                  category: 'mobile',
-                ),
-                TeamRoleEntity(
-                  title: 'Back-End Engineer',
-                  subtitle: 'Firebase · REST APIs',
-                  category: 'backend',
-                ),
-              ]
-            : form.roles;
+        final roles = form.roles;
 
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -123,92 +231,149 @@ class _BuildTeamRolesViewState extends State<BuildTeamRolesView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Who do you need?',
-                                style: TextStyles.headline2.copyWith(
-                                  fontFamily: AppFonts.Poppins,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                ),
+                              const CreateTeamStepHeader(
+                                step: 3,
+                                totalSteps: 5,
+                                title: 'Who do you need?',
+                                subtitle: 'Choose the seats and roles you want to fill.',
+                                icon: Icons.group_add_outlined,
                               ),
-                              SizedBox(height: AppSizes.sm.h),
+                              SizedBox(height: AppSizes.xl.h),
+                              if (roles.isEmpty)
+                                CreateTeamSectionCard(
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons.group_off_outlined,
+                                        size: 40.r,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                      SizedBox(height: 10.h),
+                                      Text(
+                                        'No roles generated yet',
+                                        style: TextStyles.body.copyWith(
+                                          fontFamily: AppFonts.Poppins,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      SizedBox(height: 6.h),
+                                      Text(
+                                        'Go back to Step 2 and select skills/specializations, or add a custom role below.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyles.caption.copyWith(
+                                          fontFamily: AppFonts.Poppins,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                      ),
+                                      SizedBox(height: 12.h),
+                                      OutlinedButton.icon(
+                                        onPressed: () => Navigator.pop(context),
+                                        icon: const Icon(
+                                          Icons.arrow_back_rounded,
+                                          size: 16,
+                                        ),
+                                        label: const Text('Back to Skills'),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                ListView.separated(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: roles.length,
+                                  separatorBuilder: (_, _) =>
+                                      SizedBox(height: 14.h),
+                                  itemBuilder: (context, index) {
+                                    return RoleCounterCard(
+                                      role: roles[index],
+                                      onIncrement: () =>
+                                          cubit.incrementRole(index),
+                                      onDecrement: () =>
+                                          cubit.decrementRole(index),
+                                      onEdit: () => _showRoleEditorSheet(
+                                        context,
+                                        cubit,
+                                        index,
+                                        roles[index],
+                                      ),
+                                      onRemove: () {
+                                        final removed = roles[index];
+                                        cubit.removeRole(index);
+                                        if (removed.isGenerated) {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'Removed ${removed.title}',
+                                              ),
+                                              action: SnackBarAction(
+                                                label: 'Undo',
+                                                onPressed: () =>
+                                                    cubit.restoreSuggestedRole(
+                                                      removed,
+                                                    ),
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                    );
+                                  },
+                                ),
+                              if (form.availableSuggestions.isNotEmpty) ...[
+                                SizedBox(height: AppSizes.lg.h),
+                                CreateTeamSectionCard(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Available Suggestions',
+                                        style: TextStyles.caption.copyWith(
+                                          fontFamily: AppFonts.Poppins,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      SizedBox(height: 8.h),
+                                      Wrap(
+                                        spacing: 8.w,
+                                        runSpacing: 8.h,
+                                        children: form.availableSuggestions
+                                            .map(
+                                              (s) => ActionChip(
+                                                avatar: const Icon(
+                                                  Icons.add_rounded,
+                                                  size: 16,
+                                                ),
+                                                label: Text(s.title),
+                                                onPressed: () => cubit
+                                                    .restoreSuggestedRole(s),
+                                              ),
+                                            )
+                                            .toList(),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                              SizedBox(height: AppSizes.lg.h),
+                              TotalSeatsCard(totalSeats: form.totalSeats()),
+                              SizedBox(height: 6.h),
                               Text(
-                                'Choose the seats you want to fill.',
-                                style: TextStyles.caption.copyWith(
+                                '${roles.length} active roles · ${form.totalMustHaveSkills()} Must Have · ${form.totalNiceToHaveSkills()} Nice to Have',
+                                style: TextStyles.caption2.copyWith(
                                   fontFamily: AppFonts.Poppins,
                                   color: Theme.of(context)
                                       .colorScheme
                                       .onSurfaceVariant,
                                 ),
                               ),
-                              SizedBox(height: AppSizes.xxl.h),
-                              ListView.separated(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: roles.length,
-                                separatorBuilder: (_, _) =>
-                                    SizedBox(height: 14.h),
-                                itemBuilder: (context, index) {
-                                  return RoleCounterCard(
-                                    role: roles[index],
-                                    onIncrement: () =>
-                                        cubit.incrementRole(index),
-                                    onDecrement: () =>
-                                        cubit.decrementRole(index),
-                                    onRemove: roles[index].category == 'custom'
-                                        ? () => cubit.removeCustomRole(index)
-                                        : null,
-                                  );
-                                },
-                              ),
-                              SizedBox(height: AppSizes.lg.h),
-                              Container(
-                                padding: EdgeInsets.all(14.w),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.surface,
-                                  borderRadius: BorderRadius.circular(
-                                    AppSizes.radiusXl,
-                                  ),
-                                  border: Border.all(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .outline,
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Add a custom role',
-                                      style: TextStyles.caption.copyWith(
-                                        fontFamily: AppFonts.Poppins,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    SizedBox(height: AppSizes.sm.h),
-                                    CustomLabeledTextField(
-                                      label: 'Role name',
-                                      hintText: 'e.g. Front-End Developer',
-                                      controller: customRoleController,
-                                    ),
-                                    SizedBox(height: AppSizes.md.h),
-                                    AppButton(
-                                      text: 'Add Role',
-                                      width: double.infinity,
-                                      onPressed: isLoading
-                                          ? () {}
-                                          : () =>
-                                                _addCustomRole(context, cubit),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(height: AppSizes.lg.h),
-                              TotalSeatsCard(totalSeats: form.totalSeats()),
                             ],
                           ),
                         ),
@@ -237,8 +402,8 @@ class _BuildTeamRolesViewState extends State<BuildTeamRolesView> {
                                 }
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(
-                                    builder: (_) => BlocProvider.value(
+                                  createTeamSlideFadeRoute(
+                                    BlocProvider.value(
                                       value: cubit,
                                       child: const BuildTeamCommitmentView(),
                                     ),

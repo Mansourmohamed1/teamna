@@ -48,6 +48,58 @@
           ]
         }
       }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:882767410818:android:6a564865959df61670669b",
+        "android_client_info": {
+          "package_name": "com.teamna.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "882767410818-5lpui6930bmllkcdtjnvnuvicb200flq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.teamna.app",
+            "certificate_hash": "ad40c44a5f61c10b3578497835a3d417c5117e72"
+          }
+        },
+        {
+          "client_id": "882767410818-rdqdaubuqvg8nj7is08hcm0qainra7kl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.teamna.app",
+            "certificate_hash": "29b150d5f0f6a02588dddf29298afdc251271d63"
+          }
+        },
+        {
+          "client_id": "882767410818-k0v08mnaa5k1okc7pl68m2u2rumdlpca.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzkzr7ytUkV5J4DzT-xUdMQs9Tk7Tsedg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "882767410818-k0v08mnaa5k1okc7pl68m2u2rumdlpca.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "882767410818-j57gnsqmkn5rnsg3f5gi5oamcqb7fg50.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.t2mna"
+              }
+            }
+          ]
+        }
+      }
     }
   ],
   "configuration_version": "1"

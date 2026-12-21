@@ -59,6 +59,9 @@ class _FakeProjectWorkspaceRepo implements ProjectWorkspaceRepo {
 }
 
 class _FakeWorkspaceManagementRepo implements WorkspaceManagementRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
   final membersCtrl = StreamController<List<ProjectMemberProfile>>.broadcast();
   final appsCtrl =
       StreamController<List<ProjectApplicationModel>>.broadcast();
@@ -67,6 +70,24 @@ class _FakeWorkspaceManagementRepo implements WorkspaceManagementRepository {
   Map<String, dynamic>? lastProjectUpdate;
   WorkspaceHandoff? lastCreatedHandoff;
   WorkspaceHandoffStatus? lastHandoffResponse;
+
+  @override
+  Future<String> createProjectInvitation({
+    required String projectId,
+    required String actorId,
+    String roleTitle = 'Member',
+    String? roleId,
+    String invitationType = 'general',
+    int maxUses = 1,
+    int expiresInDays = 7,
+  }) async => 'https://t2mna.app/invite?projectId=$projectId&inviteId=test';
+
+  @override
+  Future<void> acceptProjectInvitation({
+    required String projectId,
+    required String inviteId,
+    required String actorId,
+  }) async {}
 
   @override
   Stream<List<ProjectMemberProfile>> watchMembers(String projectId) =>
