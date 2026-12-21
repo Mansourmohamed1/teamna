@@ -44,15 +44,23 @@ FirebaseOptions _firebaseOptions({required bool useEmulators}) {
   );
 }
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Required by the EasyLocalization widget in TeamnaApp; without it the app
   // crashes on launch, before the splash screen.
   await EasyLocalization.ensureInitialized();
   const useEmulators = bool.fromEnvironment('USE_FIREBASE_EMULATORS');
-  await Firebase.initializeApp(
-    options: _firebaseOptions(useEmulators: useEmulators),
-  );
+  if (Firebase.apps.isEmpty) {
+    try {
+      await Firebase.initializeApp(
+        options: _firebaseOptions(useEmulators: useEmulators),
+      );
+    } on FirebaseException catch (error) {
+      // Android can create the default app through FirebaseInitProvider before
+      // the Flutter integration-test isolate registers its Dart-side app list.
+      if (error.code != 'duplicate-app') rethrow;
+    }
+  }
   if (useEmulators) {
     final host = _firebaseEmulatorHost();
     FirebaseAuth.instance.useAuthEmulator(host, 9099);

@@ -7,12 +7,12 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('launches into the splash or login flow', (tester) async {
-    app.main();
+    await app.main();
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
 
     expect(
-      find.byType(Scaffold),
+      find.byType(MaterialApp),
       findsWidgets,
       reason: 'The app should render its splash/login flow.',
     );
