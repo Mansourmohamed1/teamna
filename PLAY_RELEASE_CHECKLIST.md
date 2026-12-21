@@ -76,10 +76,17 @@ Designed for students from DEPI, NTI, ITI and universities, and for anyone who w
 
 ## Not ready to submit
 
-1. Implement an authenticated in-app account deletion flow with Auth reauthentication and complete Firestore/Storage cleanup; verify its linked web instructions.
-2. Replace privacy-policy TODOs and `support@example.com` in `landing/public/config.js` with owner-approved contact details and verified retention/sharing practices.
-3. Register the Android app in Firebase and regenerate/download local Android config.
+1. Deploy and end-to-end test the local account deletion implementation after confirming Blaze billing and approving deployment; resolve Cloudinary media deletion/retention.
+2. Replace privacy-policy TODOs and `support@example.com` with owner-approved contact details and verified retention/sharing practices.
+3. Review repository treatment of the tracked `android/app/google-services.json`; it contains Firebase client configuration and was not staged in this follow-up.
 4. Capture real screenshots using safe demo accounts and finish visual/browser/Lighthouse checks.
 5. Triage the 31 failing Flutter tests and complete release-device verification.
 6. Deploy Hosting only after owner approval, then verify routes, content type, downloads, and App Links fingerprints.
 
+
+## Account deletion follow-up (21 December 2026)
+
+- A callable v2 backend and authenticated in-app deletion flow are now present in local source. This is **not live or end-to-end verified**. Firebase Functions deployment requires switching this Firebase project from Spark to Blaze and separate owner approval; no deployment was run.
+- Shared owned projects require a transfer to an active member or explicit project deletion; projects without other active members are deleted. Other retained authored content is anonymized as “Deleted user”. Firebase Storage user and verification prefixes are deleted. Current unsigned Cloudinary uploads cannot be securely deleted by the backend and may remain; do not claim complete media erasure until this is addressed.
+- Function unit tests passed (14); Firestore rules emulator tests passed (8). These do not substitute for a deployed two-account test. Full Flutter suite’s last recorded result is 139 passing/31 failing, with no clean historical baseline to prove those failures pre-existing. Full analyzer completed with 357 issues (primarily informational Flutter SDK deprecations/style notices); changed deletion Dart files have no error/warning findings.
+- `support@example.com` remains a placeholder in `landing/public/config.js`, privacy/deletion pages, and this checklist. Owner must provide a monitored address before public release.

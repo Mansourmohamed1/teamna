@@ -12,9 +12,20 @@
 **Snapshot:** 21 December 2026  
 **Package:** `t2mna`  ·  **Firebase project:** `t2mna-f4ab0`  ·  **Android package:** `com.teamna.app`
 
+## Account deletion implementation follow-up (21 December 2026)
+
+- **Current implementation state:** a Firebase callable v2 function, authenticated Flutter flow, server cleanup, unit tests, and client-delete rules tests have been added locally. They have not been deployed or verified against production data. The in-app control cannot complete deletion until the callable is deployed.
+- **Backend policy:** `functions/src/accountDeletionCallable.ts` checks authentication and requires `auth_time` no older than five minutes for deletion. `accountDeletion.ts` previews owned projects, requires shared projects to transfer to another active member or be explicitly deleted, removes memberships and applications, anonymizes retained authorship fields, recursively deletes the user and eligible project records, removes Firebase Storage prefixes, and deletes Firebase Auth after data cleanup. A server-only job record stores the chosen actions for retry and a ten-minute execution lease prevents concurrent attempts.
+- **Privacy limit:** uploads using the current unsigned Cloudinary service cannot be deleted remotely with the current app setup. Firebase Storage cleanup is implemented, but Cloudinary retention needs a secure server-side deletion design and stored asset identifiers before the policy can claim all uploaded files are erased.
+- **UI:** the settings tile now opens bilingual project choices and reauthentication, and handles loading and common backend errors. Translation is currently based on the device language because the app’s existing localization setup does not provide a wired localization delegate for this screen. Password and Google sign-in reauthentication have not been exercised on a real account.
+- **Rules and tests:** Firestore rules continue to deny client deletion of user/project/membership/task records. `functions/npm test` passed 14 unit tests; `functions/npm run test:rules` passed 8 emulator tests. These prove policy helpers and client denial, not end-to-end cleanup, Cloudinary deletion, large-account retry, or production callable behavior.
+- **Deployment blocker:** Firebase Functions deployment is not approved and the project is on Spark; deploying Functions requires a billing-plan change to Blaze. No function or rules deployment was run. Keep the web deletion page explicit that this callable is unavailable until deployment.
+- **Support contact:** `support@example.com` remains a placeholder in `landing/public/config.js` and is surfaced by both policy pages/checklist. Replace only after the owner provides the real monitored address.
+- **Analysis:** full `flutter analyze` completed with 357 issues (no errors or warnings reported in the captured output; mostly SDK deprecation infos and existing style infos). Targeted analysis of the two changed Dart files reports one informational Material import deprecation and no errors/warnings.
+- **Remaining test inventory:** the earlier Flutter run had 139 passing and 31 failing tests (four files with missing `main()` and 27 widget expectations/state/layout failures). The package/Firebase change was not implicated by the output, but the original clean baseline is unavailable; these are not proven pre-existing. The current account-deletion change did not rerun the full Flutter suite.
 ## Health summary
 
-The project has a substantial Flutter feature set, Firebase-backed collaboration flows, bilingual landing page, verified Android App Links on the prior debug package, and a local release-signing setup. The package ID and landing/privacy assets are now prepared. It is **not ready to publish**: Firebase does not yet have an Android client matching `com.teamna.app`, so signed release APK/AAB builds fail at Google Services processing; 31 Flutter tests fail; account deletion is only a presentation tile; the landing screenshots remain placeholders; and Hosting/deep links have not been reverified with the new package and release signing certificate.
+The project has a substantial Flutter feature set, Firebase-backed collaboration flows, bilingual landing page, verified Android App Links, and local release signing. Firebase configuration for `com.teamna.app` and release artifacts were previously verified and built. It is **not ready to publish**: the Flutter suite has 31 recorded failures, the account deletion backend is local-only and requires Blaze/deployment approval, Cloudinary cleanup is unresolved, the screenshot folder is empty, and real-device authenticated flows remain untested. Hosting was deployed with approval; see the follow-up notes above for account deletion state.
 
 ## Feature map
 
@@ -29,7 +40,7 @@ The project has a substantial Flutter feature set, Firebase-backed collaboration
 | Tasks and review | Task creation/assignment/status and submission/review surfaces. Existing tests include failures in workspace progress UI. |
 | Notifications | FCM, local notification display, outbox/sender code, notification center and tap routing exist. End-to-end production delivery was not reverified during this release task. |
 | Meetings | Meeting room and Google Calendar data source/client code are present. OAuth/API credentials, real calendar behavior, and Meet lifecycle require live verification. |
-| Settings | Preferences and account settings. The delete-account tile does not implement deletion. |
+| Settings | Preferences and account settings. An account deletion UI and callable are in local source; production is blocked until Functions are deployed and the flow is tested. |
 
 ## Architecture and services
 
@@ -77,7 +88,7 @@ flowchart LR
 - Android namespace/application ID are `com.teamna.app`; package path and `MainActivity` package declaration were moved accordingly.
 - Local upload keystore and `android/key.properties` were created and are ignored by Git. Back both up securely; never commit either. The certificate fingerprint was added to Digital Asset Links. The password was not recorded in this report.
 - `pubspec.yaml` is `1.0.0+1`; Gradle uses Flutter’s `minSdkVersion` and `targetSdkVersion` values and `compileSdk = 37`.
-- Firebase Android client verification passed: `google-services.json` names project `t2mna-f4ab0` and includes package `com.teamna.app`; `lib/firebase_options.dart` matches. `flutter clean` and `flutter pub get` completed.
+- Firebase Android client verification passed earlier: `google-services.json` names project `t2mna-f4ab0` and includes package `com.teamna.app`; `lib/firebase_options.dart` matches. Note: `android/app/google-services.json` is tracked by Git and was modified in the pre-existing workspace; it was not staged in this follow-up. Review repository policy before further config edits.
 - Release APK and AAB builds succeeded (92,414,386 and 90,175,317 bytes). They have not been installed or exercised on a phone. `flutter.targetSdkVersion`/`flutter.minSdkVersion` are used from the Flutter Gradle plugin; verify final resolved SDK values before submission.
 - `keytool` verified the upload certificate SHA-256 as `9A:02:84:93:C7:1D:6A:9F:7F:E4:A1:C6:33:3A:2B:8D:CC:A2:90:DE:7E:51:61:66:1A:42:D6:D0:9B:A1:D5:E5`; it exactly matches the second fingerprint already in `assetlinks.json`. The other fingerprint remains present for debug. Add the Play App Signing SHA-256 later.
 - Release repeat steps are in `tools/release.md`. GitHub repository `Mansourmohamed1/teamna` was observed public, but `gh` is not installed and no APK exists. No GitHub release was created.
@@ -102,7 +113,7 @@ The four test files that fail at loading are `test/features/project_workspace/me
 
 1. Install-test the release APK on a phone, including sign-in, Explore and Android App Links.
 2. Fix the 31 failing Flutter tests; rerun the complete test suite and analyze, retaining full logs for triage.
-3. Implement and test actual in-app account deletion and complete privacy policy TODOs/contact email.
+3. Deploy the approved account deletion callable only after confirming Blaze billing and deployment approval; test real cleanup and resolve Cloudinary deletion/contact-email TODOs.
 4. Capture clean screenshots with fake/demo accounts; replace landing gallery placeholders and review the Play feature graphic/listing.
 5. Verify sign-in, `/p/<id>` and `/invite` App Links, FCM token registration, notifications and notification taps on the release build. Add Play App Signing SHA-256 to Digital Asset Links when available.
 
@@ -135,5 +146,4 @@ The four test files that fail at loading are `test/features/project_workspace/me
 | A | `2e68d4a` | Landing UI polish, compact logo mark, robots/sitemap, and local visual validation. |
 | B | `c540700` | Privacy and deletion pages aligned with the landing design. |
 
-The user approved Hosting deployment, GitHub publication, and account deletion implementation. Hosting deployed; `/`, `/p/test123`, `/invite?projectId=a&inviteId=b`, `/privacy`, and `/delete-account` returned 200. `assetlinks.json` returned `application/json` and includes debug plus verified upload fingerprints. The release APK installed/launched and App Links verified on the Android 13 emulator. The live download link is still blank because `gh` CLI/auth is unavailable. Account deletion still needs a safe backend/data policy: Firestore rules deny user-root deletion and only a project’s primary leader can delete a membership; a leader cannot remove themselves. Firebase Functions are unavailable on the current Spark plan. A Worker-based admin cleanup would require a defined recursive/shared-content policy and verified service-account Auth/Firestore/Storage permissions. No partial client-only deletion was added because it could remove Firebase Auth while leaving protected or shared data behind.
-
+Hosting is deployed and was verified earlier: `/`, `/p/test123`, `/invite?projectId=a&inviteId=b`, `/privacy`, and `/delete-account` returned 200; `assetlinks.json` returned `application/json` with the debug and upload fingerprints. The release APK launched and App Links verified on the Android 13 emulator, but authenticated real-device flows remain untested. GitHub CLI is unavailable and no release was created. This follow-up adds account deletion code/tests; it remains undeployed due Spark/Blaze and owner approval requirements.
