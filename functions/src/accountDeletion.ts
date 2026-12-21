@@ -75,9 +75,14 @@ async function cleanupProjectMemberships(uid: string) {
     if (!projectRef) continue;
     const project = await projectRef.get();
     if (project.exists && project.data()?.createdByUserId !== uid) {
+      const membershipIsActive = activeMember(membership.data());
       const batch = db.batch();
       batch.delete(membership.ref);
-      batch.update(projectRef, { [`members.${uid}`]: admin.firestore.FieldValue.delete(), activeMembers: admin.firestore.FieldValue.increment(-1), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      batch.update(projectRef, {
+        [`members.${uid}`]: admin.firestore.FieldValue.delete(),
+        ...(membershipIsActive ? { activeMembers: admin.firestore.FieldValue.increment(-1) } : {}),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
       await batch.commit();
     }
   }
