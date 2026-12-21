@@ -62,7 +62,7 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen> {
     final cubit = context.read<ApplicationDetailCubit>();
     final navigator = Navigator.of(context);
     final resolution = await cubit.openWorkspace();
-    if (!mounted || resolution == null) return;
+    if (!context.mounted || resolution == null) return;
 
     if (resolution.status == WorkspaceAccessStatus.granted &&
         resolution.project != null) {

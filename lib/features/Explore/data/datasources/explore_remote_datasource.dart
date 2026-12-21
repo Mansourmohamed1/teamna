@@ -15,6 +15,10 @@ import 'package:t2mna/features/project_workspace/data/models/project_workspace.d
 
 abstract class ExploreRemoteDataSource {
   Stream<List<ExploreProjectModel>> watchPublishedProjects();
+  Future<List<ExploreProjectModel>> fetchMorePublishedProjects({
+    required String lastProjectId,
+    int limit = 20,
+  });
   Stream<ExploreProjectModel?> watchProjectDetails(String projectId);
   Future<void> submitApplication(ApplicationModel application);
   Future<ApplicationWorkspaceResolution> resolveProjectWorkspace(
@@ -360,7 +364,7 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
           _firestore
               .collection('projects')
               .where('status', isEqualTo: 'published')
-              .limit(30)
+              .limit(20)
               .snapshots()
               .listen(
                 (snap) async {
@@ -440,6 +444,44 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
         await clearSubscriptions();
       };
     });
+  }
+
+  @override
+  Future<List<ExploreProjectModel>> fetchMorePublishedProjects({
+    required String lastProjectId,
+    int limit = 20,
+  }) async {
+    final cleanLastId = lastProjectId.trim();
+    if (cleanLastId.isEmpty) return const [];
+
+    final lastDoc = await _firestore
+        .collection('projects')
+        .doc(cleanLastId)
+        .get();
+    if (!lastDoc.exists) return const [];
+
+    final snap = await _firestore
+        .collection('projects')
+        .where('status', isEqualTo: 'published')
+        .startAfterDocument(lastDoc)
+        .limit(limit)
+        .get();
+
+    if (snap.docs.isEmpty) return const [];
+
+    final results = <ExploreProjectModel>[];
+    for (final doc in snap.docs) {
+      final rolesSnap = await doc.reference.collection('requiredRoles').get();
+      final roles = _parseRequiredRolesSnapshot(rolesSnap);
+      results.add(
+        ExploreProjectModel.fromFirestore(
+          doc.id,
+          doc.data(),
+          extraRoles: roles,
+        ),
+      );
+    }
+    return results;
   }
 
   @override
@@ -756,9 +798,27 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
         .toString()
         .trim()
         .toLowerCase();
+    final recruitmentStatus = (projectData['recruitmentStatus'] ?? 'open')
+        .toString()
+        .trim()
+        .toLowerCase();
     final accepting = projectData['acceptingApplications'] != false;
-    if (status != 'published' || !accepting) {
+    if (status != 'published' ||
+        !accepting ||
+        recruitmentStatus == 'closed') {
       throw Exception('Applications for this project are closed.');
+    }
+
+    final deadline = ExploreProjectModel.parseDate(
+      projectData['recruitmentDeadline'] ?? projectData['applicationDeadline'],
+    );
+    if (deadline != null && DateTime.now().isAfter(deadline)) {
+      throw Exception('The application deadline for this project has passed.');
+    }
+
+    if (projectData['totalOpenSeats'] is num &&
+        (projectData['totalOpenSeats'] as num).toInt() <= 0) {
+      throw Exception('This project has no remaining open seats.');
     }
 
     try {
@@ -794,15 +854,32 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
       );
     }
 
-    final appRef = await _firestore
-        .collection('applications')
-        .add(application.toFirestore(uid));
+    final deterministicId = '${projectId}_$uid';
+    final appRef = _firestore.collection('applications').doc(deterministicId);
+    await _firestore.runTransaction((transaction) async {
+      final existingDoc = await transaction.get(appRef);
+      if (existingDoc.exists) {
+        final existingStatus = (existingDoc.data()?['status'] ?? 'pending')
+            .toString()
+            .trim()
+            .toLowerCase();
+        if (existingStatus == 'pending' || existingStatus == 'accepted') {
+          throw Exception(
+            'You already have an active application for this project.',
+          );
+        }
+      }
+      transaction.set(appRef, application.toFirestore(uid));
+    });
     if (getIt.isRegistered<NotificationOutboxService>()) {
       unawaited(
         getIt<NotificationOutboxService>().enqueueAndFlush(
           eventId: 'app_created_${appRef.id}',
           endpoint: '/events/application-created',
-          payload: {'applicationId': appRef.id},
+          payload: {
+            'applicationId': appRef.id,
+            'eventType': 'application_created',
+          },
         ),
       );
     }

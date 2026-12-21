@@ -59,12 +59,19 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
+  bool _isLoadingMore = false;
+  bool _hasMoreProjects = true;
+  int _paginationGeneration = 0;
+
   void startWatchingProjects() {
     emit(ExploreLoading());
     projectsSub?.cancel();
+    _paginationGeneration++;
     projectsSub = getExploreProjectsUseCase().listen(
       (projects) {
         allProjects = projects;
+        _hasMoreProjects = projects.length >= 20;
+        _isLoadingMore = false;
         emitFiltered();
       },
       onError: (e, stack) {
@@ -73,6 +80,44 @@ class ExploreCubit extends Cubit<ExploreState> {
       },
     );
   }
+
+  Future<void> loadMoreProjects() async {
+    if (_isLoadingMore || !_hasMoreProjects || allProjects.isEmpty) return;
+    _isLoadingMore = true;
+    final requestGeneration = _paginationGeneration;
+    try {
+      final lastId = allProjects.last.id;
+      final nextBatch = await getExploreProjectsUseCase.repository
+          .fetchMoreProjects(lastProjectId: lastId, limit: 20);
+      if (requestGeneration != _paginationGeneration) {
+        _isLoadingMore = false;
+        return;
+      }
+      if (nextBatch.isEmpty) {
+        _hasMoreProjects = false;
+      } else {
+        final existingIds = allProjects.map((p) => p.id).toSet();
+        final uniqueNext = nextBatch
+            .where((p) => !existingIds.contains(p.id))
+            .toList();
+        allProjects = [..._allProjectsWithDedup(allProjects, uniqueNext)];
+        if (nextBatch.length < 20) {
+          _hasMoreProjects = false;
+        }
+      }
+      _isLoadingMore = false;
+      emitFiltered();
+    } catch (_) {
+      if (requestGeneration == _paginationGeneration) {
+        _isLoadingMore = false;
+      }
+    }
+  }
+
+  List<ExploreProjectEntity> _allProjectsWithDedup(
+    List<ExploreProjectEntity> current,
+    List<ExploreProjectEntity> next,
+  ) => [...current, ...next];
 
   void updateSearch(String query) {
     searchQuery = query;

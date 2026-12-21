@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:t2mna/core/shared/project_image_resolver.dart';
 
+enum EffectiveRecruitmentState { scheduled, open, paused, closed }
+
 class ProjectWorkspaceModel {
   final String id;
   final String projectName;
@@ -8,6 +10,12 @@ class ProjectWorkspaceModel {
   final String problemStatement;
   final String domainId;
   final String status;
+  final String recruitmentStatus;
+  final DateTime? recruitmentOpensAt;
+  final DateTime? recruitmentDeadline;
+  final bool allowFriendInvites;
+  final List<String> selectedTrackIds;
+  final List<Map<String, dynamic>> customTracks;
   final String? coverImageUrl;
   final String createdByUserId;
   final DateTime? createdAt;
@@ -29,6 +37,12 @@ class ProjectWorkspaceModel {
     required this.problemStatement,
     required this.domainId,
     required this.status,
+    this.recruitmentStatus = 'open',
+    this.recruitmentOpensAt,
+    this.recruitmentDeadline,
+    this.allowFriendInvites = true,
+    this.selectedTrackIds = const [],
+    this.customTracks = const [],
     this.coverImageUrl,
     required this.createdByUserId,
     this.createdAt,
@@ -43,13 +57,34 @@ class ProjectWorkspaceModel {
     final membersMap = map['members'] as Map? ?? {};
     final rolesMap = map['requiredRoles'] as Map? ?? {};
 
+    final rawStatus = (map['status'] ?? '').toString();
+    final rawRecruitment = (map['recruitmentStatus'] ?? '').toString().trim();
+    final legacyAccepting = map['acceptingApplications'];
+    final normalizedRecruitment = rawRecruitment.isNotEmpty
+        ? rawRecruitment
+        : ((rawStatus == 'published' || rawStatus == 'active') &&
+                  legacyAccepting != false
+              ? 'open'
+              : 'closed');
+
     return ProjectWorkspaceModel(
       id: map['id'] ?? '',
       projectName: map['projectName'] ?? '',
       projectUrl: map['projectUrl'] ?? '',
       problemStatement: map['problemStatement'] ?? '',
       domainId: map['domainId'] ?? '',
-      status: map['status'] ?? '',
+      status: rawStatus,
+      recruitmentStatus: normalizedRecruitment,
+      recruitmentOpensAt: _parseDate(map['recruitmentOpensAt']),
+      recruitmentDeadline: _parseDate(
+        map['recruitmentDeadline'] ?? map['applicationDeadline'],
+      ),
+      allowFriendInvites: map['allowFriendInvites'] != false,
+      selectedTrackIds: List<String>.from(map['selectedTrackIds'] ?? const []),
+      customTracks: (map['customTracks'] as List? ?? const [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(),
       coverImageUrl: ProjectImageResolver.sanitizeNetworkUrl(
         (map['coverImage'] ?? map['projectImage'] ?? map['imageUrl'])
             ?.toString(),
@@ -83,10 +118,35 @@ class ProjectWorkspaceModel {
   }
 
   static DateTime? _parseDate(dynamic value) {
-    if (value is Timestamp) return value.toDate();
-    if (value is DateTime) return value;
-    if (value is String) return DateTime.tryParse(value);
+    if (value is Timestamp) return value.toDate().toUtc();
+    if (value is DateTime) return value.toUtc();
+    if (value is String) return DateTime.tryParse(value)?.toUtc();
     return null;
+  }
+
+  EffectiveRecruitmentState effectiveRecruitmentStateAt(DateTime nowUtc) {
+    final s = status.toLowerCase();
+    if (s == 'completed' || s == 'archived' || s == 'draft') {
+      return EffectiveRecruitmentState.closed;
+    }
+    final r = recruitmentStatus.toLowerCase();
+    if (r == 'closed') return EffectiveRecruitmentState.closed;
+    if (r == 'paused') return EffectiveRecruitmentState.paused;
+    if (recruitmentDeadline != null &&
+        !nowUtc.toUtc().isBefore(recruitmentDeadline!.toUtc())) {
+      return EffectiveRecruitmentState.closed;
+    }
+    if (recruitmentOpensAt != null &&
+        nowUtc.toUtc().isBefore(recruitmentOpensAt!.toUtc())) {
+      return EffectiveRecruitmentState.scheduled;
+    }
+    return EffectiveRecruitmentState.open;
+  }
+
+  bool isAcceptingPublicApplicationsAt(DateTime nowUtc) {
+    return effectiveRecruitmentStateAt(nowUtc) ==
+            EffectiveRecruitmentState.open &&
+        totalOpenSeats > 0;
   }
 
   Map<String, dynamic> toMap() {
@@ -97,6 +157,14 @@ class ProjectWorkspaceModel {
       'problemStatement': problemStatement,
       'domainId': domainId,
       'status': status,
+      'recruitmentStatus': recruitmentStatus,
+      if (recruitmentOpensAt != null)
+        'recruitmentOpensAt': Timestamp.fromDate(recruitmentOpensAt!.toUtc()),
+      if (recruitmentDeadline != null)
+        'recruitmentDeadline': Timestamp.fromDate(recruitmentDeadline!.toUtc()),
+      'allowFriendInvites': allowFriendInvites,
+      if (selectedTrackIds.isNotEmpty) 'selectedTrackIds': selectedTrackIds,
+      if (customTracks.isNotEmpty) 'customTracks': customTracks,
       if (coverImageUrl != null) 'coverImage': coverImageUrl,
       'createdByUserId': createdByUserId,
       'createdAt': createdAt == null ? null : Timestamp.fromDate(createdAt!),

@@ -13,6 +13,8 @@ import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_review_view.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/create_team_route_transition.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/create_team_step_header.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/segmented_selector_row.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/switch_setting_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/term_selection_card.dart';
@@ -79,44 +81,43 @@ class BuildTeamCommitmentView extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Set the commitment',
-                                style: TextStyles.headline2.copyWith(
-                                  fontFamily: AppFonts.Poppins,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                ),
-                              ),
-                              SizedBox(height: AppSizes.sm.h),
-                              Text(
-                                'Be clear so nobody drops out later.',
-                                style: TextStyles.caption.copyWith(
-                                  fontFamily: AppFonts.Poppins,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                              ),
-                              SizedBox(height: AppSizes.xxl.h),
-                              SegmentedSelectorRow(
-                                title: 'Hours per week',
-                                options: const ['Under 5h', '5–10h', '10h+'],
-                                selectedOption: form.selectedHours,
-                                onOptionSelected: cubit.selectHours,
+                              const CreateTeamStepHeader(
+                                step: 4,
+                                totalSteps: 5,
+                                title: 'Set the commitment',
+                                subtitle: 'Be clear about schedule and terms so nobody drops out later.',
+                                icon: Icons.schedule_rounded,
                               ),
                               SizedBox(height: AppSizes.xl.h),
-                              SegmentedSelectorRow(
-                                title: 'Duration',
-                                options: const [
-                                  '4 weeks',
-                                  '8 weeks',
-                                  '12 weeks',
-                                ],
-                                selectedOption: form.selectedDuration,
-                                onOptionSelected: cubit.selectDuration,
+                              CreateTeamSectionCard(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SegmentedSelectorRow(
+                                      title: 'Hours per week',
+                                      options: const [
+                                        'Under 5h',
+                                        '5–10h',
+                                        '10h+',
+                                      ],
+                                      selectedOption: form.selectedHours,
+                                      onOptionSelected: cubit.selectHours,
+                                    ),
+                                    SizedBox(height: AppSizes.lg.h),
+                                    SegmentedSelectorRow(
+                                      title: 'Duration',
+                                      options: const [
+                                        '4 weeks',
+                                        '8 weeks',
+                                        '12 weeks',
+                                      ],
+                                      selectedOption: form.selectedDuration,
+                                      onOptionSelected: cubit.selectDuration,
+                                    ),
+                                  ],
+                                ),
                               ),
-                              SizedBox(height: AppSizes.xl.h),
+                              SizedBox(height: AppSizes.lg.h),
                               Text(
                                 'Terms',
                                 style: TextStyles.body.copyWith(
@@ -177,8 +178,8 @@ class BuildTeamCommitmentView extends StatelessWidget {
                             : () {
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(
-                                    builder: (_) => BlocProvider.value(
+                                  createTeamSlideFadeRoute(
+                                    BlocProvider.value(
                                       value: cubit,
                                       child: const BuildTeamReviewView(),
                                     ),

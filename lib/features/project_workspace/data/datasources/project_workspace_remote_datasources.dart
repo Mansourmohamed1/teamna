@@ -157,12 +157,16 @@ class ProjectWorkspaceRemoteDatasources {
         controller.add(projects);
       }
 
+      bool hasEmittedInitialSnapshot = false;
       Future<void> syncProjectListeners(Set<String> newIds) async {
         if (newIds.length == currentProjectIds.length &&
             newIds.containsAll(currentProjectIds)) {
+          if (!hasEmittedInitialSnapshot) {
+            hasEmittedInitialSnapshot = true;
+            emitProjects();
+          }
           return;
         }
-
         for (final subscriptions in projectSubscriptions.values) {
           for (final subscription in subscriptions) {
             await subscription.cancel();

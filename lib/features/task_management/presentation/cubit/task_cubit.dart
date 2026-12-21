@@ -11,16 +11,27 @@ class TaskCubit extends Cubit<TaskState> {
   TaskCubit(this._useCases) : super(const TaskState());
   final TaskUseCases _useCases;
   StreamSubscription<List<ProjectTaskModel>>? _tasksSubscription;
+  int _watchGeneration = 0;
 
   void watchTasks(String projectId) {
-    emit(state.copyWith(loading: true, clearError: true));
-    _tasksSubscription?.cancel();
+    final generation = ++_watchGeneration;
+    final previous = _tasksSubscription;
+    _tasksSubscription = null;
+    if (previous != null) unawaited(previous.cancel());
+    emit(state.copyWith(loading: true, tasks: const [], clearError: true));
     _tasksSubscription = _useCases
         .watchTasks(projectId)
         .listen(
-          (tasks) => emit(state.copyWith(loading: false, tasks: tasks)),
-          onError: (Object error, StackTrace stackTrace) =>
-              emit(state.copyWith(loading: false, error: error.toString())),
+          (tasks) {
+            if (!isClosed && generation == _watchGeneration) {
+              emit(state.copyWith(loading: false, tasks: tasks));
+            }
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (!isClosed && generation == _watchGeneration) {
+              emit(state.copyWith(loading: false, error: error.toString()));
+            }
+          },
         );
   }
 
@@ -74,7 +85,9 @@ class TaskCubit extends Cubit<TaskState> {
     try {
       await action();
     } catch (error) {
-      emit(state.copyWith(submitting: false, error: error.toString()));
+      if (!isClosed) {
+        emit(state.copyWith(submitting: false, error: error.toString()));
+      }
       return;
     }
     if (!isClosed) emit(state.copyWith(submitting: false));
@@ -82,6 +95,7 @@ class TaskCubit extends Cubit<TaskState> {
 
   @override
   Future<void> close() async {
+    ++_watchGeneration;
     await _tasksSubscription?.cancel();
     return super.close();
   }

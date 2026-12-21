@@ -50,12 +50,20 @@ class BuildTeamAppBar extends StatelessWidget {
                 ),
               ),
             ),
-            Text(
-              'Build my team · $currentStep/$totalSteps',
-              style: TextStyles.caption.copyWith(
-                fontFamily: AppFonts.Poppins,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8.w),
+                child: Text(
+                  'Build my team · $currentStep/$totalSteps',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.caption.copyWith(
+                    fontFamily: AppFonts.Poppins,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
             ),
             TextButton(

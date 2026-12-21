@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'dart:convert';
+import 'dart:math';
+import 'package:t2mna/core/constants/app_links.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/features/notifications/data/services/notification_outbox_service.dart';
@@ -42,6 +46,56 @@ abstract class WorkspaceManagementRemoteDataSource {
     required String projectId,
     required String handoffId,
     required String actorId,
+  });
+  Future<String> createProjectInvitation({
+    required String projectId,
+    required String actorId,
+    String roleTitle = 'Member',
+    String? roleId,
+    String invitationType = 'general',
+    int maxUses = 1,
+    int expiresInDays = 7,
+  });
+
+  Future<void> revokeProjectInvitation({
+    required String projectId,
+    required String inviteId,
+    required String actorId,
+  });
+  Future<void> acceptProjectInvitation({
+    required String projectId,
+    required String inviteId,
+    required String actorId,
+  });
+
+  Future<void> upsertRequiredRole({
+    required String projectId,
+    required String actorId,
+    String? roleId,
+    required String title,
+    required String subtitle,
+    required String category,
+    required int totalSeats,
+    String? trackId,
+    List<String> skills = const [],
+  });
+
+  Future<void> deleteRequiredRole({
+    required String projectId,
+    required String actorId,
+    required String roleId,
+  });
+
+  Future<void> addProjectTrack({
+    required String projectId,
+    required String actorId,
+    required String trackId,
+  });
+
+  Future<void> removeProjectTrack({
+    required String projectId,
+    required String actorId,
+    required String trackId,
   });
 }
 
@@ -120,7 +174,14 @@ class WorkspaceManagementRemoteDataSourceImpl
     'problemStatement',
     'domainId',
     'projectUrl',
+    'coverImage',
+    'projectImage',
+    'imageUrl',
     'status',
+    'recruitmentStatus',
+    'recruitmentOpensAt',
+    'recruitmentDeadline',
+    'allowFriendInvites',
     'techStack',
     'commitment',
     'commitment.weeklyHours',
@@ -193,6 +254,7 @@ class WorkspaceManagementRemoteDataSourceImpl
       final projectData = projectSnap.data()!;
       final isPrimaryLeader =
           (projectData['createdByUserId'] ?? '').toString() == resolvedActorId;
+      final currentStatus = (projectData['status'] ?? 'published').toString();
 
       if (!isPrimaryLeader) {
         final memberSnap = await transaction.get(actorMemberRef);
@@ -211,7 +273,6 @@ class WorkspaceManagementRemoteDataSourceImpl
           );
         }
         final requestedStatus = sanitizedChanges['status']?.toString();
-        final currentStatus = (projectData['status'] ?? '').toString();
         if (requestedStatus == 'archived' ||
             (sanitizedChanges.containsKey('status') &&
                 currentStatus == 'archived')) {
@@ -219,6 +280,59 @@ class WorkspaceManagementRemoteDataSourceImpl
             'Only the primary leader can archive or restore this project.',
           );
         }
+      }
+
+      // Validate project status transitions
+      if (sanitizedChanges.containsKey('status')) {
+        final requestedStatus = sanitizedChanges['status']?.toString() ?? '';
+        const validStatuses = {
+          'draft',
+          'published',
+          'active',
+          'completed',
+          'archived',
+        };
+        if (!validStatuses.contains(requestedStatus)) {
+          throw Exception('Invalid project status: $requestedStatus.');
+        }
+        if (currentStatus == 'completed' && requestedStatus == 'draft') {
+          throw Exception('A completed project cannot be reverted to draft.');
+        }
+      }
+
+      // Validate recruitment status transitions independently of project status
+      if (sanitizedChanges.containsKey('recruitmentStatus')) {
+        final requestedRecruitment =
+            sanitizedChanges['recruitmentStatus']?.toString() ?? '';
+        const validRecruitment = {'open', 'paused', 'closed', 'reopened'};
+        if (!validRecruitment.contains(requestedRecruitment)) {
+          throw Exception('Invalid recruitment status: $requestedRecruitment.');
+        }
+        final effectiveStatus =
+            sanitizedChanges['status']?.toString() ?? currentStatus;
+        if ((effectiveStatus == 'archived' || effectiveStatus == 'completed') &&
+            requestedRecruitment != 'closed') {
+          throw Exception(
+            'Completed or archived projects cannot open or pause recruitment.',
+          );
+        }
+      }
+
+      // Validate recruitmentOpensAt < recruitmentDeadline
+      final opensRaw = sanitizedChanges.containsKey('recruitmentOpensAt')
+          ? sanitizedChanges['recruitmentOpensAt']
+          : projectData['recruitmentOpensAt'];
+      final deadlineRaw = sanitizedChanges.containsKey('recruitmentDeadline')
+          ? sanitizedChanges['recruitmentDeadline']
+          : projectData['recruitmentDeadline'];
+      final opensAt = opensRaw is Timestamp ? opensRaw.toDate() : null;
+      final deadlineAt = deadlineRaw is Timestamp ? deadlineRaw.toDate() : null;
+      if (opensAt != null &&
+          deadlineAt != null &&
+          !opensAt.isBefore(deadlineAt)) {
+        throw Exception(
+          'Recruitment opening date must be before the closing deadline.',
+        );
       }
 
       transaction.update(projectRef, {
@@ -574,6 +688,513 @@ class WorkspaceManagementRemoteDataSourceImpl
       }
 
       transaction.update(project, projectUpdates);
+    });
+  }
+
+  @override
+  Future<String> createProjectInvitation({
+    required String projectId,
+    required String actorId,
+    String roleTitle = 'Member',
+    String? roleId,
+    String invitationType = 'general',
+    int maxUses = 1,
+    int expiresInDays = 7,
+  }) async {
+    if (maxUses < 1) throw Exception('maxUses must be at least 1.');
+    if (expiresInDays < 1) {
+      throw Exception('Expiration must be at least 1 day.');
+    }
+    final project = _project(projectId);
+    final projectSnap = await project.get();
+    if (!projectSnap.exists || projectSnap.data() == null) {
+      throw Exception('Project not found.');
+    }
+    final projectData = projectSnap.data()!;
+    final isPrimaryLeader =
+        (projectData['createdByUserId'] ?? '').toString() == actorId;
+    if (!isPrimaryLeader) {
+      final memberSnap = await project.collection('members').doc(actorId).get();
+      final memberData = memberSnap.data();
+      final permissions = Map<String, dynamic>.from(
+        memberData?['permissions'] ?? const <String, dynamic>{},
+      );
+      final canInvite =
+          memberSnap.exists &&
+          (memberData?['leadershipRole'] ?? '').toString() == 'coLeader' &&
+          permissions['manageApplications'] == true;
+      if (!canInvite) {
+        throw Exception('You do not have permission to invite members.');
+      }
+    }
+
+    final status = (projectData['status'] ?? '').toString().toLowerCase();
+    final allowFriendInvites = projectData['allowFriendInvites'] != false;
+    if (status == 'completed' || status == 'archived' || !allowFriendInvites) {
+      throw Exception('Friend invitations are disabled for this project.');
+    }
+
+    String resolvedRoleTitle = roleTitle.trim().isEmpty
+        ? 'Member'
+        : roleTitle.trim();
+    final cleanRoleId = roleId?.trim();
+    if (invitationType == 'roleSpecific') {
+      if (cleanRoleId == null || cleanRoleId.isEmpty) {
+        throw Exception('Role-specific invitations require a valid roleId.');
+      }
+      final roleSnap =
+          await project.collection('requiredRoles').doc(cleanRoleId).get();
+      if (!roleSnap.exists || roleSnap.data() == null) {
+        throw Exception('Selected role no longer exists.');
+      }
+      resolvedRoleTitle =
+          (roleSnap.data()!['title'] ?? resolvedRoleTitle).toString().trim();
+    }
+
+    final random = Random.secure();
+    final bytes = List<int>.generate(24, (_) => random.nextInt(256));
+    final inviteId = base64UrlEncode(bytes).replaceAll('=', '');
+
+    final inviteRef = project.collection('invitations').doc(inviteId);
+    final expiresAt = Timestamp.fromDate(
+      DateTime.now().toUtc().add(Duration(days: expiresInDays)),
+    );
+    await inviteRef.set({
+      'id': inviteId,
+      'projectId': projectId,
+      'invitationType': invitationType,
+      if (cleanRoleId != null && cleanRoleId.isNotEmpty) 'roleId': cleanRoleId,
+      'roleTitle': resolvedRoleTitle,
+      'createdBy': actorId,
+      'status': 'pending',
+      'maxUses': maxUses,
+      'usedCount': 0,
+      'createdAt': FieldValue.serverTimestamp(),
+      'expiresAt': expiresAt,
+    });
+
+    return AppLinks.inviteUri(
+      projectId: projectId,
+      inviteId: inviteId,
+    ).toString();
+  }
+
+  @override
+  Future<void> revokeProjectInvitation({
+    required String projectId,
+    required String inviteId,
+    required String actorId,
+  }) async {
+    final project = _project(projectId);
+    final inviteRef = project.collection('invitations').doc(inviteId);
+    await _firestore.runTransaction((transaction) async {
+      final projectSnap = await transaction.get(project);
+      if (!projectSnap.exists || projectSnap.data() == null) {
+        throw Exception('Project not found.');
+      }
+      final data = projectSnap.data()!;
+      final isPrimary = (data['createdByUserId'] ?? '').toString() == actorId;
+      if (!isPrimary) {
+        final memberSnap = await transaction.get(
+          project.collection('members').doc(actorId),
+        );
+        final mData = memberSnap.data();
+        final perms = Map<String, dynamic>.from(
+          mData?['permissions'] ?? const <String, dynamic>{},
+        );
+        if (!memberSnap.exists ||
+            mData?['leadershipRole'] != 'coLeader' ||
+            perms['manageApplications'] != true) {
+          throw Exception('You do not have permission to revoke invitations.');
+        }
+      }
+      final inviteSnap = await transaction.get(inviteRef);
+      if (!inviteSnap.exists) throw Exception('Invitation not found.');
+      transaction.update(inviteRef, {
+        'status': 'revoked',
+        'revokedAt': FieldValue.serverTimestamp(),
+        'revokedBy': actorId,
+      });
+    });
+  }
+
+  @override
+  Future<void> acceptProjectInvitation({
+    required String projectId,
+    required String inviteId,
+    required String actorId,
+  }) async {
+    final project = _project(projectId);
+    final inviteRef = project.collection('invitations').doc(inviteId);
+    final memberRef = project.collection('members').doc(actorId);
+
+    final preInviteSnap = await inviteRef.get();
+    final preRoleTitle = (preInviteSnap.data()?['roleTitle'] ?? 'Member')
+        .toString();
+    final roleRef = await _findMatchingRoleRef(project, preRoleTitle);
+
+    await _firestore.runTransaction((transaction) async {
+      final projectSnap = await transaction.get(project);
+      if (!projectSnap.exists || projectSnap.data() == null) {
+        throw Exception('Project not found.');
+      }
+      final projectData = projectSnap.data()!;
+      final status = (projectData['status'] ?? '').toString().toLowerCase();
+      final allowFriendInvites = projectData['allowFriendInvites'] != false;
+      if (status == 'completed' || status == 'archived' || !allowFriendInvites) {
+        throw Exception('This project is no longer accepting invitations.');
+      }
+
+      final inviteSnap = await transaction.get(inviteRef);
+      if (!inviteSnap.exists || inviteSnap.data() == null) {
+        throw Exception('Invitation not found.');
+      }
+      final inviteData = inviteSnap.data()!;
+      final inviteStatus = (inviteData['status'] ?? '').toString();
+      if (inviteStatus != 'pending') {
+        throw Exception('This invitation is no longer valid.');
+      }
+      final maxUses = (inviteData['maxUses'] as num?)?.toInt() ?? 1;
+      final usedCount = (inviteData['usedCount'] as num?)?.toInt() ?? 0;
+      if (usedCount >= maxUses) {
+        throw Exception('This invitation has reached its usage limit.');
+      }
+      final expiresAt = inviteData['expiresAt'];
+      if (expiresAt is Timestamp &&
+          DateTime.now().toUtc().isAfter(expiresAt.toDate().toUtc())) {
+        throw Exception('This invitation has expired.');
+      }
+
+      final memberSnap = await transaction.get(memberRef);
+      if (memberSnap.exists) {
+        throw Exception('You are already a member of this project.');
+      }
+
+      final inviteType = (inviteData['invitationType'] ?? '').toString();
+      final inviteRoleId = (inviteData['roleId'] ?? '').toString().trim();
+      final resolvedRoleRef = inviteRoleId.isNotEmpty
+          ? project.collection('requiredRoles').doc(inviteRoleId)
+          : roleRef;
+      final roleSnap =
+          resolvedRoleRef != null ? await transaction.get(resolvedRoleRef) : null;
+      if (inviteType == 'roleSpecific' &&
+          (roleSnap == null || !roleSnap.exists)) {
+        throw Exception('The invited role no longer exists.');
+      }
+      if (roleSnap != null && roleSnap.exists) {
+        final roleData = roleSnap.data()!;
+        final totalSeats = (roleData['totalSeats'] as num?)?.toInt() ?? 0;
+        final filledSeats = (roleData['filledSeats'] as num?)?.toInt() ?? 0;
+        final roleTitle = (roleData['title'] ?? '').toString().trim().toLowerCase();
+        final allMembersSnap = await project.collection('members').get();
+        final actualAssigned = allMembersSnap.docs.where((m) {
+          final d = m.data();
+          final mRoleId = (d['roleId'] ?? '').toString().trim();
+          final mRoleTitle = (d['role'] ?? '').toString().trim().toLowerCase();
+          return (inviteRoleId.isNotEmpty && mRoleId == inviteRoleId) ||
+              (roleTitle.isNotEmpty && mRoleTitle == roleTitle);
+        }).length;
+        final effectiveFilled =
+            filledSeats > actualAssigned ? filledSeats : actualAssigned;
+        if (totalSeats > 0 && effectiveFilled >= totalSeats) {
+          throw Exception('No open seats remain for this role.');
+        }
+        final nextFilled = effectiveFilled + 1;
+        transaction.update(roleSnap.reference, {
+          'filledSeats': nextFilled,
+          'filled': totalSeats > 0 ? nextFilled >= totalSeats : false,
+        });
+      } else if (projectData['totalOpenSeats'] is num &&
+          (projectData['totalOpenSeats'] as num).toInt() <= 0) {
+        throw Exception('This project has no remaining open seats.');
+      }
+
+      final currentActive =
+          (projectData['activeMembers'] as num?)?.toInt() ?? 1;
+      final hasOpenSeats = projectData['totalOpenSeats'] is num;
+      final currentOpenSeats = hasOpenSeats
+          ? (projectData['totalOpenSeats'] as num).toInt()
+          : 0;
+
+      transaction.set(memberRef, {
+        'userId': actorId,
+        'role': preRoleTitle,
+        if (inviteRoleId.isNotEmpty) 'roleId': inviteRoleId,
+        'leadershipRole': 'member',
+        'permissions': <String, bool>{},
+        'joinedAt': FieldValue.serverTimestamp(),
+      });
+
+      transaction.update(project, {
+        'activeMembers': currentActive + 1,
+        if (hasOpenSeats)
+          'totalOpenSeats': currentOpenSeats > 0 ? currentOpenSeats - 1 : 0,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      final nextUsed = usedCount + 1;
+      final nextStatus = nextUsed >= maxUses
+          ? (maxUses == 1 ? 'accepted' : 'exhausted')
+          : 'pending';
+      transaction.update(inviteRef, {
+        'status': nextStatus,
+        'usedCount': nextUsed,
+        'acceptedBy': actorId,
+        'acceptedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  Future<void> _assertCanEditTeamStructure(
+    Transaction transaction,
+    DocumentReference<Map<String, dynamic>> projectRef,
+    Map<String, dynamic> projectData,
+    String actorId,
+  ) async {
+    final isPrimary =
+        (projectData['createdByUserId'] ?? '').toString() == actorId;
+    if (isPrimary) return;
+    final memberSnap = await transaction.get(
+      projectRef.collection('members').doc(actorId),
+    );
+    final memberData = memberSnap.data();
+    final leadership = (memberData?['leadershipRole'] ?? '').toString();
+    final perms = Map<String, dynamic>.from(
+      memberData?['permissions'] ?? const <String, dynamic>{},
+    );
+    if (!memberSnap.exists ||
+        leadership != 'coLeader' ||
+        perms['editProject'] != true) {
+      throw Exception('You do not have permission to edit team structure.');
+    }
+  }
+
+  @override
+  Future<void> upsertRequiredRole({
+    required String projectId,
+    required String actorId,
+    String? roleId,
+    required String title,
+    required String subtitle,
+    required String category,
+    required int totalSeats,
+    String? trackId,
+    List<String> skills = const [],
+  }) async {
+    final cleanTitle = title.trim();
+    if (cleanTitle.isEmpty) throw Exception('Role title is required.');
+    if (totalSeats < 0) throw Exception('Total seats cannot be negative.');
+
+    final projectRef = _project(projectId);
+    final resolvedRoleId = (roleId != null && roleId.trim().isNotEmpty)
+        ? roleId.trim()
+        : 'role_${DateTime.now().millisecondsSinceEpoch}';
+    final roleRef = projectRef.collection('requiredRoles').doc(resolvedRoleId);
+
+    await _firestore.runTransaction((transaction) async {
+      final projectSnap = await transaction.get(projectRef);
+      if (!projectSnap.exists || projectSnap.data() == null) {
+        throw Exception('Project not found.');
+      }
+      final projectData = projectSnap.data()!;
+      await _assertCanEditTeamStructure(
+        transaction,
+        projectRef,
+        projectData,
+        actorId,
+      );
+
+      final roleSnap = await transaction.get(roleRef);
+      final existingData = roleSnap.data();
+      final filledSeats = (existingData?['filledSeats'] as num?)?.toInt() ?? 0;
+      final existingTitle = (existingData?['title'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+      final membersSnap = await projectRef.collection('members').get();
+      final actualAssigned = membersSnap.docs.where((m) {
+        final data = m.data();
+        final mRoleId = (data['roleId'] ?? '').toString().trim();
+        final mRoleTitle = (data['role'] ?? '').toString().trim().toLowerCase();
+        return (mRoleId.isNotEmpty && mRoleId == resolvedRoleId) ||
+            (existingTitle.isNotEmpty && mRoleTitle == existingTitle);
+      }).length;
+      final effectiveOccupied =
+          filledSeats > actualAssigned ? filledSeats : actualAssigned;
+      final oldTotalSeats = (existingData?['totalSeats'] as num?)?.toInt() ?? 0;
+      final oldOpenSeats =
+          oldTotalSeats > effectiveOccupied
+              ? oldTotalSeats - effectiveOccupied
+              : 0;
+
+      if (totalSeats < effectiveOccupied) {
+        throw Exception(
+          'Cannot reduce seats below $effectiveOccupied assigned member(s).',
+        );
+      }
+
+      final newOpenSeats = totalSeats - effectiveOccupied;
+      final currentProjectOpen =
+          (projectData['totalOpenSeats'] as num?)?.toInt() ?? 0;
+      final nextProjectOpen =
+          currentProjectOpen + (newOpenSeats - oldOpenSeats);
+
+      transaction.set(roleRef, {
+        'id': resolvedRoleId,
+        'title': cleanTitle,
+        'subtitle': subtitle.trim(),
+        'category': category.trim().isEmpty ? 'custom' : category.trim(),
+        'totalSeats': totalSeats,
+        'filledSeats': filledSeats,
+        'filled': totalSeats > 0 ? filledSeats >= totalSeats : false,
+        if (trackId != null && trackId.trim().isNotEmpty)
+          'trackId': trackId.trim(),
+        if (skills.isNotEmpty) 'skills': skills,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      transaction.update(projectRef, {
+        'totalOpenSeats': nextProjectOpen < 0 ? 0 : nextProjectOpen,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  @override
+  Future<void> deleteRequiredRole({
+    required String projectId,
+    required String actorId,
+    required String roleId,
+  }) async {
+    final projectRef = _project(projectId);
+    final roleRef = projectRef.collection('requiredRoles').doc(roleId);
+
+    await _firestore.runTransaction((transaction) async {
+      final projectSnap = await transaction.get(projectRef);
+      if (!projectSnap.exists || projectSnap.data() == null) {
+        throw Exception('Project not found.');
+      }
+      final projectData = projectSnap.data()!;
+      await _assertCanEditTeamStructure(
+        transaction,
+        projectRef,
+        projectData,
+        actorId,
+      );
+
+      final roleSnap = await transaction.get(roleRef);
+      if (!roleSnap.exists || roleSnap.data() == null) {
+        throw Exception('Role not found.');
+      }
+      final roleData = roleSnap.data()!;
+      final filledSeats = (roleData['filledSeats'] as num?)?.toInt() ?? 0;
+      final roleTitle = (roleData['title'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+      final membersSnap = await projectRef.collection('members').get();
+      final actualAssigned = membersSnap.docs.where((m) {
+        final data = m.data();
+        final mRoleId = (data['roleId'] ?? '').toString().trim();
+        final mRoleTitle = (data['role'] ?? '').toString().trim().toLowerCase();
+        return (mRoleId.isNotEmpty && mRoleId == roleId) ||
+            (roleTitle.isNotEmpty && mRoleTitle == roleTitle);
+      }).length;
+      final effectiveOccupied =
+          filledSeats > actualAssigned ? filledSeats : actualAssigned;
+      if (effectiveOccupied > 0) {
+        throw Exception(
+          'Cannot delete an occupied role ($effectiveOccupied assigned member(s)).',
+        );
+      }
+
+      final totalSeats = (roleData['totalSeats'] as num?)?.toInt() ?? 0;
+      final currentProjectOpen =
+          (projectData['totalOpenSeats'] as num?)?.toInt() ?? 0;
+      final nextProjectOpen = currentProjectOpen - totalSeats;
+
+      transaction.delete(roleRef);
+      transaction.update(projectRef, {
+        'totalOpenSeats': nextProjectOpen < 0 ? 0 : nextProjectOpen,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  @override
+  Future<void> addProjectTrack({
+    required String projectId,
+    required String actorId,
+    required String trackId,
+  }) async {
+    final cleanTrackId = trackId.trim();
+    if (cleanTrackId.isEmpty) throw Exception('Track ID is required.');
+    final projectRef = _project(projectId);
+    await _firestore.runTransaction((transaction) async {
+      final projectSnap = await transaction.get(projectRef);
+      if (!projectSnap.exists || projectSnap.data() == null) {
+        throw Exception('Project not found.');
+      }
+      final projectData = projectSnap.data()!;
+      await _assertCanEditTeamStructure(
+        transaction,
+        projectRef,
+        projectData,
+        actorId,
+      );
+      final currentTracks = List<String>.from(
+        projectData['selectedTrackIds'] ?? const [],
+      );
+      if (!currentTracks.contains(cleanTrackId)) {
+        currentTracks.add(cleanTrackId);
+      }
+      transaction.update(projectRef, {
+        'selectedTrackIds': currentTracks,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  @override
+  Future<void> removeProjectTrack({
+    required String projectId,
+    required String actorId,
+    required String trackId,
+  }) async {
+    final projectRef = _project(projectId);
+    final rolesInTrack = await projectRef
+        .collection('requiredRoles')
+        .where('trackId', isEqualTo: trackId)
+        .get();
+    await _firestore.runTransaction((transaction) async {
+      final projectSnap = await transaction.get(projectRef);
+      if (!projectSnap.exists || projectSnap.data() == null) {
+        throw Exception('Project not found.');
+      }
+      final projectData = projectSnap.data()!;
+      await _assertCanEditTeamStructure(
+        transaction,
+        projectRef,
+        projectData,
+        actorId,
+      );
+      // Re-read each role inside the transaction to prevent TOCTOU races.
+      for (final doc in rolesInTrack.docs) {
+        final roleSnap = await transaction.get(doc.reference);
+        final filled = (roleSnap.data()?['filledSeats'] as num?)?.toInt() ?? 0;
+        if (filled > 0) {
+          throw Exception(
+            'Cannot remove track while it has occupied roles.',
+          );
+        }
+      }
+      final currentTracks = List<String>.from(
+        projectData['selectedTrackIds'] ?? const [],
+      )..remove(trackId);
+      transaction.update(projectRef, {
+        'selectedTrackIds': currentTracks,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     });
   }
 }

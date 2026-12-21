@@ -18,6 +18,17 @@ class ExploreRepositoryImpl implements ExploreRepositoryInterface {
   }
 
   @override
+  Future<List<ExploreProjectEntity>> fetchMoreProjects({
+    required String lastProjectId,
+    int limit = 20,
+  }) {
+    return remoteDataSource.fetchMorePublishedProjects(
+      lastProjectId: lastProjectId,
+      limit: limit,
+    );
+  }
+
+  @override
   Stream<ExploreProjectEntity?> watchProjectDetails(String projectId) {
     return remoteDataSource.watchProjectDetails(projectId);
   }

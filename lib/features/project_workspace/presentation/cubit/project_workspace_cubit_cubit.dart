@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:bloc/bloc.dart';
-import 'package:meta/meta.dart';
+import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/project_workspace/data/datasources/project_workspace_remote_datasources.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
@@ -20,34 +20,40 @@ class ProjectWorkspaceCubitCubit extends Cubit<ProjectWorkspaceCubitState> {
   final Map<String, UserProfileModel> _cachedProfiles = {};
   final Set<String> _requestedProfileIds = {};
   Map<String, WorkspaceProjectTaskStats> _taskStats = {};
+  int _watchGeneration = 0;
 
   void watchMyProjects(String userId) {
+    final generation = ++_watchGeneration;
+    final previous = _projectsSubscription;
+    _projectsSubscription = null;
+    if (previous != null) unawaited(previous.cancel());
     emit(ProjectWorkspaceCubitLoading());
+    _latestProjects = const [];
     _cachedProfiles.clear();
     _requestedProfileIds.clear();
     _taskStats = {};
-
-    _projectsSubscription?.cancel();
 
     _projectsSubscription = _projectWorkspaceUsecase
         .call(userId)
         .listen(
           (projects) async {
-            if (isClosed) return;
+            if (isClosed || generation != _watchGeneration) return;
             _latestProjects = projects;
             final isInitialLoading =
                 state is ProjectWorkspaceCubitLoading ||
                 state is ProjectWorkspaceCubitInitial;
             if (isInitialLoading && projects.isNotEmpty) {
-              await _enrichProjects(projects);
-              if (!isClosed) _emitSuccess();
+              await _enrichProjects(projects, generation: generation);
+              if (!isClosed && generation == _watchGeneration) _emitSuccess();
             } else {
               _emitSuccess();
-              unawaited(_enrichProjects(projects));
+              unawaited(
+                _enrichProjects(projects, generation: generation),
+              );
             }
           },
           onError: (error, stackTrace) {
-            if (isClosed) return;
+            if (isClosed || generation != _watchGeneration) return;
             emit(ProjectWorkspaceCubitError(error.toString()));
           },
         );
@@ -56,7 +62,11 @@ class ProjectWorkspaceCubitCubit extends Cubit<ProjectWorkspaceCubitState> {
   Future<void> refreshEnrichments() async {
     if (_latestProjects.isEmpty || isClosed) return;
     _requestedProfileIds.clear();
-    await _enrichProjects(_latestProjects, forceTaskStats: true);
+    await _enrichProjects(
+      _latestProjects,
+      forceTaskStats: true,
+      generation: _watchGeneration,
+    );
   }
 
   void _emitSuccess() {
@@ -77,8 +87,9 @@ class ProjectWorkspaceCubitCubit extends Cubit<ProjectWorkspaceCubitState> {
   Future<void> _enrichProjects(
     List<ProjectWorkspaceModel> projects, {
     bool forceTaskStats = false,
+    required int generation,
   }) async {
-    if (projects.isEmpty || isClosed) return;
+    if (projects.isEmpty || isClosed || generation != _watchGeneration) return;
 
     final missingProfileIds = <String>{};
     final projectIds = <String>[];
@@ -105,7 +116,7 @@ class ProjectWorkspaceCubitCubit extends Cubit<ProjectWorkspaceCubitState> {
         final fetched = await _projectWorkspaceUsecase.getMemberProfiles(
           missingProfileIds.toList(),
         );
-        if (!isClosed && fetched.isNotEmpty) {
+        if (!isClosed && generation == _watchGeneration && fetched.isNotEmpty) {
           _cachedProfiles.addAll(fetched);
           changed = true;
         }
@@ -114,12 +125,14 @@ class ProjectWorkspaceCubitCubit extends Cubit<ProjectWorkspaceCubitState> {
       }
     }
 
+    if (isClosed || generation != _watchGeneration) return;
+
     if (forceTaskStats || projectIds.any((id) => !_taskStats.containsKey(id))) {
       try {
         final stats = await _projectWorkspaceUsecase.getProjectsTaskStats(
           projectIds,
         );
-        if (!isClosed && stats.isNotEmpty) {
+        if (!isClosed && generation == _watchGeneration && stats.isNotEmpty) {
           _taskStats = {..._taskStats, ...stats};
           changed = true;
         }
@@ -128,13 +141,14 @@ class ProjectWorkspaceCubitCubit extends Cubit<ProjectWorkspaceCubitState> {
       }
     }
 
-    if (changed && !isClosed) {
+    if (changed && !isClosed && generation == _watchGeneration) {
       _emitSuccess();
     }
   }
 
   @override
   Future<void> close() async {
+    ++_watchGeneration;
     await _projectsSubscription?.cancel();
     return super.close();
   }

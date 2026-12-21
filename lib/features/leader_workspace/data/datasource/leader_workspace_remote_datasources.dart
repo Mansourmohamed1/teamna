@@ -235,7 +235,10 @@ class LeaderWorkspaceRemoteDataSourceImpl
         getIt<NotificationOutboxService>().enqueueAndFlush(
           eventId: 'app_${status}_$applicationId',
           endpoint: '/events/application-updated',
-          payload: {'applicationId': applicationId},
+          payload: {
+            'applicationId': applicationId,
+            'eventType': 'application_$status',
+          },
         ),
       );
     }

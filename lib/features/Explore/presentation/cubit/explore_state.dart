@@ -83,6 +83,9 @@ class ExploreLoaded extends ExploreState {
   final bool isSubmittingApplication;
   final String? applicationSuccessMessage;
   final String? errorMessage;
+  final bool isLoadingMore;
+  final bool hasMoreProjects;
+  final String? paginationError;
 
   // Project details state scoped strictly by [detailProjectId].
   final String? detailProjectId;
@@ -104,6 +107,9 @@ class ExploreLoaded extends ExploreState {
     this.isSubmittingApplication = false,
     this.applicationSuccessMessage,
     this.errorMessage,
+    this.isLoadingMore = false,
+    this.hasMoreProjects = true,
+    this.paginationError,
     this.detailProjectId,
     this.detailStatus = ExploreDetailStatus.initial,
     this.detailProject,

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://t2mna-f4ab0.web.app/sitemap.xml

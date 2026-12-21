@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.teamna.app",
+      "sha256_cert_fingerprints": [
+        "B0:DF:16:AF:EC:58:3C:7B:ED:CA:84:64:3A:6C:09:F4:15:39:1D:65:5A:29:90:B7:16:D8:10:48:B3:1C:1F:63",
+        "9A:02:84:93:C7:1D:6A:9F:7F:E4:A1:C6:33:3A:2B:8D:CC:A2:90:DE:7E:51:61:66:1A:42:D6:D0:9B:A1:D5:E5"
+      ]
+    }
+  }
+]

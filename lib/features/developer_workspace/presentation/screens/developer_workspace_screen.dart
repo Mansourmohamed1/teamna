@@ -22,6 +22,7 @@ import 'package:t2mna/features/task_management/data/repositories/task_repository
 import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dart';
 import 'package:t2mna/features/task_management/presentation/cubit/task_cubit.dart';
 import 'package:t2mna/features/task_management/presentation/screens/task_board_screen.dart';
+import 'package:t2mna/features/project_chat/presentation/project_chat_fab.dart';
 
 class DeveloperWorkspaceScreen extends StatefulWidget {
   const DeveloperWorkspaceScreen({
@@ -148,6 +149,10 @@ class _DeveloperWorkspaceScreenState extends State<DeveloperWorkspaceScreen> {
                   .length;
 
               return Scaffold(
+                floatingActionButton: ProjectChatFab(
+                  project: activeProject,
+                  uid: _userId,
+                ),
                 backgroundColor: AppColors.backgroundColor,
                 body: TeamnaHomeBackground(
                   child: Column(

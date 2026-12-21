@@ -36,6 +36,12 @@ class _FakeExploreRepository implements ExploreRepositoryInterface {
 
   int listWatchCalls = 0;
 
+  @override
+  Future<List<ExploreProjectEntity>> fetchMoreProjects({
+    required String lastProjectId,
+    int limit = 20,
+  }) async => const [];
+
   void resetListStream() {
     listCtrl.close();
     listCtrl = StreamController<List<ExploreProjectEntity>>.broadcast();

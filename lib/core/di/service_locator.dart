@@ -4,10 +4,13 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:t2mna/features/auth/data/data_sources/auth_remote_dataSource.dart';
+import 'package:t2mna/features/auth/data/data_sources/auth_remote_data_source.dart';
 import 'package:t2mna/features/auth/data/repo/auth_repository_impl.dart';
 import 'package:t2mna/features/auth/domain/repositories/auth_repository.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:t2mna/features/project_workspace/data/datasources/google_calendar_data_source.dart';
+import 'package:t2mna/features/project_workspace/data/datasources/meeting_room_remote_datasource.dart';
+import 'package:t2mna/features/project_workspace/presentation/cubit/meeting_room_cubit.dart';
 import 'package:t2mna/features/leader_workspace/data/datasource/leader_workspace_remote_datasources.dart';
 import 'package:t2mna/features/leader_workspace/data/repo/leader_workspace_repo_impl.dart';
 import 'package:t2mna/features/leader_workspace/domain/repo/leader_workspace_repo.dart';
@@ -24,7 +27,7 @@ import 'package:t2mna/features/profile/presentation/cubit/profile_projects_cubit
 import 'package:t2mna/features/Explore/data/datasources/project_attachments_datasource.dart';
 import 'package:t2mna/features/Explore/domain/repositories/project_attachments_repository.dart';
 import 'package:t2mna/features/Explore/presentation/cubit/project_attachments_cubit.dart';
-import 'package:t2mna/features/profile_wizard/data/data_sources/remoteDataSource.dart';
+import 'package:t2mna/features/profile_wizard/data/data_sources/profile_wizard_remote_data_source.dart';
 import 'package:t2mna/features/profile_wizard/domain/repo/profile_wizard_repo.dart';
 import 'package:t2mna/features/profile_wizard/domain/repo/profile_wizard_repository_impl.dart';
 import 'package:t2mna/features/profile_wizard/presentation/cubit/profile_wizard_cubit.dart';
@@ -34,6 +37,8 @@ import 'package:t2mna/features/project_workspace/domain/repo/workspace_overview_
 import 'package:t2mna/features/project_workspace/domain/usecase/watch_workspace_overview_usecase.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_overview_cubit.dart';
 import 'package:t2mna/features/splash/presentation/cubit/splash_cubit.dart';
+import 'package:t2mna/features/project_chat/data/project_chat_repository_impl.dart';
+import 'package:t2mna/features/project_chat/domain/project_chat_repository.dart';
 
 import '../cache/cache_helper.dart';
 
@@ -45,11 +50,16 @@ final sl = GetIt.instance;
 
 Future<void> initServiceLocator() async {
   final sharedPreferences = await SharedPreferences.getInstance();
+  final googleSignIn = GoogleSignIn.instance;
+  await googleSignIn.initialize();
   sl.registerLazySingleton(() => sharedPreferences);
   sl.registerLazySingleton(() => FirebaseAuth.instance);
   sl.registerLazySingleton(() => FirebaseFirestore.instance);
   sl.registerLazySingleton(() => FirebaseStorage.instance);
-  sl.registerLazySingleton(() => GoogleSignIn());
+  sl.registerLazySingleton<ProjectChatRepository>(
+    () => ProjectChatRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton(() => googleSignIn);
 
   sl.registerLazySingleton(() => CacheHelper(sl()));
   sl.registerLazySingleton(() => ThemeController(sl()));
@@ -103,6 +113,17 @@ Future<void> initServiceLocator() async {
   );
   sl.registerFactory<WorkspaceOverviewCubit>(
     () => WorkspaceOverviewCubit(useCase: sl()),
+  );
+
+  // Meeting Room
+  sl.registerLazySingleton<GoogleCalendarDataSource>(
+    () => GoogleCalendarDataSource(googleSignIn: sl(), firestore: sl()),
+  );
+  sl.registerLazySingleton<MeetingRoomRemoteDataSource>(
+    () => MeetingRoomRemoteDataSourceImpl(firestore: sl()),
+  );
+  sl.registerFactory<MeetingRoomCubit>(
+    () => MeetingRoomCubit(sl(), googleCalendar: sl()),
   );
 
   // Unified Profile

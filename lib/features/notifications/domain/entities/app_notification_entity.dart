@@ -23,6 +23,10 @@ enum NotificationType {
   handoffReceived,
   handoffUpdated,
   projectUpdated,
+  meetingCreated,
+  meetingRescheduled,
+  meetingCancelled,
+  meetingReminder,
   unknown;
 
   static NotificationType fromRaw(String? raw) {
@@ -43,6 +47,14 @@ enum NotificationType {
         return NotificationType.memberRoleChanged;
       case 'member_removed':
         return NotificationType.memberRemoved;
+      case 'meeting_created':
+        return NotificationType.meetingCreated;
+      case 'meeting_rescheduled':
+        return NotificationType.meetingRescheduled;
+      case 'meeting_cancelled':
+        return NotificationType.meetingCancelled;
+      case 'meeting_reminder':
+        return NotificationType.meetingReminder;
       case 'task_created':
         return NotificationType.taskCreated;
       case 'task_assigned':

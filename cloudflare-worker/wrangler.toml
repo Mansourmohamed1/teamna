@@ -1,0 +1,14 @@
+name = "t2mna-fcm-notifications"
+main = "src/index.ts"
+compatibility_date = "2026-12-20"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "t2mna-f4ab0"
+APP_TIME_ZONE = "Africa/Cairo"
+
+# Meeting reminders ("starts in 15 min" / "starting now"), every 5 minutes.
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Set FIREBASE_WEB_API_KEY and FIREBASE_SERVICE_ACCOUNT_JSON with `wrangler secret put`.

@@ -122,17 +122,34 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
 
   @override
   Future<String> createTask(ProjectTaskModel task) async {
+    final projectRef = _firestore.collection('projects').doc(task.projectId);
     final taskRef = _tasks(task.projectId).doc();
     final activityRef = taskRef.collection('activity').doc();
-    final batch = _firestore.batch();
-    batch.set(taskRef, task.toCreateMap());
-    batch.set(activityRef, {
-      'actorId': task.reporterId,
-      'type': 'task_created',
-      'details': {'title': task.title.trim()},
-      'createdAt': FieldValue.serverTimestamp(),
+
+    await _firestore.runTransaction((transaction) async {
+      final projectSnap = await transaction.get(projectRef);
+      if (!projectSnap.exists || projectSnap.data() == null) {
+        throw Exception('Project not found.');
+      }
+      final projectStatus = (projectSnap.data()!['status'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+      if (projectStatus == 'completed' || projectStatus == 'archived') {
+        throw Exception(
+          'Cannot create tasks in a $projectStatus project.',
+        );
+      }
+
+      transaction.set(taskRef, task.toCreateMap());
+      transaction.set(activityRef, {
+        'actorId': task.reporterId,
+        'type': 'task_created',
+        'details': {'title': task.title.trim()},
+        'createdAt': FieldValue.serverTimestamp(),
+      });
     });
-    await batch.commit();
+
     return taskRef.id;
   }
 
@@ -340,6 +357,13 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
       final data = taskSnap.data()!;
       if (data['archivedAt'] != null) {
         throw StateError('Archived tasks cannot be submitted.');
+      }
+      final assigneeId = (data['assigneeId'] ?? '').toString().trim();
+      if (assigneeId != userId) {
+        throw StateError('Only the assigned member can submit this task.');
+      }
+      if (notes.trim().isEmpty && attachments.isEmpty) {
+        throw ArgumentError('Please provide submission notes or proof.');
       }
       final status = (data['status'] ?? '').toString();
       if (status == ProjectTaskStatus.inReview.name) {

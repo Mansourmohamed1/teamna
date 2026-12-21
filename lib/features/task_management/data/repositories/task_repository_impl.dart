@@ -31,14 +31,21 @@ class TaskRepositoryImpl implements TaskRepository {
     String eventId,
     String endpoint,
     String projectId,
-    String taskId,
-  ) {
+    String taskId, {
+    String? eventType,
+    Map<String, dynamic> extra = const {},
+  }) {
     if (getIt.isRegistered<NotificationOutboxService>()) {
       unawaited(
         getIt<NotificationOutboxService>().enqueueAndFlush(
           eventId: eventId,
           endpoint: endpoint,
-          payload: {'projectId': projectId, 'taskId': taskId},
+          payload: {
+            'projectId': projectId,
+            'taskId': taskId,
+            if (eventType != null) 'eventType': eventType,
+            ...extra,
+          },
         ),
       );
     }
@@ -52,6 +59,7 @@ class TaskRepositoryImpl implements TaskRepository {
       '/events/task-created',
       task.projectId,
       taskId,
+      eventType: 'task_created',
     );
     return taskId;
   }
@@ -74,6 +82,7 @@ class TaskRepositoryImpl implements TaskRepository {
       '/events/task-updated',
       projectId,
       taskId,
+      eventType: 'task_status_changed',
     );
   }
 
@@ -95,6 +104,7 @@ class TaskRepositoryImpl implements TaskRepository {
       '/events/task-updated',
       projectId,
       taskId,
+      eventType: assigneeId == null ? 'task_updated' : 'task_assigned',
     );
   }
 
@@ -132,6 +142,7 @@ class TaskRepositoryImpl implements TaskRepository {
       '/events/task-comment-created',
       projectId,
       taskId,
+      eventType: 'task_comment_created',
     );
   }
 
@@ -170,13 +181,23 @@ class TaskRepositoryImpl implements TaskRepository {
     required String userId,
     required String notes,
     required List<TaskAttachmentModel> attachments,
-  }) => _remoteDataSource.submitTaskForReview(
-    projectId: projectId,
-    taskId: taskId,
-    userId: userId,
-    notes: notes,
-    attachments: attachments,
-  );
+  }) async {
+    await _remoteDataSource.submitTaskForReview(
+      projectId: projectId,
+      taskId: taskId,
+      userId: userId,
+      notes: notes,
+      attachments: attachments,
+    );
+    // The leaders/reporter must hear about it even when their app is closed.
+    _enqueueTaskEvent(
+      'task_review_${taskId}_${DateTime.now().millisecondsSinceEpoch}',
+      '/events/task-updated',
+      projectId,
+      taskId,
+      eventType: 'task_submitted_for_review',
+    );
+  }
 
   @override
   Future<void> reviewSubmission({
@@ -186,12 +207,22 @@ class TaskRepositoryImpl implements TaskRepository {
     required String reviewerId,
     required bool approved,
     String? comment,
-  }) => _remoteDataSource.reviewSubmission(
-    projectId: projectId,
-    taskId: taskId,
-    submissionId: submissionId,
-    reviewerId: reviewerId,
-    approved: approved,
-    comment: comment,
-  );
+  }) async {
+    await _remoteDataSource.reviewSubmission(
+      projectId: projectId,
+      taskId: taskId,
+      submissionId: submissionId,
+      reviewerId: reviewerId,
+      approved: approved,
+      comment: comment,
+    );
+    _enqueueTaskEvent(
+      'task_result_${submissionId}_${approved ? 'approved' : 'changes'}',
+      '/events/task-updated',
+      projectId,
+      taskId,
+      eventType: 'task_review_result',
+      extra: {'submissionId': submissionId},
+    );
+  }
 }

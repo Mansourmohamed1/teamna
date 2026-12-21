@@ -16,4 +16,6 @@ abstract final class RouteNames {
   static const String verifyEmail = '/verify-email';
   static const String forgotPassword = '/forgot-password';
   static const String notifications = '/notifications';
+  static const String projectInvitation = '/invite';
+  static const String meetingRoom = '/meeting-room';
 }

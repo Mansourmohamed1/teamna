@@ -47,6 +47,14 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/functions/node_modules/
+/cloudflare-worker/node_modules/
 
 # Widget Preview related
 .widget_preview/
+
+# Android Release Signing (never commit credentials)
+android/key.properties
+*.jks
+*.keystore
+.claude/

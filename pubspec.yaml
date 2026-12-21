@@ -48,7 +48,10 @@ dependencies:
   get_it: ^9.3.0
   dartz: ^0.10.1
   shared_preferences: ^2.5.6
-  google_sign_in: 6.2.1
+  google_sign_in: ^7.2.0
+  googleapis: ^19.0.0
+  extension_google_sign_in_as_googleapis_auth: ^3.0.0
+  crypto: ^3.0.7
   lottie: ^3.8.2
   file_picker: ^13.5.0
   liquid_glass_lens_navbar: ^0.1.0
@@ -97,6 +100,7 @@ flutter:
   assets:
     - assets/animation/
     - assets/images/
+    - assets/images/categories/
     - assets/images/project_domains/
     - assets/font/
     - assets/icons/

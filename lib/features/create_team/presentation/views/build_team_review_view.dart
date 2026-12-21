@@ -4,15 +4,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
-import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.dart';
 import 'package:t2mna/features/create_team/presentation/views/build_team_published_view.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/create_team_step_header.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/project_attachments_picker_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/project_review_summary_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
@@ -99,30 +98,18 @@ class BuildTeamReviewView extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Review and publish',
-                                style: TextStyles.headline2.copyWith(
-                                  fontFamily: AppFonts.Poppins,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                ),
+                              const CreateTeamStepHeader(
+                                step: 5,
+                                totalSteps: 5,
+                                title: 'Review and publish',
+                                subtitle: 'Everything looks good? Your project goes live right away.',
+                                icon: Icons.rocket_launch_outlined,
                               ),
-                              SizedBox(height: AppSizes.sm.h),
-                              Text(
-                                'Everything looks good? Your project goes live right away.',
-                                style: TextStyles.caption.copyWith(
-                                  fontFamily: AppFonts.Poppins,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                  height: 1.4,
-                                ),
-                              ),
-                              SizedBox(height: AppSizes.xxl.h),
+                              SizedBox(height: AppSizes.xl.h),
                               ProjectReviewSummaryCard(
                                 projectName: form.projectName,
                                 domain: form.selectedDomain,
+                                mainTrack: form.selectedMainTrackName,
                                 stack: form.formattedStack(),
                                 openSeats: form.formattedOpenSeats(),
                                 commitment: form.formattedCommitment(),

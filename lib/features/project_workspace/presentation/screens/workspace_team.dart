@@ -1,5 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:t2mna/core/services/external_link_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:toastification/toastification.dart';
@@ -127,12 +129,21 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
                     subtitle: subtitle,
                     count: sortedMembers.length,
                     trailing: _canManage
-                        ? const WorkspaceStatusBadge(
-                            label: 'Leader Admin',
-                            color: AppColors.primaryColor,
-                            backgroundColor: AppColors.lightPurpleColor,
-                            icon: Icons.admin_panel_settings_outlined,
-                            compact: true,
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              InkWell(
+                                borderRadius: BorderRadius.circular(12.r),
+                                onTap: () => _showInviteDialog(context),
+                                child: const WorkspaceStatusBadge(
+                                  label: 'Invite',
+                                  color: AppColors.primaryColor,
+                                  backgroundColor: AppColors.lightPurpleColor,
+                                  icon: Icons.person_add_alt_1_outlined,
+                                  compact: true,
+                                ),
+                              ),
+                            ],
                           )
                         : null,
                   ),
@@ -343,6 +354,123 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
       actorId: _userId,
       memberId: member.userId,
     );
+  }
+
+  Future<void> _showInviteDialog(BuildContext context) async {
+    final roleController = TextEditingController(text: 'Member');
+    final cubit = context.read<WorkspaceManagementCubit>();
+    String? inviteUrl;
+    String? errorMsg;
+    bool generating = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Invite Member'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: roleController,
+                decoration: const InputDecoration(
+                  labelText: 'Role title',
+                  hintText: 'e.g. Flutter Developer',
+                ),
+              ),
+              if (errorMsg != null) ...[
+                SizedBox(height: 8.h),
+                Text(
+                  errorMsg!,
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                ),
+              ],
+              if (inviteUrl != null) ...[
+                SizedBox(height: 12.h),
+                SelectableText(
+                  inviteUrl!,
+                  style: TextStyle(fontSize: 12.sp),
+                ),
+                SizedBox(height: 12.h),
+                Wrap(
+                  spacing: 8.w,
+                  children: [
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.copy_outlined, size: 16),
+                      label: const Text('Copy Link'),
+                      onPressed: () async {
+                        await Clipboard.setData(ClipboardData(text: inviteUrl!));
+                        if (ctx.mounted) {
+                          AppToast.showToast(
+                            context: ctx,
+                            title: 'Copied',
+                            description: 'Invitation link copied to clipboard.',
+                            type: ToastificationType.success,
+                          );
+                        }
+                      },
+                    ),
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.share_outlined, size: 16),
+                      label: const Text('WhatsApp'),
+                      onPressed: () {
+                        final text =
+                            'Join "${widget.project.projectName}" on T2MNA: $inviteUrl';
+                        ExternalLinkService.openWithFeedback(
+                          ctx,
+                          'https://wa.me/?text=${Uri.encodeComponent(text)}',
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Close'),
+            ),
+            if (inviteUrl == null)
+              ElevatedButton(
+                onPressed: generating
+                    ? null
+                    : () async {
+                        setDialogState(() {
+                          generating = true;
+                          errorMsg = null;
+                        });
+                        try {
+                          final url = await cubit.createProjectInvitation(
+                            projectId: widget.project.id,
+                            actorId: _userId,
+                            roleTitle: roleController.text.trim().isEmpty
+                                ? 'Member'
+                                : roleController.text.trim(),
+                          );
+                          setDialogState(() {
+                            inviteUrl = url;
+                            generating = false;
+                          });
+                        } catch (e) {
+                          setDialogState(() {
+                            errorMsg = e.toString().replaceFirst(
+                              'Exception: ',
+                              '',
+                            );
+                            generating = false;
+                          });
+                        }
+                      },
+                child: Text(generating ? 'Generating...' : 'Generate Link'),
+              ),
+          ],
+        ),
+      ),
+    );
+    roleController.dispose();
   }
 
   void _feedback(BuildContext context, WorkspaceManagementState state) {

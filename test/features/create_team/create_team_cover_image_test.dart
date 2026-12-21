@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:t2mna/features/create_team/data/datasources/create_team_remote_datasource.dart';
@@ -315,7 +316,10 @@ void main() {
 
       final oversized = File('${tempDir.path}/too_big.png')
         ..writeAsBytesSync(
-          List<int>.filled(CreateTeamRemoteDataSourceImpl.maxCoverImageBytes + 1, 1),
+          List<int>.filled(
+            CreateTeamRemoteDataSourceImpl.maxCoverImageBytes + 1,
+            1,
+          ),
         );
       expect(
         CreateTeamRemoteDataSourceImpl.validateCoverImageFile(oversized),
@@ -340,6 +344,7 @@ void main() {
         ScreenUtilInit(
           designSize: const Size(375, 812),
           builder: (_, _) => MaterialApp(
+            theme: AppTheme.light,
             home: Scaffold(
               body: SingleChildScrollView(
                 child: StatefulBuilder(
@@ -395,7 +400,11 @@ void main() {
     testWidgets(
       'TeamnaHomeBackground covers full screen across mobile & tablet without blocking taps',
       (tester) async {
-        for (final size in const [Size(320, 568), Size(375, 812), Size(768, 1024)]) {
+        for (final size in const [
+          Size(320, 568),
+          Size(375, 812),
+          Size(768, 1024),
+        ]) {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1.0;
           addTearDown(tester.view.reset);

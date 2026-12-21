@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:t2mna/core/di/injection.dart';
 import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
+import 'package:t2mna/core/services/deep_link_service.dart';
 import 'package:t2mna/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:t2mna/features/auth/presentation/ui/forget_pass.dart';
 import 'package:t2mna/features/auth/presentation/ui/login_screen.dart';
@@ -19,7 +20,10 @@ import 'package:t2mna/features/profile_wizard/presentation/ui/profile_success_sc
 import 'package:t2mna/features/profile_wizard/presentation/ui/profile_wizard_screen.dart';
 import 'package:t2mna/features/splash/presentation/splash_screen.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+import 'package:t2mna/features/project_workspace/presentation/cubit/meeting_room_cubit.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
+import 'package:t2mna/features/project_workspace/presentation/screens/meeting_room_screen.dart';
+import 'package:t2mna/features/project_workspace/presentation/screens/project_invitation_screen.dart';
 import 'package:t2mna/features/task_management/data/repositories/task_repository_impl.dart';
 import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dart';
 import 'package:t2mna/features/task_management/presentation/cubit/task_cubit.dart';
@@ -133,6 +137,21 @@ abstract final class AppRoutes {
           ),
           settings: settings,
         );
+
+      case RouteNames.meetingRoom:
+        final args = settings.arguments as MeetingRoomRouteArguments;
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider<MeetingRoomCubit>(
+            create: (_) =>
+                sl<MeetingRoomCubit>()..watchMeetings(args.projectId),
+            child: MeetingRoomScreen(
+              projectId: args.projectId,
+              actorId: args.actorId,
+              isPrimaryLeader: args.isPrimaryLeader,
+            ),
+          ),
+          settings: settings,
+        );
       case RouteNames.verifyEmail:
         final email = settings.arguments as String;
         return MaterialPageRoute(
@@ -163,7 +182,35 @@ abstract final class AppRoutes {
           settings: settings,
         );
 
+      case RouteNames.projectInvitation:
+        final args = settings.arguments as Map<String, String>?;
+        return MaterialPageRoute(
+          builder: (_) => ProjectInvitationScreen(
+            projectId: args?['projectId'] ?? '',
+            inviteId: args?['inviteId'] ?? '',
+          ),
+          settings: settings,
+        );
+
       default:
+        final uri = Uri.tryParse(settings.name ?? '');
+        // Safety net: `/p/<id>` pushed by name (normally DeepLinkService
+        // opens it).
+        if (uri != null) {
+          final link = DeepLinkService.parse(uri);
+          if (link is ProjectDeepLink) {
+            return DeepLinkService.projectRoute(link.projectId);
+          }
+        }
+        if (uri != null && uri.path == RouteNames.projectInvitation) {
+          return MaterialPageRoute(
+            builder: (_) => ProjectInvitationScreen(
+              projectId: uri.queryParameters['projectId'] ?? '',
+              inviteId: uri.queryParameters['inviteId'] ?? '',
+            ),
+            settings: settings,
+          );
+        }
         return _placeholderRoute(settings, 'Not Found');
     }
   }
@@ -177,4 +224,16 @@ abstract final class AppRoutes {
       builder: (_) => Scaffold(body: Center(child: Text(title))),
     );
   }
+}
+
+class MeetingRoomRouteArguments {
+  const MeetingRoomRouteArguments({
+    required this.projectId,
+    required this.actorId,
+    this.isPrimaryLeader = false,
+  });
+
+  final String projectId;
+  final String actorId;
+  final bool isPrimaryLeader;
 }

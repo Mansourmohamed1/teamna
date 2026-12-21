@@ -1,8 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/routes/app_routes.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
-import 'package:t2mna/features/Explore/presentation/pages/project_details_screen.dart';
+import 'package:t2mna/core/services/deep_link_service.dart';
 import 'package:t2mna/features/home/presentation/views/application_details_screen.dart';
 import 'package:t2mna/features/leader_workspace/presentation/screens/leader_workspace_screen.dart';
 import 'package:t2mna/features/notifications/domain/entities/app_notification_entity.dart';
@@ -104,6 +105,11 @@ class NotificationNavigationHandler {
         return 'application_details';
       case 'member_removed':
         return 'notifications';
+      case 'meeting_created':
+      case 'meeting_rescheduled':
+      case 'meeting_cancelled':
+      case 'meeting_reminder':
+        return 'project_meeting_room';
       default:
         return 'notifications';
     }
@@ -123,6 +129,26 @@ class NotificationNavigationHandler {
       navigator.pushNamed(
         RouteNames.applicationDetails,
         arguments: ApplicationDetailsArguments(applicationId: applicationId),
+      );
+      return;
+    }
+
+    if (target == 'project_meeting_room' &&
+        projectId != null &&
+        projectId.isNotEmpty) {
+      final workspace = await _fetchWorkspaceIfAccessible(projectId);
+      if (workspace == null) {
+        _showUnavailableMessage('This project is no longer accessible.');
+        return;
+      }
+      final uid = _auth.currentUser?.uid ?? '';
+      navigator.pushNamed(
+        RouteNames.meetingRoom,
+        arguments: MeetingRoomRouteArguments(
+          projectId: workspace.id,
+          actorId: uid,
+          isPrimaryLeader: workspace.createdByUserId == uid,
+        ),
       );
       return;
     }
@@ -158,11 +184,7 @@ class NotificationNavigationHandler {
     if (target == 'project_details' &&
         projectId != null &&
         projectId.isNotEmpty) {
-      navigator.push(
-        MaterialPageRoute(
-          builder: (_) => ExploreProjectDetailsLoader(projectId: projectId),
-        ),
-      );
+      navigator.push(DeepLinkService.projectRoute(projectId));
       return;
     }
 

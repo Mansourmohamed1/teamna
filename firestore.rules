@@ -10,6 +10,16 @@ service cloud.firestore {
     function hasPermission(projectId, permission) { return isPrimaryLeader(projectId) || (isCoLeader(projectId) && member(projectId, request.auth.uid).data.permissions[permission] == true); }
     function taskManager(projectId) { return hasPermission(projectId, 'manageTasks'); }
     function taskCreator(projectId) { return taskManager(projectId) || hasPermission(projectId, 'createTasks'); }
+    function validTaskAssignee(projectId, assigneeId) {
+      return assigneeId == null ||
+        (assigneeId is string && exists(/databases/$(database)/documents/projects/$(projectId)/members/$(assigneeId)));
+    }
+    function validTaskStatus(status) {
+      return status in ['todo', 'inProgress', 'inReview', 'blocked', 'done'];
+    }
+    function validHandoffStatus(status) {
+      return status in ['pending', 'accepted', 'rejected', 'cancelled', 'completed'];
+    }
 
     match /users/{uid} {
       allow read: if signedIn();
@@ -33,6 +43,23 @@ service cloud.firestore {
         allow read, write: if signedIn() && request.auth.uid == uid;
       }
     }
+    match /tracks/{trackId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /technologies/{techId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /trackSuggestions/{suggestionId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.proposedName is string &&
+        request.resource.data.proposedName.size() > 0;
+      allow update, delete: if false;
+    }
     match /projects/{projectId} {
       // Owner access makes the `createdByUserId == uid` workspace query
       // provably safe, including when it returns zero documents.
@@ -46,9 +73,11 @@ service cloud.firestore {
       // Co-leaders with editProject may update non-archived project metadata without altering ownership or counters.
       allow update: if hasPermission(projectId, 'editProject') &&
         request.resource.data.createdByUserId == resource.data.createdByUserId &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['projectName', 'problemStatement', 'domainId', 'projectUrl', 'status', 'techStack', 'commitment', 'updatedAt']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['projectName', 'problemStatement', 'domainId', 'projectUrl', 'coverImage', 'projectImage', 'imageUrl', 'status', 'recruitmentStatus', 'recruitmentOpensAt', 'recruitmentDeadline', 'allowFriendInvites', 'selectedTrackIds', 'customTracks', 'totalOpenSeats', 'techStack', 'commitment', 'updatedAt']) &&
         resource.data.status != 'archived' &&
-        request.resource.data.status != 'archived';
+        request.resource.data.status != 'archived' &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) || request.resource.data.status in ['draft', 'published', 'active', 'completed']) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['recruitmentStatus']) || request.resource.data.recruitmentStatus in ['open', 'paused', 'closed', 'reopened']);
       // Co-leaders with manageApplications may atomically increment activeMembers and update seat counters.
       allow update: if hasPermission(projectId, 'manageApplications') &&
         request.resource.data.createdByUserId == resource.data.createdByUserId &&
@@ -73,20 +102,39 @@ service cloud.firestore {
       }
       match /requiredRoles/{roleId} {
         allow read: if signedIn() && (project(projectId).data.status == 'published' || isMember(projectId));
-        allow write: if hasPermission(projectId, 'editProject');
+        allow create, delete: if hasPermission(projectId, 'editProject');
+        allow update: if hasPermission(projectId, 'editProject') &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'templateId', 'title', 'subtitle', 'category', 'totalSeats', 'count',
+            'sourceSpecializationIds', 'isManuallyModified', 'skills'
+          ]);
         allow update: if hasPermission(projectId, 'manageApplications') &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['filledSeats', 'filled']);
       }
       match /tasks/{taskId} {
         allow read: if isMember(projectId);
         allow create: if taskCreator(projectId) &&
+          project(projectId).data.status != 'completed' &&
+          project(projectId).data.status != 'archived' &&
           request.resource.data.projectId == projectId &&
           request.resource.data.reporterId == request.auth.uid &&
+          validTaskStatus(request.resource.data.status) &&
+          validTaskAssignee(projectId, request.resource.data.assigneeId) &&
           (request.resource.data.assigneeId == null ||
-           request.resource.data.assigneeId == request.auth.uid ||
-           hasPermission(projectId, 'assignTasks'));
-        allow update: if taskManager(projectId) ||
-          (isMember(projectId) && resource.data.assigneeId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) && request.resource.data.status in ['todo', 'inProgress', 'inReview']) ||
+           request.resource.data.assigneeId == request.auth.uid || hasPermission(projectId, 'assignTasks'));
+        allow update: if (taskManager(projectId) &&
+            request.resource.data.projectId == resource.data.projectId &&
+            request.resource.data.reporterId == resource.data.reporterId &&
+            validTaskStatus(request.resource.data.status) &&
+            validTaskAssignee(projectId, request.resource.data.assigneeId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'title', 'description', 'type', 'priority', 'assigneeId', 'dueDate',
+              'status', 'archivedAt', 'updatedAt'
+            ])) ||
+          (isMember(projectId) && resource.data.assigneeId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) && request.resource.data.status in ['todo', 'inProgress']) ||
+          (isMember(projectId) && resource.data.assigneeId == request.auth.uid &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+           resource.data.status in ['todo', 'inProgress', 'blocked'] && request.resource.data.status == 'inReview') ||
           // Adding a comment also refreshes the task timestamp in the same batch.
           (isMember(projectId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt']));
         allow delete: if false;
@@ -95,11 +143,18 @@ service cloud.firestore {
         match /submissions/{submissionId} {
           allow read: if isMember(projectId);
           allow create: if isMember(projectId) &&
+            get(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)).data.assigneeId == request.auth.uid &&
+            get(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)).data.archivedAt == null &&
+            get(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)).data.status != 'done' &&
             request.resource.data.submittedBy == request.auth.uid &&
             request.resource.data.status == 'pending';
           allow update: if taskManager(projectId) &&
+            resource.data.status == 'pending' &&
             resource.data.submittedBy != request.auth.uid &&
-            request.resource.data.status in ['approved', 'changesRequested'];
+            request.resource.data.submittedBy == resource.data.submittedBy &&
+            request.resource.data.reviewedBy == request.auth.uid &&
+            request.resource.data.status in ['approved', 'changesRequested'] &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt', 'reviewComment']);
           allow delete: if false;
         }
       }
@@ -110,17 +165,168 @@ service cloud.firestore {
           request.resource.data.status == 'pending' &&
           (request.resource.data.type != 'leaveProject' || request.resource.data.receiverId == project(projectId).data.createdByUserId);
         allow update: if isMember(projectId) &&
-          ((resource.data.initiatorId == request.auth.uid && request.resource.data.status == 'cancelled') ||
-           (resource.data.receiverId == request.auth.uid && request.resource.data.status in ['accepted', 'rejected']) ||
-           (isPrimaryLeader(projectId) && request.resource.data.status == 'completed'));
+          request.resource.data.projectId == resource.data.projectId &&
+          request.resource.data.initiatorId == resource.data.initiatorId &&
+          request.resource.data.receiverId == resource.data.receiverId &&
+          request.resource.data.type == resource.data.type &&
+          request.resource.data.relatedTaskIds == resource.data.relatedTaskIds &&
+          validHandoffStatus(request.resource.data.status) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reason', 'respondedAt', 'updatedAt']) &&
+          ((resource.data.status == 'pending' &&
+            ((resource.data.initiatorId == request.auth.uid && request.resource.data.status == 'cancelled') ||
+             (resource.data.receiverId == request.auth.uid && request.resource.data.status in ['accepted', 'rejected']))) ||
+           (resource.data.status == 'accepted' && isPrimaryLeader(projectId) &&
+            resource.data.type == 'leaveProject' && request.resource.data.status == 'completed'));
+        allow delete: if false;
+      }
+      match /invitations/{invitationId} {
+        allow get: if signedIn();
+        allow list: if isPrimaryLeader(projectId) || hasPermission(projectId, 'manageApplications');
+        allow create: if (isPrimaryLeader(projectId) || hasPermission(projectId, 'manageApplications')) &&
+          request.resource.data.projectId == projectId &&
+          request.resource.data.createdBy == request.auth.uid &&
+          request.resource.data.status == 'pending' &&
+          (!(request.resource.data.keys().hasAny(['usedCount'])) || request.resource.data.usedCount == 0);
+        allow update: if ((isPrimaryLeader(projectId) || hasPermission(projectId, 'manageApplications')) &&
+            request.resource.data.status == 'revoked' &&
+            request.resource.data.revokedBy == request.auth.uid &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revokedAt', 'revokedBy'])) ||
+          (signedIn() &&
+            resource.data.status == 'pending' &&
+            project(projectId).data.status in ['draft', 'published', 'active'] &&
+            (!(project(projectId).data.keys().hasAny(['allowFriendInvites'])) ||
+             project(projectId).data.allowFriendInvites != false) &&
+            (!(resource.data.keys().hasAny(['expiresAt'])) ||
+             resource.data.expiresAt == null ||
+             request.time < resource.data.expiresAt) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'usedCount', 'acceptedBy', 'acceptedAt']) &&
+            request.resource.data.usedCount == ((resource.data.keys().hasAny(['usedCount']) && resource.data.usedCount is int) ? resource.data.usedCount : 0) + 1 &&
+            request.resource.data.usedCount <= ((resource.data.keys().hasAny(['maxUses']) && resource.data.maxUses is int) ? resource.data.maxUses : 1) &&
+            request.resource.data.status in ['pending', 'accepted', 'exhausted'] &&
+            request.resource.data.acceptedBy == request.auth.uid);
+        allow delete: if false;
+      }
+      match /meetings/{meetingId} {
+        // The creator remains authorized during a legacy/incomplete member
+        // initialization; this is intentionally limited to the owning project.
+        allow read: if isMember(projectId) ||
+          (signedIn() && project(projectId).data.createdByUserId == request.auth.uid);
+        allow create: if signedIn() &&
+          request.resource.data.projectId == projectId &&
+          request.resource.data.id == meetingId &&
+          request.resource.data.organizerId == request.auth.uid &&
+          (project(projectId).data.createdByUserId == request.auth.uid || isPrimaryLeader(projectId)) &&
+          request.resource.data.title is string && request.resource.data.title.size() > 0 &&
+          request.resource.data.durationMinutes is int &&
+          request.resource.data.durationMinutes > 0 && request.resource.data.durationMinutes <= 480 &&
+          request.resource.data.status == 'scheduled' &&
+          request.resource.data.meetingUrl == '' &&
+          request.resource.data.calendarEventId is string &&
+          request.resource.data.calendarEventId.matches('^t2mna[a-f0-9]{40}$') &&
+          request.resource.data.calendarSyncStatus == 'creating' &&
+          request.resource.data.operationLeaseOwner is string &&
+          request.resource.data.participantIds is list &&
+          request.resource.data.participantIds.size() <= 50 &&
+          request.resource.data.participantIds.hasAny([request.auth.uid]) &&
+          request.resource.data.keys().hasOnly([
+            'id', 'projectId', 'title', 'agenda', 'scheduledAt', 'durationMinutes',
+            'organizerId', 'organizerName', 'meetingType', 'meetingUrl', 'participantIds',
+            'status', 'calendarEventId', 'googleCalendarId', 'organizerGoogleEmail',
+            'conferenceStatus', 'calendarSyncStatus', 'operationLeaseOwner',
+            'operationLeaseUntil', 'createdAt', 'updatedAt'
+          ]);
+        allow update: if signedIn() && resource.data.organizerId == request.auth.uid &&
+          request.resource.data.projectId == resource.data.projectId &&
+          request.resource.data.organizerId == resource.data.organizerId &&
+          request.resource.data.durationMinutes is int &&
+          request.resource.data.durationMinutes > 0 && request.resource.data.durationMinutes <= 480 &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title', 'agenda', 'scheduledAt', 'durationMinutes', 'meetingUrl',
+            'participantIds', 'status', 'conferenceStatus', 'calendarSyncStatus',
+            'operationLeaseOwner', 'operationLeaseUntil', 'updatedAt'
+          ]) &&
+          request.resource.data.participantIds is list &&
+          request.resource.data.participantIds.size() <= 50 &&
+          ((resource.data.status == 'scheduled' && request.resource.data.status in ['scheduled', 'ongoing', 'completed', 'cancelled']) ||
+           (resource.data.status == 'ongoing' && request.resource.data.status in ['ongoing', 'completed', 'cancelled']) ||
+           (resource.data.status in ['completed', 'cancelled'] && request.resource.data.status == resource.data.status)) &&
+          (request.resource.data.meetingUrl == resource.data.meetingUrl ||
+           request.resource.data.meetingUrl.matches('^https://meet\\.google\\.com/[a-zA-Z0-9-]+$'));
+        allow delete: if false;
+      }
+      match /messages/{messageId} {
+        allow read: if isMember(projectId) ||
+          (signedIn() && project(projectId).data.createdByUserId == request.auth.uid);
+        allow create: if isMember(projectId) &&
+          request.resource.data.id == messageId &&
+          request.resource.data.projectId == projectId &&
+          request.resource.data.senderId == request.auth.uid &&
+          request.resource.data.senderName is string &&
+          (request.resource.data.senderPhotoUrl == null || request.resource.data.senderPhotoUrl is string) &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 2000 &&
+          request.resource.data.type == 'text' &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.deleted == false &&
+          request.resource.data.deletedAt == null &&
+          (!request.resource.data.keys().hasAny(['replyToId']) ||
+            request.resource.data.replyToId == null || request.resource.data.replyToId is string) &&
+          request.resource.data.keys().hasOnly(['id', 'projectId', 'senderId', 'senderName', 'senderPhotoUrl', 'text', 'type', 'createdAt', 'deleted', 'deletedAt', 'replyToId']);
+        allow update: if (isMember(projectId) ||
+            (signedIn() && project(projectId).data.createdByUserId == request.auth.uid)) &&
+          resource.data.deleted == false && request.resource.data.deleted == true &&
+          request.resource.data.deletedAt == request.time && request.resource.data.text == '' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'deletedAt', 'text']) &&
+          (resource.data.senderId == request.auth.uid || hasPermission(projectId, 'manageMembers') ||
+            (signedIn() && project(projectId).data.createdByUserId == request.auth.uid));
+        allow delete: if false;
+      }
+      match /chatReads/{uid} {
+        allow read: if isMember(projectId) && signedIn() && uid == request.auth.uid;
+        allow create, update: if isMember(projectId) && signedIn() && uid == request.auth.uid &&
+          request.resource.data.keys().hasOnly(['lastReadAt']) && request.resource.data.lastReadAt == request.time;
         allow delete: if false;
       }
     }
     match /applications/{applicationId} {
-      allow create: if signedIn() && request.resource.data.applicantId == request.auth.uid && request.resource.data.status == 'pending';
+      allow create: if signedIn() &&
+        request.resource.data.applicantId == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        exists(/databases/$(database)/documents/projects/$(request.resource.data.projectId)) &&
+        !isMember(request.resource.data.projectId) &&
+        project(request.resource.data.projectId).data.status in ['published', 'active'] &&
+        project(request.resource.data.projectId).data.totalOpenSeats > 0 &&
+        (!(project(request.resource.data.projectId).data.keys().hasAny(['recruitmentStatus'])) ||
+         project(request.resource.data.projectId).data.recruitmentStatus in ['open', 'reopened']) &&
+        (!(project(request.resource.data.projectId).data.keys().hasAny(['acceptingApplications'])) ||
+         project(request.resource.data.projectId).data.acceptingApplications != false) &&
+        (!(project(request.resource.data.projectId).data.keys().hasAny(['recruitmentOpensAt'])) ||
+         project(request.resource.data.projectId).data.recruitmentOpensAt == null ||
+         request.time >= project(request.resource.data.projectId).data.recruitmentOpensAt) &&
+        (!(project(request.resource.data.projectId).data.keys().hasAny(['recruitmentDeadline'])) ||
+         project(request.resource.data.projectId).data.recruitmentDeadline == null ||
+         request.time < project(request.resource.data.projectId).data.recruitmentDeadline) &&
+        (!(project(request.resource.data.projectId).data.keys().hasAny(['applicationDeadline'])) ||
+         project(request.resource.data.projectId).data.applicationDeadline == null ||
+         request.time < project(request.resource.data.projectId).data.applicationDeadline);
       allow read: if signedIn() && (resource.data.applicantId == request.auth.uid || hasPermission(resource.data.projectId, 'manageApplications'));
-      allow update: if hasPermission(resource.data.projectId, 'manageApplications') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt']);
+      allow update: if (hasPermission(resource.data.projectId, 'manageApplications') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt'])) ||
+        (signedIn() && resource.data.applicantId == request.auth.uid && resource.data.status == 'pending' && request.resource.data.status == 'cancelled' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+        (signedIn() && resource.data.applicantId == request.auth.uid && resource.data.status in ['rejected', 'cancelled'] && request.resource.data.status == 'pending' && request.resource.data.applicantId == resource.data.applicantId && request.resource.data.projectId == resource.data.projectId);
       allow delete: if false;
+    }
+    match /google_oauth_tokens/{userId} {
+      allow read, write: if false;
+    }
+    match /google_oauth_states/{stateId} {
+      allow read, write: if false;
+    }
+    match /users/{userId}/integrations/{docId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow write: if false;
+    }
+    match /meeting_reminders/{reminderId} {
+      allow read, write: if false;
     }
   }
 }
