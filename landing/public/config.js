@@ -4,7 +4,7 @@ window.TEAMNA_CONFIG = {
   appName: 'Teamna',
 
   // Must match `applicationId` in android/app/build.gradle(.kts).
-  androidPackage: 'com.example.t2mna',
+  androidPackage: 'com.teamna.app',
 
   // Google Play listing (leave '' until the app is published).
   playUrl: '',
