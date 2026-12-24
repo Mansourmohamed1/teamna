@@ -5,6 +5,7 @@ import 'package:t2mna/core/Errors/error_keys.dart';
 import 'package:t2mna/core/Errors/failures.dart';
 import 'package:t2mna/core/Errors/firebase_error_mapper.dart';
 import 'package:t2mna/features/auth/data/data_sources/auth_remote_data_source.dart';
+import 'package:t2mna/features/profile/data/datasources/profile_cv_service.dart';
 
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -94,6 +95,7 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       await _remoteDataSource.logout();
       await _cacheHelper.clearUserSession();
+      await ProfileCvService.clearTemporaryFiles();
       return const Right(unit);
     } on FirebaseAuthException catch (e) {
       return Left(FirebaseErrorMapper.mapAuthException(e));

@@ -110,13 +110,16 @@ class LeaderWorkspaceRemoteDataSourceImpl
 
     final preAppSnap = await applicationRef.get();
     final preProjectId = (preAppSnap.data()?['projectId'] ?? '').toString();
+    final preRoleId = (preAppSnap.data()?['roleId'] ?? '').toString().trim();
     final preRoleTitle = (preAppSnap.data()?['roleTitle'] ?? '').toString();
     final preProjectRef = preProjectId.isNotEmpty
         ? firestore.collection('projects').doc(preProjectId)
         : null;
-    final preRoleRef = accepted && preProjectRef != null
-        ? await _findMatchingRoleRef(preProjectRef, preRoleTitle)
-        : null;
+    final preRoleRef = !accepted || preProjectRef == null
+        ? null
+        : preRoleId.isNotEmpty
+        ? preProjectRef.collection('requiredRoles').doc(preRoleId)
+        : await _findMatchingRoleRef(preProjectRef, preRoleTitle);
 
     await firestore.runTransaction((transaction) async {
       final applicationSnapshot = await transaction.get(applicationRef);
@@ -139,6 +142,7 @@ class LeaderWorkspaceRemoteDataSourceImpl
 
       final projectId = (data['projectId'] ?? '').toString();
       final applicantId = (data['applicantId'] ?? '').toString();
+      final roleId = (data['roleId'] ?? '').toString().trim();
       final roleTitle = (data['roleTitle'] ?? '').toString();
       if (projectId.isEmpty || applicantId.isEmpty) {
         throw Exception('Project ID or applicant ID is missing.');
@@ -179,6 +183,16 @@ class LeaderWorkspaceRemoteDataSourceImpl
           : null;
 
       if (accepted) {
+        if (roleId.isNotEmpty &&
+            (projectId != preProjectId ||
+                preRoleRef == null ||
+                preRoleRef.id != roleId ||
+                roleSnapshot == null ||
+                !roleSnapshot.exists)) {
+          throw Exception(
+            'The selected role is no longer available. Review the application before accepting it.',
+          );
+        }
         if (memberSnapshot.exists) {
           throw Exception('This applicant is already a project member.');
         }
@@ -210,6 +224,7 @@ class LeaderWorkspaceRemoteDataSourceImpl
         transaction.set(memberRef, {
           'userId': applicantId,
           'role': roleTitle,
+          if (roleId.isNotEmpty) 'roleId': roleId,
           'leadershipRole': 'member',
           'permissions': <String, bool>{},
           'joinedAt': FieldValue.serverTimestamp(),

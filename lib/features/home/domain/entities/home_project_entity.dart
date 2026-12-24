@@ -1,6 +1,7 @@
 import 'package:t2mna/features/Explore/domain/entities/explore_project_entity.dart';
 import 'package:t2mna/features/create_team/domain/entities/project_entity.dart';
 import 'package:t2mna/features/create_team/domain/entities/team_role_entity.dart';
+import 'package:t2mna/core/shared/recruitment_window.dart';
 
 class HomeProjectEntity {
   final String id;
@@ -22,6 +23,10 @@ class HomeProjectEntity {
   final bool verified;
   final bool acceptingApplications;
   final bool hasExplicitSeatLimit;
+  final DateTime? createdAt;
+  final DateTime? recruitmentOpensAt;
+  final DateTime? recruitmentDeadline;
+  final String recruitmentStatus;
 
   const HomeProjectEntity({
     required this.id,
@@ -33,6 +38,10 @@ class HomeProjectEntity {
     this.roles = const <TeamRoleEntity>[],
     required this.totalOpenSeats,
     required this.activeMembers,
+    this.createdAt,
+    this.recruitmentOpensAt,
+    this.recruitmentDeadline,
+    this.recruitmentStatus = 'open',
     required this.hoursPerWeek,
     required this.duration,
     this.terms = 'Learning project',
@@ -46,8 +55,20 @@ class HomeProjectEntity {
   });
 
   bool get isEligibleForRecommendation {
-    if (status.trim().toLowerCase() != 'published') return false;
+    if (!const {'published', 'active'}.contains(status.trim().toLowerCase())) {
+      return false;
+    }
     if (!acceptingApplications) return false;
+    if (RecruitmentWindow(
+          opensAt: recruitmentOpensAt,
+          closesAt: recruitmentDeadline,
+        ).stateAt(
+          DateTime.now(),
+          closed: recruitmentStatus.toLowerCase() != 'open',
+        ) !=
+        RecruitmentWindowState.open) {
+      return false;
+    }
     if (hasExplicitSeatLimit && totalOpenSeats <= 0) return false;
     return true;
   }
@@ -70,6 +91,8 @@ class HomeProjectEntity {
       requireExitHandoff: requireExitHandoff,
       status: status,
       coverImageUrl: imageUrl,
+      recruitmentOpensAt: recruitmentOpensAt,
+      recruitmentDeadline: recruitmentDeadline,
     );
   }
 
@@ -115,6 +138,10 @@ class HomeProjectEntity {
       commitment: commitmentLabel,
       stage: 'Building',
       isRemote: true,
+      recruitmentOpensAt: recruitmentOpensAt,
+      recruitmentDeadline: recruitmentDeadline,
+      recruitmentStatus: recruitmentStatus,
+      acceptingApplications: acceptingApplications,
     );
   }
 }

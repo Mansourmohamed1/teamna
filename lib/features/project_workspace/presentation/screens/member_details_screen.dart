@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/copy_link_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -5,6 +6,9 @@ import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/services/external_link_service.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
+import 'package:t2mna/features/project_chat/presentation/direct_chat_screen.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_management_cubit.dart';
@@ -19,6 +23,7 @@ class MemberDetailsScreen extends StatefulWidget {
     required this.project,
     required this.actorId,
     required this.canManage,
+    this.canRemoveMembers = false,
     this.projectTasks = const [],
   });
 
@@ -26,6 +31,7 @@ class MemberDetailsScreen extends StatefulWidget {
   final ProjectWorkspaceModel project;
   final String actorId;
   final bool canManage;
+  final bool canRemoveMembers;
   final List<ProjectTaskModel> projectTasks;
 
   @override
@@ -40,6 +46,7 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
           prev.error != curr.error ||
           prev.successMessage != curr.successMessage,
       listener: (context, state) {
+        if (ModalRoute.of(context)?.isCurrent == false) return;
         final msg = state.error ?? state.successMessage;
         if (msg != null) {
           AppToast.showToast(
@@ -64,7 +71,16 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
         );
         final profile = liveMember.profile;
         final isSelf = liveMember.userId == widget.actorId;
-        final canManageMember = widget.canManage && !isSelf;
+        final canManageLeadership =
+            widget.canManage &&
+            !isSelf &&
+            liveMember.userId != widget.project.createdByUserId;
+        final canRemoveMember =
+            !isSelf &&
+            liveMember.userId != widget.project.createdByUserId &&
+            !liveMember.isLeader &&
+            !liveMember.isCoLeader &&
+            (widget.canManage || widget.canRemoveMembers);
 
         final assignedTasks = widget.projectTasks
             .where((t) => t.assigneeId == liveMember.userId)
@@ -84,13 +100,14 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
             .where((p) => liveMember.permissions[p.name] == true)
             .toList();
 
-        return Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          appBar: AppBar(
-            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            title: Text(
+        return TeamnaHomeBackground(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              title: Text(
               'Member Profile',
               style: WorkspaceTokens.headingStyle(
                 context: context,
@@ -112,6 +129,19 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                     widget.project.createdByUserId == liveMember.userId,
                 isSelf: isSelf,
               ),
+              if (!isSelf && liveMember.userId.isNotEmpty) ...[
+                SizedBox(height: 12.h),
+                WorkspacePrimaryButton(
+                  label: 'Message ${liveMember.displayName}',
+                  icon: Icons.chat_bubble_outline_rounded,
+                  onPressed: () => DirectChatScreen.open(
+                    context,
+                    peerUid: liveMember.userId,
+                    peerName: liveMember.displayName,
+                    peerPhotoUrl: profile?.photoUrl,
+                  ),
+                ),
+              ],
               SizedBox(height: 16.h),
               if (profile != null && profile.bio.trim().isNotEmpty) ...[
                 WorkspaceSurface(
@@ -157,20 +187,18 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
               ],
               if (profile != null && profile.githubUrl.trim().isNotEmpty) ...[
                 WorkspaceSurface(
-                  onTap: () => _copyLink(context, profile.githubUrl.trim()),
                   child: Row(
                     children: [
-                      Container(
-                        width: 40.w,
-                        height: 40.w,
-                        decoration: BoxDecoration(
-                          color: AppColors.lightPurpleColor,
-                          borderRadius: BorderRadius.circular(12.r),
+                      IconButton(
+                        tooltip: 'Open link',
+                        onPressed: () => ExternalLinkService.openWithFeedback(
+                          context,
+                          profile.githubUrl.trim(),
                         ),
-                        child: Icon(
+                        icon: Icon(
                           Icons.code_rounded,
                           color: AppColors.primaryColor,
-                          size: 20.sp,
+                          size: 22.sp,
                         ),
                       ),
                       SizedBox(width: 12.w),
@@ -198,11 +226,7 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                           ],
                         ),
                       ),
-                      Icon(
-                        Icons.copy_rounded,
-                        size: 18.sp,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                      CopyLinkButton(url: profile.githubUrl.trim()),
                     ],
                   ),
                 ),
@@ -243,7 +267,7 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                     if (liveMember.isCoLeader &&
                         activePermissions.isNotEmpty) ...[
                       SizedBox(height: 10.h),
-                      Divider(height: 1, color: AppColors.bordercl),
+                      Divider(height: 1, color: context.appColors.divider),
                       SizedBox(height: 10.h),
                       Text(
                         'Granted co-leader permissions',
@@ -261,8 +285,15 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                             .map(
                               (p) => WorkspaceTagPill(
                                 label: _permissionLabel(p),
-                                color: AppColors.greenColor,
-                                backgroundColor: AppColors.lightGreenColor,
+                                color: context.appColors.success,
+                                backgroundColor: context.appColors.success
+                                    .withValues(
+                                      alpha:
+                                          Theme.of(context).brightness ==
+                                              Brightness.dark
+                                          ? 0.20
+                                          : 0.12,
+                                    ),
                               ),
                             )
                             .toList(),
@@ -289,8 +320,8 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                               label: 'Assigned',
                               value: '${assignedTasks.length}',
                               icon: Icons.assignment_outlined,
-                              color: AppColors.primaryColor,
-                              softColor: AppColors.lightPurpleColor,
+                              color: Theme.of(context).colorScheme.primary,
+                              softColor: context.appColors.selectedSurface,
                             ),
                           ),
                           SizedBox(width: 8.w),
@@ -299,8 +330,14 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                               label: 'Active',
                               value: '$inProgressTasks',
                               icon: Icons.timelapse_rounded,
-                              color: AppColors.orangeColor,
-                              softColor: WorkspaceTokens.softOrange,
+                              color: context.appColors.warning,
+                              softColor: context.appColors.warning.withValues(
+                                alpha:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? 0.20
+                                    : 0.12,
+                              ),
                             ),
                           ),
                           SizedBox(width: 8.w),
@@ -309,8 +346,14 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                               label: 'Completed',
                               value: '$completedTasks',
                               icon: Icons.check_circle_outline_rounded,
-                              color: AppColors.greenColor,
-                              softColor: AppColors.lightGreenColor,
+                              color: context.appColors.success,
+                              softColor: context.appColors.success.withValues(
+                                alpha:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? 0.20
+                                    : 0.12,
+                              ),
                             ),
                           ),
                         ],
@@ -327,7 +370,7 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                   subtitle: 'This member has not completed additional profile details yet.',
                 ),
               ],
-              if (canManageMember) ...[
+              if (canManageLeadership || canRemoveMember) ...[
                 SizedBox(height: 20.h),
                 WorkspaceSurface(
                   child: Column(
@@ -338,36 +381,38 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                         subtitle: 'Manage project-specific role and access',
                       ),
                       SizedBox(height: 12.h),
-                      WorkspaceSecondaryButton(
-                        label: liveMember.isCoLeader
-                            ? 'Manage Co-leader Access'
-                            : 'Promote to Co-leader',
-                        icon: Icons.admin_panel_settings_outlined,
-                        tinted: true,
-                        onPressed: state.submitting
-                            ? null
-                            : () => _showAccessSheet(context, liveMember),
-                      ),
-                      SizedBox(height: 10.h),
-                      WorkspaceDangerButton(
-                        label: 'Remove from Project',
-                        icon: Icons.person_remove_outlined,
-                        isLoading: state.submitting,
-                        onPressed: () => _confirmRemove(context, liveMember),
-                      ),
+                      if (canManageLeadership) ...[
+                        WorkspaceSecondaryButton(
+                          label: liveMember.isCoLeader
+                              ? 'Manage Co-leader Access'
+                              : 'Promote to Co-leader',
+                          icon: Icons.admin_panel_settings_outlined,
+                          tinted: true,
+                          onPressed: state.submitting
+                              ? null
+                              : () => _showAccessSheet(context, liveMember),
+                        ),
+                        if (canRemoveMember) SizedBox(height: 10.h),
+                      ],
+                      if (canRemoveMember)
+                        WorkspaceDangerButton(
+                          label: 'Remove from Project',
+                          icon: Icons.person_remove_outlined,
+                          isLoading: state.submitting,
+                          onPressed: state.submitting
+                              ? null
+                              : () => _confirmRemove(context, liveMember),
+                        ),
                     ],
                   ),
                 ),
               ],
             ],
           ),
+        ),
         );
       },
     );
-  }
-
-  void _copyLink(BuildContext context, String url) {
-    ExternalLinkService.openWithFeedback(context, url);
   }
 
   void _showAccessSheet(BuildContext context, ProjectMemberProfile member) {
@@ -414,7 +459,12 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
         WorkspacePermission.assignTasks => 'Assign tasks',
         WorkspacePermission.manageTasks => 'Manage tasks',
         WorkspacePermission.manageMembers => 'Manage members',
+        WorkspacePermission.manageRoles => 'Manage roles',
+        WorkspacePermission.manageRecruitment => 'Manage recruitment',
+        WorkspacePermission.inviteMembers => 'Invite members',
         WorkspacePermission.editProject => 'Edit project',
+        WorkspacePermission.createMeetings => 'Create meetings',
+        WorkspacePermission.manageMeetings => 'Manage meetings',
       };
 }
 
@@ -439,13 +489,18 @@ class _ProfileHeroCard extends StatelessWidget {
     ];
 
     return Container(
-      padding: EdgeInsets.all(20.w),
+      padding: EdgeInsets.all(18.w),
       decoration: BoxDecoration(
-        color: AppColors.primaryColor,
-        borderRadius: BorderRadius.circular(24.r),
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [AppColors.primaryColor, Color(0xFF4F34A6)],
+        ),
+        borderRadius: BorderRadius.circular(22.r),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryColor.withValues(alpha: 0.2),
+            color: AppColors.primaryColor.withValues(alpha: 0.22),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -580,7 +635,7 @@ class _MembershipRow extends StatelessWidget {
       padding: EdgeInsets.only(bottom: 10.h),
       child: Row(
         children: [
-          Icon(icon, size: 17.sp, color: AppColors.primaryColor),
+          Icon(icon, size: 17.sp, color: Theme.of(context).colorScheme.primary),
           SizedBox(width: 9.w),
           Expanded(
             child: Text(
@@ -633,171 +688,255 @@ class _CoLeaderAccessSheetState extends State<CoLeaderAccessSheet> {
     widget.member.permissions,
   );
 
+  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
+
+  String _t(String en, String ar) => _isArabic ? ar : en;
+
   @override
   Widget build(BuildContext context) {
-    final submitting = context
-        .watch<WorkspaceManagementCubit>()
-        .state
-        .submitting;
-    return WorkspaceBottomSheet(
-      title: 'Co-leader Access',
-      subtitle: 'Configure permissions for ${widget.member.displayName}',
-      footer: Row(
-        children: [
-          Expanded(
-            child: WorkspaceSecondaryButton(
-              label: 'Cancel',
-              compact: true,
-              onPressed: () => Navigator.pop(context),
+    final state = context.watch<WorkspaceManagementCubit>().state;
+    final submitting = state.submitting;
+    return PopScope(
+      canPop: !submitting,
+      child: WorkspaceBottomSheet(
+        title: _t('Co-leader Access', 'صلاحيات القائد المشارك'),
+        subtitle: _isArabic
+            ? 'حدد صلاحيات ${widget.member.displayName}'
+            : 'Configure permissions for ${widget.member.displayName}',
+        footer: Row(
+          children: [
+            Expanded(
+              child: WorkspaceSecondaryButton(
+                label: _t('Cancel', 'إلغاء'),
+                compact: true,
+                onPressed: submitting ? null : () => Navigator.pop(context),
+              ),
             ),
-          ),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: WorkspacePrimaryButton(
-              label: 'Save Access',
-              compact: true,
-              isLoading: submitting,
-              onPressed: () async {
-                await context
-                    .read<WorkspaceManagementCubit>()
-                    .updateMemberLeadership(
-                      projectId: widget.project.id,
-                      actorId: widget.actorId,
-                      memberId: widget.member.userId,
-                      leadershipRole: _isCoLeader
-                          ? WorkspaceLeadershipRole.coLeader
-                          : WorkspaceLeadershipRole.member,
-                      permissions: _isCoLeader ? _permissions : {},
-                    );
-                if (context.mounted) Navigator.pop(context);
-              },
+            SizedBox(width: 10.w),
+            Expanded(
+              child: WorkspacePrimaryButton(
+                label: _t('Save Access', 'حفظ الصلاحيات'),
+                compact: true,
+                isLoading: submitting,
+                onPressed: () async {
+                  final cubit = context.read<WorkspaceManagementCubit>();
+                  await cubit.updateMemberLeadership(
+                    projectId: widget.project.id,
+                    actorId: widget.actorId,
+                    memberId: widget.member.userId,
+                    leadershipRole: _isCoLeader
+                        ? WorkspaceLeadershipRole.coLeader
+                        : WorkspaceLeadershipRole.member,
+                    permissions: _isCoLeader ? _permissions : {},
+                  );
+                  if (context.mounted && cubit.state.error == null) {
+                    Navigator.pop(context);
+                  }
+                },
+              ),
             ),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          WorkspaceSurface(
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Co-leader role',
-                        style: WorkspaceTokens.cardTitleStyle(
-                          context: context,
-                          fontSize: 14.sp,
-                        ),
-                      ),
-                      SizedBox(height: 2.h),
-                      Text(
-                        'Delegate selected leadership controls in this project.',
-                        style: WorkspaceTokens.captionStyle(context: context),
-                      ),
-                    ],
-                  ),
-                ),
-                Switch.adaptive(
-                  value: _isCoLeader,
-                  activeTrackColor: AppColors.primaryColor,
-                  onChanged: (value) => setState(() => _isCoLeader = value),
-                ),
-              ],
-            ),
-          ),
-          if (_isCoLeader) ...[
-            SizedBox(height: 16.h),
-            const WorkspaceSectionHeader(
-              title: 'Granular Permissions',
-              subtitle: 'Permissions apply only inside this workspace',
-            ),
-            SizedBox(height: 10.h),
-            ...WorkspacePermission.values.map((permission) {
-              final enabled = _permissions[permission.name] ?? false;
-              return Padding(
-                padding: EdgeInsets.only(bottom: 8.h),
-                child: WorkspaceSurface(
-                  onTap: () =>
-                      setState(() => _permissions[permission.name] = !enabled),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 14.w,
-                    vertical: 11.h,
-                  ),
-                  borderColor: enabled
-                      ? AppColors.primaryColor.withValues(alpha: 0.35)
-                      : null,
-                  color: enabled
-                      ? AppColors.lightPurpleColor.withValues(alpha: 0.45)
-                      : AppColors.whiteColor,
-                  child: Row(
-                    children: [
-                      Icon(
-                        enabled
-                            ? Icons.check_box_rounded
-                            : Icons.check_box_outline_blank_rounded,
-                        color: enabled
-                            ? AppColors.primaryColor
-                            : Theme.of(context).colorScheme.onSurfaceVariant,
-                        size: 20.sp,
-                      ),
-                      SizedBox(width: 11.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _title(permission),
-                              style: WorkspaceTokens.cardTitleStyle(
-                                context: context,
-                                fontSize: 13.5.sp,
-                              ),
-                            ),
-                            SizedBox(height: 2.h),
-                            Text(
-                              _description(permission),
-                              style: WorkspaceTokens.captionStyle(
-                                context: context,
-                                fontSize: 11.sp,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
           ],
-        ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (state.error != null) ...[
+              WorkspaceSurface(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Text(
+                  state.error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+              SizedBox(height: 10.h),
+            ],
+            WorkspaceSurface(
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _t('Co-leader role', 'دور القائد المشارك'),
+                          style: WorkspaceTokens.cardTitleStyle(
+                            context: context,
+                            fontSize: 14.sp,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          _t(
+                            'Delegate selected leadership controls in this project.',
+                            'فوّض صلاحيات الإدارة المحددة في هذا المشروع.',
+                          ),
+                          style: WorkspaceTokens.captionStyle(context: context),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch.adaptive(
+                    value: _isCoLeader,
+                    activeTrackColor: AppColors.primaryColor,
+                    onChanged: submitting
+                        ? null
+                        : (value) => setState(() => _isCoLeader = value),
+                  ),
+                ],
+              ),
+            ),
+            if (_isCoLeader) ...[
+              SizedBox(height: 16.h),
+              WorkspaceSectionHeader(
+                title: _t('Workspace permissions', 'صلاحيات مساحة العمل'),
+                subtitle: _t(
+                  'Permissions apply only inside this workspace',
+                  'تُطبق الصلاحيات داخل مساحة العمل هذه فقط',
+                ),
+              ),
+              SizedBox(height: 10.h),
+              ...WorkspacePermission.values.map((permission) {
+                final enabled = _permissions[permission.name] ?? false;
+                final semantic = context.appColors;
+                final colors = Theme.of(context).colorScheme;
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                return Padding(
+                  padding: EdgeInsets.only(bottom: 8.h),
+                  child: WorkspaceSurface(
+                    onTap: submitting
+                        ? null
+                        : () => setState(
+                            () => _permissions[permission.name] = !enabled,
+                          ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14.w,
+                      vertical: 11.h,
+                    ),
+                    borderColor: enabled
+                        ? colors.primary.withValues(alpha: 0.45)
+                        : semantic.border,
+                    color: enabled
+                        ? colors.primary.withValues(
+                            alpha: isDark ? 0.20 : 0.09,
+                          )
+                        : semantic.card,
+                    child: Row(
+                      children: [
+                        Icon(
+                          enabled
+                              ? Icons.check_box_rounded
+                              : Icons.check_box_outline_blank_rounded,
+                          color: enabled
+                              ? colors.primary
+                              : semantic.textSecondary,
+                          size: 20.sp,
+                        ),
+                        SizedBox(width: 11.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _title(permission),
+                                style: WorkspaceTokens.cardTitleStyle(
+                                  context: context,
+                                  fontSize: 13.5.sp,
+                                ),
+                              ),
+                              SizedBox(height: 2.h),
+                              Text(
+                                _description(permission),
+                                style: WorkspaceTokens.captionStyle(
+                                  context: context,
+                                  fontSize: 11.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ],
+        ),
       ),
     );
   }
 
   String _title(WorkspacePermission permission) => switch (permission) {
-    WorkspacePermission.manageApplications => 'Manage Applications',
-    WorkspacePermission.createTasks => 'Create Tasks',
-    WorkspacePermission.assignTasks => 'Assign Tasks',
-    WorkspacePermission.manageTasks => 'Manage Tasks',
-    WorkspacePermission.manageMembers => 'Manage Members',
-    WorkspacePermission.editProject => 'Edit Project',
+    WorkspacePermission.manageApplications => _t(
+      'Review applications',
+      'مراجعة الطلبات',
+    ),
+    WorkspacePermission.createTasks => _t('Create tasks', 'إنشاء المهام'),
+    WorkspacePermission.assignTasks => _t('Assign tasks', 'تعيين المهام'),
+    WorkspacePermission.manageTasks => _t('Manage tasks', 'إدارة المهام'),
+    WorkspacePermission.manageMembers => _t('Manage members', 'إدارة الأعضاء'),
+    WorkspacePermission.manageRoles => _t('Manage roles', 'إدارة الأدوار'),
+    WorkspacePermission.manageRecruitment => _t(
+      'Manage recruitment',
+      'إدارة التوظيف',
+    ),
+    WorkspacePermission.inviteMembers => _t('Invite members', 'دعوة الأعضاء'),
+    WorkspacePermission.editProject => _t('Edit project', 'تعديل المشروع'),
+    WorkspacePermission.createMeetings => _t(
+      'Create meetings',
+      'إنشاء الاجتماعات',
+    ),
+    WorkspacePermission.manageMeetings => _t(
+      'Manage meetings',
+      'إدارة الاجتماعات',
+    ),
   };
 
   String _description(WorkspacePermission permission) => switch (permission) {
-    WorkspacePermission.manageApplications =>
+    WorkspacePermission.manageApplications => _t(
       'Review, accept, or reject project applicants.',
-    WorkspacePermission.createTasks =>
+      'راجع طلبات الانضمام إلى المشروع واقبلها أو ارفضها.',
+    ),
+    WorkspacePermission.createTasks => _t(
       'Create new tasks and subtasks on the board.',
-    WorkspacePermission.assignTasks =>
+      'أنشئ مهاماً ومهاماً فرعية في لوحة العمل.',
+    ),
+    WorkspacePermission.assignTasks => _t(
       'Assign and reassign tasks across team members.',
-    WorkspacePermission.manageTasks =>
+      'عيّن المهام وأعد توزيعها بين أعضاء الفريق.',
+    ),
+    WorkspacePermission.manageTasks => _t(
       'Edit, update status, and archive project tasks.',
-    WorkspacePermission.manageMembers => 'View member management details (promoting or removing members remains primary-leader only).',
-    WorkspacePermission.editProject =>
+      'عدّل مهام المشروع وحدّث حالتها أو أرشفها.',
+    ),
+    WorkspacePermission.manageMembers => _t(
+      'Remove regular members. Only the primary leader can manage co-leaders.',
+      'أزل الأعضاء. القائد الأساسي وحده يدير القادة المشاركين.',
+    ),
+    WorkspacePermission.manageRoles => _t(
+      'Create, edit, and safely remove project roles.',
+      'أنشئ أدوار المشروع وعدّلها أو أزلها بأمان.',
+    ),
+    WorkspacePermission.manageRecruitment => _t(
+      'Change recruitment status and application dates.',
+      'غيّر حالة التوظيف ومواعيد التقديم.',
+    ),
+    WorkspacePermission.inviteMembers => _t(
+      'Create and revoke project invitations.',
+      'أنشئ دعوات المشروع وألغها.',
+    ),
+    WorkspacePermission.editProject => _t(
       'Edit project details and workspace settings.',
+      'عدّل تفاصيل المشروع وإعدادات مساحة العمل.',
+    ),
+    WorkspacePermission.createMeetings => _t(
+      'Schedule project meetings with your connected Google Calendar.',
+      'جدول اجتماعات المشروع باستخدام تقويم Google المتصل.',
+    ),
+    WorkspacePermission.manageMeetings => _t(
+      'Manage meeting status and schedules. Calendar changes use the organizer’s connected account.',
+      'أدر حالة الاجتماعات ومواعيدها. تُجرى تغييرات التقويم بحساب المنظم المتصل.',
+    ),
   };
 }

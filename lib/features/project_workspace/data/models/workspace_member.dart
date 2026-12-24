@@ -68,5 +68,10 @@ enum WorkspacePermission {
   assignTasks,
   manageTasks,
   manageMembers,
+  manageRoles,
+  manageRecruitment,
+  inviteMembers,
   editProject,
+  createMeetings,
+  manageMeetings,
 }

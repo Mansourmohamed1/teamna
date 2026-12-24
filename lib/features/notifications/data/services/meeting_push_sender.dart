@@ -10,11 +10,16 @@ class MeetingPushSender {
     required String projectId,
     required String meetingId,
     required String eventType,
+    String? operationId,
   }) {
+    if (eventType == 'meeting_rescheduled' &&
+        (operationId == null || operationId.isEmpty)) {
+      throw ArgumentError('A reschedule operation ID is required.');
+    }
     return PushOutbox.instance.enqueue(
       // Rescheduling must be a new event each time; create/cancel are one-off.
       eventType == 'meeting_rescheduled'
-          ? '${eventType}_${meetingId}_${DateTime.now().millisecondsSinceEpoch}'
+          ? '${eventType}_${projectId}_${meetingId}_$operationId'
           : '${eventType}_$meetingId',
       {'eventType': eventType, 'projectId': projectId, 'meetingId': meetingId},
     );

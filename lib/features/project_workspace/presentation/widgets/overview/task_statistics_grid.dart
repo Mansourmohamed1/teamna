@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_task_model.dart';
 import 'package:t2mna/features/project_workspace/domain/entities/workspace_overview_summary.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/overview/workspace_overview_theme.dart';
@@ -184,7 +185,7 @@ class _StatCard extends StatelessWidget {
             borderColor:
                 item.status == WorkspaceTaskStatus.blocked && item.count > 0
                 ? AppColors.redColor.withValues(alpha: 0.3)
-                : AppColors.bordercl,
+                : context.appColors.border,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

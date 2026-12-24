@@ -23,19 +23,19 @@ class ProfileVerifiedBanner extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppSizes.radiusXl),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
         decoration: BoxDecoration(
           color: context.appColors.success.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(AppSizes.radiusXl),
+          borderRadius: BorderRadius.circular(18.r),
         ),
         child: Row(
           children: [
             Container(
-              width: 40.w,
-              height: 40.w,
+              width: 36.w,
+              height: 36.w,
               decoration: BoxDecoration(
                 color: context.appColors.card,
-                borderRadius: BorderRadius.circular(AppSizes.radiusLg),
+                borderRadius: BorderRadius.circular(12.r),
               ),
               child: Icon(
                 Icons.verified_user_outlined,

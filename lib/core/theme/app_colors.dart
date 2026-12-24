@@ -28,23 +28,23 @@ class AppColors {
       Theme.of(context).brightness == Brightness.dark;
 
   static Color surface(BuildContext context) =>
-      isDark(context) ? const Color(0xFF211B30) : whiteColor;
+      isDark(context) ? const Color(0xFF1B1530) : whiteColor;
 
   static Color elevatedSurface(BuildContext context) =>
-      isDark(context) ? const Color(0xFF2B2340) : const Color(0xFFFFFCF8);
+      isDark(context) ? const Color(0xFF251D40) : const Color(0xFFFFFCF8);
 
   static Color card(BuildContext context) =>
-      isDark(context) ? const Color(0xFF211B30) : whiteColor;
+      isDark(context) ? const Color(0xFF1B1530) : whiteColor;
 
   static Color input(BuildContext context) =>
-      isDark(context) ? const Color(0xFF211B30) : whiteColor;
+      isDark(context) ? const Color(0xFF1B1530) : whiteColor;
 
   static Color textPrimary(BuildContext context) =>
-      isDark(context) ? const Color(0xFFF5F0FF) : textColor;
+      isDark(context) ? const Color(0xFFF3EEFF) : textColor;
 
   static Color textSecondary(BuildContext context) =>
-      isDark(context) ? const Color(0xFFB9ADC9) : greyColor;
+      isDark(context) ? const Color(0xFFB7ABD3) : greyColor;
 
   static Color outline(BuildContext context) =>
-      isDark(context) ? const Color(0xFF382D50) : bordercl;
+      isDark(context) ? const Color(0xFF3A2F5C) : bordercl;
 }

@@ -11,11 +11,14 @@ import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/services/external_link_service.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/utils/app_toast.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_meeting_model.dart';
 import 'package:t2mna/features/project_workspace/data/models/pending_meeting_creation.dart';
+import 'package:t2mna/features/project_workspace/domain/workspace_permission_policy.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/meeting_room_cubit.dart';
 import 'package:t2mna/features/project_workspace/presentation/screens/meeting_details_screen.dart';
 import 'package:t2mna/features/project_workspace/presentation/utils/meeting_date_time.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/meeting_timeline_builder.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
 class MeetingRoomScreen extends StatefulWidget {
@@ -24,11 +27,15 @@ class MeetingRoomScreen extends StatefulWidget {
     required this.projectId,
     required this.actorId,
     this.isPrimaryLeader = false,
+    this.canCreateMeetings = false,
+    this.canManageMeetings = false,
   });
 
   final String projectId;
   final String actorId;
   final bool isPrimaryLeader;
+  final bool canCreateMeetings;
+  final bool canManageMeetings;
 
   @override
   State<MeetingRoomScreen> createState() => _MeetingRoomScreenState();
@@ -36,6 +43,45 @@ class MeetingRoomScreen extends StatefulWidget {
 
 class _MeetingRoomScreenState extends State<MeetingRoomScreen>
     with WidgetsBindingObserver {
+  void _openMeetingDetails(
+    BuildContext context,
+    WorkspaceMeetingModel meeting,
+  ) {
+    final cubit = context.read<MeetingRoomCubit>();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BlocProvider.value(
+          value: cubit,
+          child: BlocBuilder<MeetingRoomCubit, MeetingRoomState>(
+            builder: (context, state) {
+              if (state.loading) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              final matches = state.meetings.where(
+                (item) => item.id == meeting.id,
+              );
+              if (state.watchError != null || matches.isEmpty) {
+                return Scaffold(
+                  appBar: AppBar(title: const Text('Meeting details')),
+                  body: Center(
+                    child: Text(
+                      state.watchError != null
+                          ? 'Unable to refresh meeting details. Return to Meeting Room and retry.'
+                          : 'This meeting is no longer available.',
+                    ),
+                  ),
+                );
+              }
+              return MeetingDetailsScreen(meeting: matches.first);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
   bool _refreshingConnection = false;
   bool _googleOnboardingDismissed = false;
   List<PendingMeetingCreation> _pendingRecoveries = const [];
@@ -44,6 +90,8 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen>
   String get projectId => widget.projectId;
   String get actorId => widget.actorId;
   bool get isPrimaryLeader => widget.isPrimaryLeader;
+  bool get canCreateMeetings => isPrimaryLeader || widget.canCreateMeetings;
+  bool get canManageMeetings => isPrimaryLeader || widget.canManageMeetings;
 
   @override
   void initState() {
@@ -80,10 +128,8 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen>
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
-      final pending = PendingMeetingCreationStore(prefs).readAll(
-        widget.projectId,
-        widget.actorId,
-      );
+      final pending = PendingMeetingCreationStore(prefs)
+          .readAll(widget.projectId, widget.actorId);
       setState(() => _pendingRecoveries = pending);
     } catch (_) {
       // Recovery UI is best-effort; the main Meeting Room must remain usable.
@@ -112,11 +158,8 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen>
     if (ok) {
       try {
         final prefs = await SharedPreferences.getInstance();
-        await PendingMeetingCreationStore(prefs).clear(
-          projectId,
-          actorId,
-          operation.meetingId,
-        );
+        await PendingMeetingCreationStore(prefs)
+            .clear(projectId, actorId, operation.meetingId);
       } catch (_) {
         // A stale local recovery entry is harmless: new forms never reuse it.
       }
@@ -163,22 +206,31 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Meeting Room')),
-      // Only the project leader can schedule meetings, so everyone else never
-      // sees the button at all (not just a disabled one).
-      floatingActionButton: !isPrimaryLeader
+    return TeamnaHomeBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: const Text('Meeting Room'),
+        ),
+      // Meeting creation is granted by the project owner through the stored
+      // co-leader permission. Firestore enforces the same permission.
+      floatingActionButton: !canCreateMeetings
           ? null
           : BlocBuilder<MeetingRoomCubit, MeetingRoomState>(
-        builder: (context, state) => FloatingActionButton.extended(
-          onPressed:
-              state.googleConnected && !state.submitting && isPrimaryLeader
-              ? () => _showCreateMeetingSheet(context)
-              : null,
-          icon: const Icon(Icons.video_call_outlined),
-          label: const Text('Schedule'),
-        ),
-      ),
+              builder: (context, state) => FloatingActionButton.extended(
+                onPressed:
+                    state.googleConnected &&
+                        !state.submitting &&
+                        canCreateMeetings
+                    ? () => _showCreateMeetingSheet(context)
+                    : null,
+                icon: const Icon(Icons.video_call_outlined),
+                label: const Text('Schedule'),
+              ),
+            ),
       body: BlocConsumer<MeetingRoomCubit, MeetingRoomState>(
         listener: (context, state) {
           if (state.error != null && state.meetings.isEmpty) {
@@ -197,200 +249,233 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen>
             context.read<MeetingRoomCubit>().clearFeedback();
           }
         },
-        builder: (context, state) {
-          Widget content;
-          if (state.loading) {
-            content = const Center(child: CircularProgressIndicator());
-          } else if (state.error != null && state.meetings.isEmpty) {
-            content = SingleChildScrollView(
-              padding: EdgeInsets.all(AppDesign.padding),
-              child: WorkspaceEmptyState(
-                icon: Icons.cloud_off_rounded,
-                title: 'Could Not Load Meetings',
-                subtitle: state.error!,
-                actionLabel: 'Retry',
-                onAction: () => context.read<MeetingRoomCubit>().watchMeetings(
-                  widget.projectId,
+        builder: (context, state) => MeetingTimelineBuilder(
+          meetings: state.meetings,
+          builder: (context, now) {
+            Widget content;
+            if (state.loading) {
+              content = const Center(child: CircularProgressIndicator());
+            } else if (state.error != null && state.meetings.isEmpty) {
+              debugPrint('MeetingRoomScreen: error state: ${state.error}');
+              content = SingleChildScrollView(
+                padding: EdgeInsets.all(AppDesign.padding),
+                child: WorkspaceEmptyState(
+                  icon: Icons.cloud_off_rounded,
+                  title: 'Could Not Load Meetings',
+                  subtitle: state.error!,
+                  actionLabel: 'Retry',
+                  onAction: () => context
+                      .read<MeetingRoomCubit>()
+                      .watchMeetings(widget.projectId),
                 ),
-              ),
-            );
-          } else if (state.meetings.isEmpty) {
-            content = SingleChildScrollView(
-              padding: EdgeInsets.all(AppDesign.padding),
-              child: WorkspaceEmptyState(
-                icon: Icons.event_note_outlined,
-                title: 'No Meetings Scheduled',
-                subtitle: isPrimaryLeader
-                    ? 'Schedule a team standup, planning session, or review.'
-                    : 'The project leader will schedule team meetings here.',
-                actionLabel: isPrimaryLeader ? 'Schedule Meeting' : null,
-                onAction: isPrimaryLeader
-                    ? () => _showCreateMeetingSheet(context)
-                    : null,
-              ),
-            );
-          } else {
-            final now = DateTime.now();
-            final upcomingMeetings =
-                state.meetings.where((m) => m.scheduledAt.isAfter(now)).toList()
-                  ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
-            final pastMeetings =
-                state.meetings
-                    .where((m) => m.scheduledAt.isBefore(now))
-                    .toList()
-                  ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
+              );
+            } else if (state.meetings.isEmpty) {
+              content = SingleChildScrollView(
+                padding: EdgeInsets.all(AppDesign.padding),
+                child: WorkspaceEmptyState(
+                  icon: Icons.event_note_outlined,
+                  title: 'No Meetings Scheduled',
+                  subtitle: canCreateMeetings
+                      ? 'Schedule a team standup, planning session, or review.'
+                      : 'The project leader will schedule team meetings here.',
+                  actionLabel: canCreateMeetings ? 'Schedule Meeting' : null,
+                  onAction: canCreateMeetings
+                      ? () => _showCreateMeetingSheet(context)
+                      : null,
+                ),
+              );
+            } else {
+              final upcomingMeetings =
+                  state.meetings
+                      .where(
+                        (m) =>
+                            m.phaseAt(now) == MeetingPhase.upcoming ||
+                            m.phaseAt(now) == MeetingPhase.live,
+                      )
+                      .toList()
+                    ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+              final pastMeetings =
+                  state.meetings
+                      .where(
+                        (m) =>
+                            m.phaseAt(now) == MeetingPhase.ended ||
+                            m.phaseAt(now) == MeetingPhase.cancelled,
+                      )
+                      .toList()
+                    ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
 
-            content = SingleChildScrollView(
-              padding: EdgeInsets.all(AppDesign.padding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (upcomingMeetings.isNotEmpty) ...[
-                    WorkspaceSectionHeader(
-                      title: 'Upcoming Meetings',
-                      count: upcomingMeetings.length,
-                    ),
-                    SizedBox(height: 10.h),
-                    ...upcomingMeetings.map(
-                      (m) => Padding(
-                        padding: EdgeInsets.only(bottom: 12.h),
-                        child: _MeetingCard(
-                          meeting: m,
-                          isNextMeeting: m.id == upcomingMeetings.first.id,
-                          projectId: widget.projectId,
-                          actorId: widget.actorId,
-                          canSyncCalendar: state.googleConnected,
-                          onOpenDetails: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MeetingDetailsScreen(meeting: m))),
-                          onReschedule: () =>
-                              _showRescheduleMeetingSheet(context, m),
-                          onSetStatus: (status) => _confirmAndUpdateStatus(
-                            context,
-                            meetingId: m.id,
-                            nextStatus: status,
-                            title: status == MeetingStatus.cancelled
-                                ? 'Cancel Meeting?'
-                                : 'Complete Meeting?',
-                            message: status == MeetingStatus.cancelled
-                                ? 'Cancelled meetings cannot be reopened.'
-                                : 'Completed meetings cannot be reopened.',
+              content = SingleChildScrollView(
+                padding: EdgeInsets.all(AppDesign.padding),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (upcomingMeetings.isNotEmpty) ...[
+                      WorkspaceSectionHeader(
+                        title: 'Upcoming Meetings',
+                        count: upcomingMeetings.length,
+                      ),
+                      SizedBox(height: 10.h),
+                      ...upcomingMeetings.map(
+                        (m) => Padding(
+                          padding: EdgeInsets.only(bottom: 12.h),
+                          child: _MeetingCard(
+                            meeting: m,
+                            now: now,
+                            isNextMeeting:
+                                m.id ==
+                                    upcomingMeetings
+                                        .firstWhere(
+                                          (item) =>
+                                              item.phaseAt(now) ==
+                                              MeetingPhase.upcoming,
+                                          orElse: () => upcomingMeetings.first,
+                                        )
+                                        .id &&
+                                m.phaseAt(now) == MeetingPhase.upcoming,
+                            projectId: widget.projectId,
+                            actorId: widget.actorId,
+                            isPrimaryLeader: isPrimaryLeader,
+                            canManageMeetings: canManageMeetings,
+                            canSyncCalendar: state.googleConnected,
+                            onOpenDetails: () =>
+                                _openMeetingDetails(context, m),
+                            onReschedule: () =>
+                                _showRescheduleMeetingSheet(context, m),
+                            onSetStatus: (status) => _confirmAndUpdateStatus(
+                              context,
+                              meetingId: m.id,
+                              nextStatus: status,
+                              title: status == MeetingStatus.cancelled
+                                  ? 'Cancel Meeting?'
+                                  : 'Complete Meeting?',
+                              message: status == MeetingStatus.cancelled
+                                  ? 'Cancelled meetings cannot be reopened.'
+                                  : 'Completed meetings cannot be reopened.',
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    if (pastMeetings.isNotEmpty) SizedBox(height: 16.h),
-                  ],
-                  if (pastMeetings.isNotEmpty) ...[
-                    WorkspaceSectionHeader(
-                      title: 'Past Meetings',
-                      count: pastMeetings.length,
-                    ),
-                    SizedBox(height: 10.h),
-                    ...pastMeetings.map(
-                      (m) => Padding(
-                        padding: EdgeInsets.only(bottom: 12.h),
-                        child: _MeetingCard(
-                          meeting: m,
-                          projectId: widget.projectId,
-                          actorId: widget.actorId,
-                          canSyncCalendar: state.googleConnected,
-                          onOpenDetails: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MeetingDetailsScreen(meeting: m))),
-                          onReschedule: () =>
-                              _showRescheduleMeetingSheet(context, m),
-                          onSetStatus: (status) => _confirmAndUpdateStatus(
-                            context,
-                            meetingId: m.id,
-                            nextStatus: status,
-                            title: status == MeetingStatus.cancelled
-                                ? 'Cancel Meeting?'
-                                : 'Complete Meeting?',
-                            message: status == MeetingStatus.cancelled
-                                ? 'Cancelled meetings cannot be reopened.'
-                                : 'Completed meetings cannot be reopened.',
+                      if (pastMeetings.isNotEmpty) SizedBox(height: 16.h),
+                    ],
+                    if (pastMeetings.isNotEmpty) ...[
+                      WorkspaceSectionHeader(
+                        title: 'Past Meetings',
+                        count: pastMeetings.length,
+                      ),
+                      SizedBox(height: 10.h),
+                      ...pastMeetings.map(
+                        (m) => Padding(
+                          padding: EdgeInsets.only(bottom: 12.h),
+                          child: _MeetingCard(
+                            meeting: m,
+                            now: now,
+                            projectId: widget.projectId,
+                            actorId: widget.actorId,
+                            isPrimaryLeader: isPrimaryLeader,
+                            canManageMeetings: canManageMeetings,
+                            canSyncCalendar: state.googleConnected,
+                            onOpenDetails: () =>
+                                _openMeetingDetails(context, m),
+                            onReschedule: () =>
+                                _showRescheduleMeetingSheet(context, m),
+                            onSetStatus: (status) => _confirmAndUpdateStatus(
+                              context,
+                              meetingId: m.id,
+                              nextStatus: status,
+                              title: status == MeetingStatus.cancelled
+                                  ? 'Cancel Meeting?'
+                                  : 'Complete Meeting?',
+                              message: status == MeetingStatus.cancelled
+                                  ? 'Cancelled meetings cannot be reopened.'
+                                  : 'Completed meetings cannot be reopened.',
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
-              ),
-            );
-          }
+                ),
+              );
+            }
 
-          return Column(
-            children: [
-              _GoogleCalendarBanner(
-                connected: state.googleConnected,
-                accountSignedIn: state.googleAccountSignedIn,
-                email: state.googleEmail,
-                requiresReconnect: state.googleRequiresReconnect,
-                statusUnavailable: state.googleStatusUnavailable,
-                connectionError: state.googleConnectionError,
-                onboardingDismissed: _googleOnboardingDismissed,
-                onConnect: () async {
-                  final cubit = context.read<MeetingRoomCubit>();
-                  final connected = await cubit.connectGoogleCalendar();
-                  if (connected && context.mounted) {
-                    await _refreshConnectionStatus();
-                  }
-                },
-                onRetry: _refreshConnectionStatus,
-                onDismiss: _dismissGoogleOnboarding,
-                onDisconnect: () async {
-                  final disconnect = await showDialog<bool>(
-                    context: context,
-                    builder: (dialogContext) => AlertDialog(
-                      title: const Text('Disconnect Google Calendar?'),
-                      content: const Text(
-                        'T2MNA will remove its saved authorization. Existing Google Calendar events and meeting history will remain.',
+            return Column(
+              children: [
+                _GoogleCalendarBanner(
+                  connected: state.googleConnected,
+                  accountSignedIn: state.googleAccountSignedIn,
+                  email: state.googleEmail,
+                  requiresReconnect: state.googleRequiresReconnect,
+                  statusUnavailable: state.googleStatusUnavailable,
+                  connectionError: state.googleConnectionError,
+                  onboardingDismissed: _googleOnboardingDismissed,
+                  onConnect: () async {
+                    final cubit = context.read<MeetingRoomCubit>();
+                    final connected = await cubit.connectGoogleCalendar();
+                    if (connected && context.mounted) {
+                      await _refreshConnectionStatus();
+                    }
+                  },
+                  onRetry: _refreshConnectionStatus,
+                  onDismiss: _dismissGoogleOnboarding,
+                  onDisconnect: () async {
+                    final disconnect = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        title: const Text('Disconnect Google Calendar?'),
+                        content: const Text(
+                          'T2MNA will remove its saved authorization. Existing Google Calendar events and meeting history will remain.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.pop(dialogContext, false),
+                            child: const Text('Keep connected'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(dialogContext, true),
+                            child: const Text('Disconnect'),
+                          ),
+                        ],
                       ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialogContext, false),
-                          child: const Text('Keep connected'),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(dialogContext, true),
-                          child: const Text('Disconnect'),
-                        ),
-                      ],
+                    );
+                    if (disconnect == true && context.mounted) {
+                      await context.read<MeetingRoomCubit>().disconnectGoogle();
+                    }
+                  },
+                ),
+                if (_pendingRecoveries.isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 0),
+                    child: _PendingMeetingRecoveryPanel(
+                      operations: _pendingRecoveries,
+                      recoveringMeetingId: _recoveringMeetingId,
+                      canRecover: state.googleConnected && !state.submitting,
+                      onRecover: (operation) =>
+                          _recoverPendingMeeting(context, operation),
                     ),
-                  );
-                  if (disconnect == true && context.mounted) {
-                    await context.read<MeetingRoomCubit>().disconnectGoogle();
-                  }
-                },
-              ),
-              if (_pendingRecoveries.isNotEmpty)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 0),
-                  child: _PendingMeetingRecoveryPanel(
-                    operations: _pendingRecoveries,
-                    recoveringMeetingId: _recoveringMeetingId,
-                    canRecover: state.googleConnected && !state.submitting,
-                    onRecover: (operation) =>
-                        _recoverPendingMeeting(context, operation),
+                  ),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: () => context
+                        .read<MeetingRoomCubit>()
+                        .refreshMeetings(widget.projectId),
+                    child: content,
                   ),
                 ),
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: () => context
-                      .read<MeetingRoomCubit>()
-                      .refreshMeetings(widget.projectId),
-                  child: content,
-                ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
+      ),
       ),
     );
   }
 
   Future<void> _showCreateMeetingSheet(BuildContext context) async {
-    if (!isPrimaryLeader) {
+    if (!canCreateMeetings) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Only the project leader can schedule meetings.'),
+          content: Text('You do not have permission to schedule meetings.'),
         ),
       );
       return;
@@ -441,335 +526,336 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen>
         clipBehavior: Clip.antiAlias,
         builder: (sheetCtx) => _MeetingFormControllers(
           builder: (sheetCtx, titleCtrl, agendaCtrl) => StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            final localStart = combineDateAndTime(selectedDate, selectedTime);
-            final formattedDate =
-                '${localStart.year}-${localStart.month.toString().padLeft(2, '0')}-${localStart.day.toString().padLeft(2, '0')}';
-            final formattedTime = selectedTime.format(ctx);
+            builder: (ctx, setSheetState) {
+              final localStart = combineDateAndTime(selectedDate, selectedTime);
+              final formattedDate =
+                  '${localStart.year}-${localStart.month.toString().padLeft(2, '0')}-${localStart.day.toString().padLeft(2, '0')}';
+              final formattedTime = selectedTime.format(ctx);
 
-            return PopScope(
-              canPop: !submitting,
-              onPopInvokedWithResult: (didPop, result) {
-                if (!didPop && submitting && ctx.mounted && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Meeting creation is in progress. Please wait for it to finish.',
-                      ),
-                    ),
-                  );
-                }
-              },
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  16.w,
-                  16.h,
-                  16.w,
-                  MediaQuery.of(ctx).viewInsets.bottom + 16.h,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Schedule New Meeting',
-                            style: WorkspaceTokens.headingStyle(
-                              context: ctx,
-                              fontSize: 17.sp,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Close',
-                          onPressed: submitting
-                              ? null
-                              : () => Navigator.of(ctx).pop(),
-                          icon: const Icon(Icons.close),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 12.h),
-                    TextField(
-                      controller: titleCtrl,
-                      enabled: !submitting,
-                      decoration: const InputDecoration(
-                        labelText: 'Meeting title *',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    SizedBox(height: 10.h),
-                    TextField(
-                      controller: agendaCtrl,
-                      enabled: !submitting,
-                      decoration: const InputDecoration(
-                        labelText: 'Agenda (optional)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    SizedBox(height: 10.h),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: submitting
-                                ? null
-                                : () async {
-                                    final picked = await showDatePicker(
-                                      context: ctx,
-                                      initialDate: clampPickerDate(
-                                        selectedDate,
-                                        firstDate,
-                                        lastDate,
-                                      ),
-                                      firstDate: firstDate,
-                                      lastDate: lastDate,
-                                    );
-                                    if (picked != null && ctx.mounted) {
-                                      setSheetState(() {
-                                        selectedDate = dateOnly(picked);
-                                        formError = null;
-                                      });
-                                    }
-                                  },
-                            icon: const Icon(
-                              Icons.calendar_today_outlined,
-                              size: 16,
-                            ),
-                            label: Text(formattedDate),
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: submitting
-                                ? null
-                                : () async {
-                                    final picked = await showTimePicker(
-                                      context: ctx,
-                                      initialTime: selectedTime,
-                                    );
-                                    if (picked != null && ctx.mounted) {
-                                      setSheetState(() {
-                                        selectedTime = picked;
-                                        formError = null;
-                                      });
-                                    }
-                                  },
-                            icon: const Icon(
-                              Icons.access_time_rounded,
-                              size: 16,
-                            ),
-                            label: Text(formattedTime),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 10.h),
-                    Wrap(
-                      spacing: 8.w,
-                      children: durationOptions
-                          .map(
-                            (d) => ChoiceChip(
-                              label: Text(formatDurationChip(d)),
-                              selected: selectedDuration == d,
-                              onSelected: submitting
-                                  ? null
-                                  : (_) => setSheetState(() {
-                                      selectedDuration = d;
-                                      formError = null;
-                                    }),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                    SizedBox(height: 8.h),
-                    ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      childrenPadding: EdgeInsets.only(bottom: 6.h),
-                      title: Text(
-                        'Invite participants (${selectedParticipantIds.length})',
-                        style: WorkspaceTokens.cardTitleStyle(
-                          context: ctx,
-                          fontSize: 13.sp,
+              return PopScope(
+                canPop: !submitting,
+                onPopInvokedWithResult: (didPop, result) {
+                  if (!didPop && submitting && ctx.mounted && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Meeting creation is in progress. Please wait for it to finish.',
                         ),
                       ),
-                      subtitle: Text(
-                        participants.isEmpty
-                            ? 'No other project members available'
-                            : 'Choose project members to invite by email',
-                        style: WorkspaceTokens.captionStyle(context: ctx),
-                      ),
-                      children: participants.isEmpty
-                          ? [
-                              Padding(
-                                padding: EdgeInsets.all(8.w),
-                                child: const Text(
-                                  'You can schedule without additional participants.',
-                                ),
+                    );
+                  }
+                },
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    16.w,
+                    16.h,
+                    16.w,
+                    MediaQuery.of(ctx).viewInsets.bottom + 16.h,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Schedule New Meeting',
+                              style: WorkspaceTokens.headingStyle(
+                                context: ctx,
+                                fontSize: 17.sp,
                               ),
-                            ]
-                          : participants.map((participant) {
-                              final selected = selectedParticipantIds.contains(
-                                participant.userId,
-                              );
-                              return CheckboxListTile(
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                value: selected,
-                                title: Text(participant.displayName),
-                                subtitle: Text(
-                                  participant.email.isEmpty
-                                      ? 'Email unavailable — member will not receive an invitation'
-                                      : participant.email,
-                                ),
-                                onChanged: submitting
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Close',
+                            onPressed: submitting
+                                ? null
+                                : () => Navigator.of(ctx).pop(),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 12.h),
+                      TextField(
+                        controller: titleCtrl,
+                        enabled: !submitting,
+                        decoration: const InputDecoration(
+                          labelText: 'Meeting title *',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      SizedBox(height: 10.h),
+                      TextField(
+                        controller: agendaCtrl,
+                        enabled: !submitting,
+                        decoration: const InputDecoration(
+                          labelText: 'Agenda (optional)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      SizedBox(height: 10.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: submitting
+                                  ? null
+                                  : () async {
+                                      final picked = await showDatePicker(
+                                        context: ctx,
+                                        initialDate: clampPickerDate(
+                                          selectedDate,
+                                          firstDate,
+                                          lastDate,
+                                        ),
+                                        firstDate: firstDate,
+                                        lastDate: lastDate,
+                                      );
+                                      if (picked != null && ctx.mounted) {
+                                        setSheetState(() {
+                                          selectedDate = dateOnly(picked);
+                                          formError = null;
+                                        });
+                                      }
+                                    },
+                              icon: const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 16,
+                              ),
+                              label: Text(formattedDate),
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: submitting
+                                  ? null
+                                  : () async {
+                                      final picked = await showTimePicker(
+                                        context: ctx,
+                                        initialTime: selectedTime,
+                                      );
+                                      if (picked != null && ctx.mounted) {
+                                        setSheetState(() {
+                                          selectedTime = picked;
+                                          formError = null;
+                                        });
+                                      }
+                                    },
+                              icon: const Icon(
+                                Icons.access_time_rounded,
+                                size: 16,
+                              ),
+                              label: Text(formattedTime),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 10.h),
+                      Wrap(
+                        spacing: 8.w,
+                        children: durationOptions
+                            .map(
+                              (d) => ChoiceChip(
+                                label: Text(formatDurationChip(d)),
+                                selected: selectedDuration == d,
+                                onSelected: submitting
                                     ? null
-                                    : (checked) => setSheetState(() {
-                                        if (checked == true) {
-                                          if (selectedParticipantIds.length >= 49) {
-                                            formError = 'A meeting can include at most 50 people, including you.';
-                                            return;
-                                          }
-                                          selectedParticipantIds.add(
-                                            participant.userId,
-                                          );
-                                        } else {
-                                          selectedParticipantIds.remove(
-                                            participant.userId,
-                                          );
-                                        }
+                                    : (_) => setSheetState(() {
+                                        selectedDuration = d;
                                         formError = null;
                                       }),
-                              );
-                            }).toList(),
-                    ),
-                    if (formError != null) ...[
-                      SizedBox(height: 8.h),
-                      Text(
-                        formError!,
-                        style: TextStyle(
-                          color: AppColors.redColor,
-                          fontSize: 12.sp,
-                        ),
+                              ),
+                            )
+                            .toList(),
                       ),
-                    ],
-                    SizedBox(height: 14.h),
-                    WorkspacePrimaryButton(
-                      label: 'Schedule Meeting',
-                      isLoading: submitting,
-                      onPressed: submitting
-                          ? null
-                          : () async {
-                              final title = titleCtrl.text.trim();
-                              final agenda = agendaCtrl.text.trim();
-                              if (title.isEmpty) {
-                                setSheetState(
-                                  () =>
-                                      formError = 'Meeting title is required.',
+                      SizedBox(height: 8.h),
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: EdgeInsets.only(bottom: 6.h),
+                        title: Text(
+                          'Invite participants (${selectedParticipantIds.length})',
+                          style: WorkspaceTokens.cardTitleStyle(
+                            context: ctx,
+                            fontSize: 13.sp,
+                          ),
+                        ),
+                        subtitle: Text(
+                          participants.isEmpty
+                              ? 'No other project members available'
+                              : 'Choose project members to invite by email',
+                          style: WorkspaceTokens.captionStyle(context: ctx),
+                        ),
+                        children: participants.isEmpty
+                            ? [
+                                Padding(
+                                  padding: EdgeInsets.all(8.w),
+                                  child: const Text(
+                                    'You can schedule without additional participants.',
+                                  ),
+                                ),
+                              ]
+                            : participants.map((participant) {
+                                final selected = selectedParticipantIds
+                                    .contains(participant.userId);
+                                return CheckboxListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  value: selected,
+                                  title: Text(participant.displayName),
+                                  subtitle: Text(
+                                    participant.email.isEmpty
+                                        ? 'Email unavailable — member will not receive an invitation'
+                                        : participant.email,
+                                  ),
+                                  onChanged: submitting
+                                      ? null
+                                      : (checked) => setSheetState(() {
+                                          if (checked == true) {
+                                            if (selectedParticipantIds.length >=
+                                                49) {
+                                              formError = 'A meeting can include at most 50 people, including you.';
+                                              return;
+                                            }
+                                            selectedParticipantIds.add(
+                                              participant.userId,
+                                            );
+                                          } else {
+                                            selectedParticipantIds.remove(
+                                              participant.userId,
+                                            );
+                                          }
+                                          formError = null;
+                                        }),
                                 );
-                                return;
-                              }
-                              final scheduledAtUtc = localStart.toUtc();
-                              final validationError = validateFutureStart(
-                                scheduledAtUtc,
-                              );
-                              if (validationError != null) {
-                                setSheetState(
-                                  () => formError = validationError,
+                              }).toList(),
+                      ),
+                      if (formError != null) ...[
+                        SizedBox(height: 8.h),
+                        Text(
+                          formError!,
+                          style: TextStyle(
+                            color: AppColors.redColor,
+                            fontSize: 12.sp,
+                          ),
+                        ),
+                      ],
+                      SizedBox(height: 14.h),
+                      WorkspacePrimaryButton(
+                        label: 'Schedule Meeting',
+                        isLoading: submitting,
+                        onPressed: submitting
+                            ? null
+                            : () async {
+                                final title = titleCtrl.text.trim();
+                                final agenda = agendaCtrl.text.trim();
+                                if (title.isEmpty) {
+                                  setSheetState(
+                                    () => formError =
+                                        'Meeting title is required.',
+                                  );
+                                  return;
+                                }
+                                final scheduledAtUtc = localStart.toUtc();
+                                final validationError = validateFutureStart(
+                                  scheduledAtUtc,
                                 );
-                                return;
-                              }
+                                if (validationError != null) {
+                                  setSheetState(
+                                    () => formError = validationError,
+                                  );
+                                  return;
+                                }
 
-                              setSheetState(() {
-                                submitting = true;
-                                formError = null;
-                              });
-                              try {
-                                // A new sheet is always a new user intent.
-                                // Only retry the operation created in this exact
-                                // sheet; never match against an older persisted
-                                // operation, even when all fields are identical.
-                                final current = activeOperation;
-                                final operation =
-                                    current != null &&
-                                        current.hasSamePayload(
+                                setSheetState(() {
+                                  submitting = true;
+                                  formError = null;
+                                });
+                                try {
+                                  // A new sheet is always a new user intent.
+                                  // Only retry the operation created in this exact
+                                  // sheet; never match against an older persisted
+                                  // operation, even when all fields are identical.
+                                  final current = activeOperation;
+                                  final operation =
+                                      current != null &&
+                                          current.hasSamePayload(
+                                            title: title,
+                                            agenda: agenda,
+                                            scheduledAtUtc: scheduledAtUtc,
+                                            durationMinutes: selectedDuration,
+                                            participantIds:
+                                                selectedParticipantIds.toList(),
+                                          )
+                                      ? current
+                                      : PendingMeetingCreation(
+                                          meetingId:
+                                              'mtg_${DateTime.now().microsecondsSinceEpoch}_${random.nextInt(1 << 32)}',
                                           title: title,
                                           agenda: agenda,
                                           scheduledAtUtc: scheduledAtUtc,
                                           durationMinutes: selectedDuration,
-                                          participantIds:
-                                              selectedParticipantIds.toList(),
-                                        )
-                                    ? current
-                                    : PendingMeetingCreation(
-                                        meetingId:
-                                            'mtg_${DateTime.now().microsecondsSinceEpoch}_${random.nextInt(1 << 32)}',
+                                          participantIds: selectedParticipantIds
+                                              .toList(),
+                                        );
+                                  activeOperation = operation;
+                                  await pendingStore.write(
+                                    projectId,
+                                    actorId,
+                                    operation,
+                                  );
+                                  final ok = await cubit
+                                      .createMeetingWithGoogleMeet(
+                                        projectId: projectId,
+                                        meetingId: operation.meetingId,
+                                        actorId: actorId,
                                         title: title,
                                         agenda: agenda,
                                         scheduledAtUtc: scheduledAtUtc,
                                         durationMinutes: selectedDuration,
                                         participantIds:
-                                            selectedParticipantIds.toList(),
+                                            operation.participantIds,
                                       );
-                                activeOperation = operation;
-                                await pendingStore.write(
-                                  projectId,
-                                  actorId,
-                                  operation,
-                                );
-                                final ok = await cubit
-                                    .createMeetingWithGoogleMeet(
-                                      projectId: projectId,
-                                      meetingId: operation.meetingId,
-                                      actorId: actorId,
-                                      title: title,
-                                      agenda: agenda,
-                                      scheduledAtUtc: scheduledAtUtc,
-                                      durationMinutes: selectedDuration,
-                                      participantIds: operation.participantIds,
-                                    );
-                                if (ok) {
-                                  // The Calendar event and Firestore record are
-                                  // already committed. A local cleanup failure
-                                  // must not turn success into a false failure.
-                                  try {
-                                    await pendingStore.clear(
-                                      projectId,
-                                      actorId,
-                                      operation.meetingId,
-                                    );
-                                  } catch (_) {
-                                    // The unique operation ID prevents this
-                                    // stale local record from being reused.
+                                  if (ok) {
+                                    // The Calendar event and Firestore record are
+                                    // already committed. A local cleanup failure
+                                    // must not turn success into a false failure.
+                                    try {
+                                      await pendingStore.clear(
+                                        projectId,
+                                        actorId,
+                                        operation.meetingId,
+                                      );
+                                    } catch (_) {
+                                      // The unique operation ID prevents this
+                                      // stale local record from being reused.
+                                    }
+                                    if (!ctx.mounted) return;
+                                    setSheetState(() => submitting = false);
+                                    // Let PopScope rebuild with canPop=true before
+                                    // asking the modal route to close.
+                                    await WidgetsBinding.instance.endOfFrame;
+                                    if (ctx.mounted) Navigator.of(ctx).pop();
+                                  } else if (ctx.mounted) {
+                                    setSheetState(() => submitting = false);
                                   }
+                                } catch (error) {
                                   if (!ctx.mounted) return;
-                                  setSheetState(() => submitting = false);
-                                  // Let PopScope rebuild with canPop=true before
-                                  // asking the modal route to close.
-                                  await WidgetsBinding.instance.endOfFrame;
-                                  if (ctx.mounted) Navigator.of(ctx).pop();
-                                } else if (ctx.mounted) {
-                                  setSheetState(() => submitting = false);
+                                  setSheetState(() {
+                                    submitting = false;
+                                    formError =
+                                        'Could not schedule meeting: $error';
+                                  });
                                 }
-                              } catch (error) {
-                                if (!ctx.mounted) return;
-                                setSheetState(() {
-                                  submitting = false;
-                                  formError =
-                                      'Could not schedule meeting: $error';
-                                });
-                              }
-                            },
-                    ),
-                  ],
+                              },
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
-        ),
+              );
+            },
+          ),
         ),
       );
       await _loadPendingRecoveries();
@@ -1094,9 +1180,8 @@ class _PendingMeetingRecoveryPanel extends StatelessWidget {
                     fullWidth: false,
                     tinted: true,
                     icon: busy ? Icons.sync : Icons.refresh_rounded,
-                    onPressed: !canRecover ||
-                            busy ||
-                            recoveringMeetingId != null
+                    onPressed:
+                        !canRecover || busy || recoveringMeetingId != null
                         ? null
                         : () => onRecover(operation),
                   ),
@@ -1168,9 +1253,12 @@ class _MeetingLinkStatus extends StatelessWidget {
 class _MeetingCard extends StatelessWidget {
   const _MeetingCard({
     required this.meeting,
+    required this.now,
     this.isNextMeeting = false,
     required this.projectId,
     required this.actorId,
+    this.isPrimaryLeader = false,
+    this.canManageMeetings = false,
     required this.canSyncCalendar,
     required this.onOpenDetails,
     required this.onReschedule,
@@ -1178,9 +1266,12 @@ class _MeetingCard extends StatelessWidget {
   });
 
   final WorkspaceMeetingModel meeting;
+  final DateTime now;
   final bool isNextMeeting;
   final String projectId;
   final String actorId;
+  final bool isPrimaryLeader;
+  final bool canManageMeetings;
   final bool canSyncCalendar;
   final VoidCallback onOpenDetails;
   final VoidCallback onReschedule;
@@ -1188,30 +1279,36 @@ class _MeetingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Calendar and Firestore mutations are organizer-only; don't expose actions
-    // to leaders who will be rejected by the data source and security rules.
-    final canManage = meeting.organizerId == actorId;
+    final canManage =
+        meeting.organizerId == actorId || isPrimaryLeader || canManageMeetings;
+    final canManageCalendar =
+        WorkspacePermissionPolicy.canManageMeetingCalendar(
+          actorId: actorId,
+          organizerId: meeting.organizerId,
+          hasMeetingManagementAccess: canManage,
+          actorCalendarConnected: canSyncCalendar,
+        );
 
-    final statusBadge = switch (meeting.status) {
-      MeetingStatus.scheduled => const WorkspaceStatusBadge(
+    final statusBadge = switch (meeting.phaseAt(now)) {
+      MeetingPhase.upcoming => const WorkspaceStatusBadge(
         label: 'Scheduled',
         color: AppColors.orangeColor,
         backgroundColor: Color(0xFFFFF1E4),
         showDot: true,
       ),
-      MeetingStatus.ongoing => const WorkspaceStatusBadge(
+      MeetingPhase.live => const WorkspaceStatusBadge(
         label: 'Ongoing',
         color: AppColors.greenColor,
         backgroundColor: AppColors.lightGreenColor,
         showDot: true,
       ),
-      MeetingStatus.completed => const WorkspaceStatusBadge(
-        label: 'Completed',
+      MeetingPhase.ended => const WorkspaceStatusBadge(
+        label: 'Ended',
         color: AppColors.primaryColor,
         backgroundColor: AppColors.lightPurpleColor,
         showDot: true,
       ),
-      MeetingStatus.cancelled => const WorkspaceStatusBadge(
+      MeetingPhase.cancelled => const WorkspaceStatusBadge(
         label: 'Cancelled',
         color: AppColors.greyColor,
         backgroundColor: Color(0xFFF1F5F9),
@@ -1232,6 +1329,8 @@ class _MeetingCard extends StatelessWidget {
                   children: [
                     Text(
                       meeting.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: WorkspaceTokens.cardTitleStyle(
                         context: context,
                         fontSize: 15.sp,
@@ -1245,13 +1344,15 @@ class _MeetingCard extends StatelessWidget {
                           vertical: 3.h,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.lightPurpleColor,
+                          color: Theme.of(context).colorScheme.primaryContainer,
                           borderRadius: BorderRadius.circular(20.r),
                         ),
-                        child: const Text(
+                        child: Text(
                           'NEXT MEETING',
                           style: TextStyle(
-                            color: AppColors.primaryColor,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
                             fontWeight: FontWeight.w700,
                             fontSize: 10,
                           ),
@@ -1260,7 +1361,7 @@ class _MeetingCard extends StatelessWidget {
                     ],
                     SizedBox(height: 2.h),
                     Text(
-                      '${WorkspaceTokens.formatShortDate(meeting.scheduledAt)} at ${TimeOfDay.fromDateTime(meeting.scheduledAt).format(context)}',
+                      '${MaterialLocalizations.of(context).formatMediumDate(meeting.scheduledAt.toLocal())} · ${TimeOfDay.fromDateTime(meeting.scheduledAt.toLocal()).format(context)} – ${TimeOfDay.fromDateTime(meeting.endsAt.toLocal()).format(context)}',
                       style: WorkspaceTokens.captionStyle(
                         context: context,
                         fontSize: 12.sp,
@@ -1283,34 +1384,18 @@ class _MeetingCard extends StatelessWidget {
             ),
           ],
           SizedBox(height: 8.h),
-          Row(
+          Wrap(
+            spacing: 12.w,
+            runSpacing: 6.h,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Icon(
-                Icons.schedule_rounded,
-                size: 14.sp,
-                color: AppColors.greyColor,
+              WorkspaceTagPill(
+                label: '${meeting.durationMinutes} mins',
+                icon: Icons.schedule_rounded,
               ),
-              SizedBox(width: 4.w),
-              Text(
-                '${meeting.durationMinutes} mins',
-                style: WorkspaceTokens.captionStyle(
-                  context: context,
-                  fontSize: 11.5.sp,
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Icon(
-                Icons.people_outline_rounded,
-                size: 14.sp,
-                color: AppColors.greyColor,
-              ),
-              SizedBox(width: 4.w),
-              Text(
-                '${meeting.participantIds.length} participants',
-                style: WorkspaceTokens.captionStyle(
-                  context: context,
-                  fontSize: 11.5.sp,
-                ),
+              WorkspaceTagPill(
+                label: '${meeting.participantIds.length} participants',
+                icon: Icons.people_outline_rounded,
               ),
             ],
           ),
@@ -1320,22 +1405,30 @@ class _MeetingCard extends StatelessWidget {
             SizedBox(height: 10.h),
             _MeetingLinkStatus(status: meeting.calendarSyncStatus!),
           ],
-          if (meeting.meetingUrl.trim().isNotEmpty) ...[
+          if (meeting.phaseAt(now) == MeetingPhase.ended) ...[
+            SizedBox(height: 8.h),
+            const Text('Meeting ended. This meeting has already finished.'),
+          ],
+          if (meeting.canJoinAt(now)) ...[
             SizedBox(height: 10.h),
             Wrap(
               spacing: 8.w,
               runSpacing: 6.h,
               children: [
-                if (meeting.isJoinable)
+                if (meeting.canJoinAt(now))
                   WorkspacePrimaryButton(
                     label: 'Join Meeting',
                     compact: true,
                     fullWidth: false,
                     icon: Icons.open_in_new_rounded,
-                    onPressed: () => ExternalLinkService.openWithFeedback(
-                      context,
-                      meeting.meetingUrl,
-                    ),
+                    onPressed: () {
+                      if (meeting.isJoinable) {
+                        ExternalLinkService.openWithFeedback(
+                          context,
+                          meeting.meetingUrl,
+                        );
+                      }
+                    },
                   ),
                 WorkspaceSecondaryButton(
                   label: 'Copy Link',
@@ -1344,6 +1437,7 @@ class _MeetingCard extends StatelessWidget {
                   tinted: true,
                   icon: Icons.copy_rounded,
                   onPressed: () async {
+                    if (!meeting.isJoinable) return;
                     try {
                       await Clipboard.setData(
                         ClipboardData(text: meeting.meetingUrl.trim()),
@@ -1409,7 +1503,7 @@ class _MeetingCard extends StatelessWidget {
                   compact: true,
                   fullWidth: false,
                   icon: Icons.edit_calendar_rounded,
-                  onPressed: canSyncCalendar ? onReschedule : null,
+                  onPressed: canManageCalendar ? onReschedule : null,
                 ),
                 WorkspaceSecondaryButton(
                   label: 'Complete',
@@ -1424,7 +1518,7 @@ class _MeetingCard extends StatelessWidget {
                   fullWidth: false,
                   foregroundColor: AppColors.redColor,
                   icon: Icons.close_rounded,
-                  onPressed: canSyncCalendar
+                  onPressed: canManageCalendar
                       ? () => onSetStatus(MeetingStatus.cancelled)
                       : null,
                 ),

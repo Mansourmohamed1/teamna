@@ -186,14 +186,15 @@ class _FeaturedExploreCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         ProjectDomainBadge(
                           domain: project.category,
                           frosted: true,
                           compact: true,
                         ),
-                        const Spacer(),
                         if (openSeats > 0)
                           ProjectStatusBadge.openSeats(openSeats)
                         else

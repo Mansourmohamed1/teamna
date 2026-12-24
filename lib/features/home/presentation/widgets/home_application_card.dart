@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_design_tokens.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
@@ -23,6 +24,8 @@ class HomeApplicationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final semantic = context.appColors;
     final statusColors = HomeDesignTokens.applicationStatusColors(
       application.status,
     );
@@ -55,6 +58,7 @@ class HomeApplicationCard extends StatelessWidget {
             HomeProjectIdentityAvatar(
               projectName: application.projectName,
               imageUrl: application.projectImageUrl,
+              domain: application.projectDomain,
               size: 40.w,
               highlighted: application.status == HomeApplicationStatus.accepted,
             ),
@@ -138,6 +142,7 @@ class HomeApplicationCard extends StatelessWidget {
               HomeProjectIdentityAvatar(
                 projectName: application.projectName,
                 imageUrl: application.projectImageUrl,
+                domain: application.projectDomain,
                 size: 46.w,
                 highlighted:
                     application.status == HomeApplicationStatus.accepted,
@@ -184,10 +189,14 @@ class HomeApplicationCard extends StatelessWidget {
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
             decoration: BoxDecoration(
-              color: statusColors.bg.withValues(alpha: 0.52),
+              color: isDark
+                  ? statusColors.fg.withValues(alpha: 0.16)
+                  : statusColors.bg.withValues(alpha: 0.52),
               borderRadius: BorderRadius.circular(13.r),
               border: Border.all(
-                color: statusColors.border.withValues(alpha: 0.6),
+                color: isDark
+                    ? statusColors.fg.withValues(alpha: 0.36)
+                    : statusColors.border.withValues(alpha: 0.6),
               ),
             ),
             child: Row(
@@ -241,7 +250,9 @@ class HomeApplicationCard extends StatelessWidget {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 5.h),
                 decoration: BoxDecoration(
-                  color: AppColors.lightPurpleColor.withValues(alpha: 0.85),
+                  color: isDark
+                      ? semantic.selectedSurface
+                      : AppColors.lightPurpleColor.withValues(alpha: 0.85),
                   borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                 ),
                 child: Row(
@@ -251,7 +262,9 @@ class HomeApplicationCard extends StatelessWidget {
                       'View Details',
                       style: TextStyles.caption2.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.primaryColor,
+                        color: isDark
+                            ? Colors.white
+                            : AppColors.primaryColor,
                         fontWeight: FontWeight.w700,
                         fontSize: 11.sp,
                       ),
@@ -260,7 +273,7 @@ class HomeApplicationCard extends StatelessWidget {
                     Icon(
                       Icons.arrow_forward_ios_rounded,
                       size: 10.sp,
-                      color: AppColors.primaryColor,
+                      color: isDark ? Colors.white : AppColors.primaryColor,
                     ),
                   ],
                 ),

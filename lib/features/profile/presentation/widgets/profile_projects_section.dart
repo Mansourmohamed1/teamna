@@ -26,10 +26,10 @@ class ProfileProjectsSection extends StatelessWidget {
     return BlocBuilder<ProfileProjectsCubit, ProfileProjectsState>(
       builder: (context, state) {
         return Container(
-          padding: EdgeInsets.all(16.w),
+          padding: EdgeInsets.all(14.w),
           decoration: BoxDecoration(
             color: semantic.card,
-            borderRadius: BorderRadius.circular(AppSizes.radiusXl),
+            borderRadius: BorderRadius.circular(18.r),
             border: Border.all(color: semantic.border),
           ),
           child: Column(
@@ -39,11 +39,14 @@ class ProfileProjectsSection extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Projects',
+                    Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'المشاريع'
+                        : 'Projects',
                     style: TextStyles.subtitle.copyWith(
                       fontFamily: AppFonts.Poppins,
                       color: semantic.textPrimary,
                       fontWeight: FontWeight.w600,
+                      fontSize: 15.sp,
                     ),
                   ),
                   if (state is ProfileProjectsLoaded &&
@@ -57,17 +60,19 @@ class ProfileProjectsSection extends StatelessWidget {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       child: Text(
-                        'View All (${state.projects.length})',
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'عرض الكل (${state.projects.length})'
+                            : 'View All (${state.projects.length})',
                         style: TextStyles.caption.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.primaryColor,
+                          color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                 ],
               ),
-              SizedBox(height: 12.h),
+              SizedBox(height: 10.h),
               if (state is ProfileProjectsLoading ||
                   state is ProfileProjectsInitial)
                 _buildLoadingState(semantic)

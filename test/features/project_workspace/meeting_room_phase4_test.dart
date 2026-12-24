@@ -1,3 +1,39 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:t2mna/features/project_workspace/data/models/workspace_meeting_model.dart';
+
+void main() {
+  test('meeting transitions preserve terminal states', () {
+    expect(
+      WorkspaceMeetingModel.isValidTransition(
+        MeetingStatus.scheduled,
+        MeetingStatus.cancelled,
+      ),
+      isTrue,
+    );
+    expect(
+      WorkspaceMeetingModel.isValidTransition(
+        MeetingStatus.ongoing,
+        MeetingStatus.completed,
+      ),
+      isTrue,
+    );
+    expect(
+      WorkspaceMeetingModel.isValidTransition(
+        MeetingStatus.cancelled,
+        MeetingStatus.ongoing,
+      ),
+      isFalse,
+    );
+    expect(
+      WorkspaceMeetingModel.isValidTransition(
+        MeetingStatus.completed,
+        MeetingStatus.scheduled,
+      ),
+      isFalse,
+    );
+  });
+}
+
 // import 'package:cloud_firestore/cloud_firestore.dart';
 // import 'package:flutter/material.dart';
 // import 'package:flutter_bloc/flutter_bloc.dart';

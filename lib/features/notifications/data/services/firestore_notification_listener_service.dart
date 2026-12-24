@@ -23,7 +23,6 @@ class FirestoreNotificationListenerService {
   final FirebaseAuth _auth;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   final Map<String, Map<String, dynamic>> _taskState = {};
-  final Map<String, Map<String, dynamic>> _membershipState = {};
   final Set<String> _projectIds = {};
   final Set<String> _commentListeners = {};
   final Set<String> _activityListeners = {};
@@ -59,7 +58,6 @@ class FirestoreNotificationListenerService {
     _projectsBaselineReady = false;
     _projectIds.clear();
     _taskState.clear();
-    _membershipState.clear();
     _commentListeners.clear();
     _activityListeners.clear();
     if (uid == null || uid.isEmpty) {
@@ -121,28 +119,12 @@ class FirestoreNotificationListenerService {
       if (projectId == null || projectId.isEmpty) continue;
       if (change.type == DocumentChangeType.removed) {
         _projectIds.remove(projectId);
-        final previous = _membershipState.remove(projectId);
-        if (!initial && previous != null) {
-          unawaited(
-            _emit(
-              'member_removed_${projectId}_$uid',
-              'member_removed',
-              '',
-              projectId,
-              'Project membership removed',
-              'You no longer have access to this project.',
-              'notifications',
-            ),
-          );
-        }
         continue;
       }
       final data = change.doc.data();
       if (data == null) {
         continue;
       }
-      final previous = _membershipState[projectId];
-      _membershipState[projectId] = data;
       if (_projectIds.add(projectId)) _listenToProject(projectId, uid);
       if (!initial && change.type == DocumentChangeType.added) {
         unawaited(
@@ -156,26 +138,6 @@ class FirestoreNotificationListenerService {
             'project_workspace',
           ),
         );
-      }
-      if (!initial && change.type == DocumentChangeType.modified) {
-        final roleChanged =
-            previous?['leadershipRole'] != data['leadershipRole'];
-        final permissionsChanged =
-            jsonEncode(previous?['permissions'] ?? const {}) !=
-            jsonEncode(data['permissions'] ?? const {});
-        if (roleChanged || permissionsChanged) {
-          unawaited(
-            _emit(
-              'member_role_changed_${projectId}_${data['updatedAt']}',
-              'member_role_changed',
-              '',
-              projectId,
-              'Your project role changed',
-              'Your project permissions were updated.',
-              'project_workspace',
-            ),
-          );
-        }
       }
     }
   }

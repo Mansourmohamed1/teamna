@@ -18,7 +18,9 @@ class ProjectChatFab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final membership = project.members[uid];
-    if (uid.isEmpty || membership == null) return const SizedBox.shrink();
+    if (uid.isEmpty || membership == null || project.members.length <= 1) {
+      return const SizedBox.shrink();
+    }
     final repo = sl<ProjectChatRepository>();
     return StreamBuilder<ProjectChatMessage?>(
       stream: repo.watchLatestMessage(project.id),

@@ -33,6 +33,7 @@ class WorkspaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final semantic = context.appColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final currentMember = project.members[currentUserId];
     final isPrimaryLeader = project.createdByUserId == currentUserId;
     final isLeader =
@@ -42,15 +43,15 @@ class WorkspaceCard extends StatelessWidget {
     final isCoLeader = currentMember?.leadershipRole == 'coLeader';
 
     final roleLabel = isLeader
-        ? 'Leader'
+        ? (isArabic ? 'قائد' : 'Leader')
         : isCoLeader
-        ? 'Co-leader'
+        ? (isArabic ? 'قائد مشارك' : 'Co-leader')
         : (currentMember?.role.trim().isNotEmpty == true
               ? WorkspaceTokens.formatLabel(currentMember!.role)
-              : 'Member');
+              : (isArabic ? 'عضو' : 'Member'));
 
     final projectName = project.projectName.trim().isEmpty
-        ? 'Untitled Project'
+        ? (isArabic ? 'مشروع بلا عنوان' : 'Untitled Project')
         : project.projectName.trim();
     final domainLabel = WorkspaceTokens.formatLabel(project.domainId);
     final description = project.problemStatement.trim();
@@ -77,7 +78,7 @@ class WorkspaceCard extends StatelessWidget {
     final compact = MediaQuery.sizeOf(context).width < 360;
     final domainVisual = ProjectImageResolver.domainVisual(project.domainId);
     final statusLabel = project.status.trim().isNotEmpty
-        ? WorkspaceTokens.formatLabel(project.status)
+        ? _statusLabel(project.status, isArabic)
         : '';
 
     return WorkspaceSurface(
@@ -117,37 +118,50 @@ class WorkspaceCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         if (domainLabel.isNotEmpty)
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 10.w,
-                              vertical: 4.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.5),
-                              borderRadius: BorderRadius.circular(20.r),
-                            ),
-                            child: Text(
-                              domainLabel,
-                              style: TextStyles.caption.copyWith(
-                                fontFamily: AppFonts.Poppins,
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 11.sp,
+                          Flexible(
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 10.w,
+                                  vertical: 4.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.5),
+                                  borderRadius: BorderRadius.circular(20.r),
+                                ),
+                                child: Text(
+                                  domainLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyles.caption.copyWith(
+                                    fontFamily: AppFonts.Poppins,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 11.sp,
+                                  ),
+                                ),
                               ),
                             ),
                           )
                         else
                           const SizedBox.shrink(),
-                        WorkspaceStatusBadge(
-                          label: roleLabel,
-                          color: isLeader
-                              ? AppColors.primaryColor
-                              : isCoLeader
-                              ? AppColors.orangeColor
-                              : domainVisual.accentColor,
-                          backgroundColor: isDark
-                              ? semantic.selectedSurface
-                              : Colors.white.withValues(alpha: 0.92),
+                        Flexible(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: WorkspaceStatusBadge(
+                              label: roleLabel,
+                              color: isLeader
+                                  ? AppColors.primaryColor
+                                  : isCoLeader
+                                  ? AppColors.orangeColor
+                                  : domainVisual.accentColor,
+                              backgroundColor: isDark
+                                  ? semantic.selectedSurface
+                                  : Colors.white.withValues(alpha: 0.92),
+                              compact: true,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -220,13 +234,19 @@ class WorkspaceCard extends StatelessWidget {
                           Icon(
                             Icons.task_alt_rounded,
                             size: 14.sp,
-                            color: AppColors.primaryColor,
+                            color: isDark
+                                ? semantic.selected
+                                : AppColors.primaryColor,
                           ),
                           SizedBox(width: 6.w),
                           Expanded(
                             child: Text(
                               hasTaskData
-                                  ? '${taskStats!.completedTasks} of ${taskStats!.totalActiveTasks} tasks done'
+                                  ? isArabic
+                                        ? 'اكتملت ${taskStats!.completedTasks} من ${taskStats!.totalActiveTasks} مهمة'
+                                        : '${taskStats!.completedTasks} of ${taskStats!.totalActiveTasks} tasks done'
+                                  : isArabic
+                                  ? 'لا توجد مهام نشطة بعد'
                                   : 'No active tasks yet',
                               style: WorkspaceTokens.captionStyle(
                                 context: context,
@@ -242,8 +262,12 @@ class WorkspaceCard extends StatelessWidget {
                               style: WorkspaceTokens.captionStyle(
                                 context: context,
                                 color: taskPct == 100
-                                    ? AppColors.greenColor
-                                    : AppColors.primaryColor,
+                                    ? (isDark
+                                          ? semantic.success
+                                          : AppColors.greenColor)
+                                    : (isDark
+                                          ? semantic.selected
+                                          : AppColors.primaryColor),
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12.sp,
                               ),
@@ -264,8 +288,12 @@ class WorkspaceCard extends StatelessWidget {
                                 : AppColors.lightPurpleColor,
                             valueColor: AlwaysStoppedAnimation(
                               taskPct == 100
-                                  ? AppColors.greenColor
-                                  : AppColors.primaryColor,
+                                  ? (isDark
+                                        ? semantic.success
+                                        : AppColors.greenColor)
+                                  : (isDark
+                                        ? semantic.selected
+                                        : AppColors.primaryColor),
                             ),
                           ),
                         ),
@@ -291,18 +319,23 @@ class WorkspaceCard extends StatelessWidget {
                         children: [
                           _MetaChip(
                             icon: Icons.groups_outlined,
-                            label:
-                                '$membersCount ${membersCount == 1 ? 'member' : 'members'}',
+                            label: isArabic
+                                ? '$membersCount ${membersCount == 1 ? 'عضو' : 'أعضاء'}'
+                                : '$membersCount ${membersCount == 1 ? 'member' : 'members'}',
                           ),
                           if (project.commitment.weeklyHours > 0)
                             _MetaChip(
                               icon: Icons.schedule_rounded,
-                              label: '${project.commitment.weeklyHours}h/w',
+                              label: isArabic
+                                  ? '${project.commitment.weeklyHours} س/أسبوع'
+                                  : '${project.commitment.weeklyHours}h/w',
                             ),
                           if (project.totalOpenSeats > 0)
                             _MetaChip(
                               icon: Icons.event_seat_outlined,
-                              label: '${project.totalOpenSeats} open',
+                              label: isArabic
+                                  ? '${project.totalOpenSeats} مقاعد متاحة'
+                                  : '${project.totalOpenSeats} open',
                             ),
                         ],
                       ),
@@ -315,7 +348,9 @@ class WorkspaceCard extends StatelessWidget {
                 Row(
                   children: [
                     Tooltip(
-                      message: 'Quick jump to Task Board',
+                      message: isArabic
+                          ? 'انتقل مباشرة إلى لوحة المهام'
+                          : 'Quick jump to Task Board',
                       child: Material(
                         color: isDark
                             ? semantic.selectedSurface
@@ -339,7 +374,7 @@ class WorkspaceCard extends StatelessWidget {
                                 ),
                                 SizedBox(width: 5.w),
                                 Text(
-                                  'Tasks',
+                                  isArabic ? 'المهام' : 'Tasks',
                                   style: WorkspaceTokens.captionStyle(
                                     context: context,
                                     color: AppColors.primaryColor,
@@ -358,7 +393,9 @@ class WorkspaceCard extends StatelessWidget {
                       child: Align(
                         alignment: AlignmentDirectional.centerEnd,
                         child: WorkspacePrimaryButton(
-                          label: 'Open Workspace',
+                          label: isArabic
+                              ? 'افتح مساحة العمل'
+                              : 'Open Workspace',
                           icon: Icons.arrow_forward_rounded,
                           onPressed: onTap,
                           compact: true,
@@ -374,6 +411,19 @@ class WorkspaceCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _statusLabel(String status, bool isArabic) {
+    if (!isArabic) return WorkspaceTokens.formatLabel(status);
+    return switch (status.trim().toLowerCase()) {
+      'published' => 'منشور',
+      'draft' => 'مسودة',
+      'completed' => 'مكتمل',
+      'archived' => 'مؤرشف',
+      'paused' => 'متوقف مؤقتًا',
+      'active' => 'نشط',
+      _ => WorkspaceTokens.formatLabel(status),
+    };
   }
 }
 

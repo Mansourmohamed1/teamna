@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/shared/project_image_resolver.dart';
+import 'package:t2mna/core/shared/widgets/teamna_image_viewer.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 
@@ -28,6 +29,7 @@ class ProjectCoverImage extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.overlayGradient,
     this.semanticLabel,
+    this.enablePreview = true,
   });
 
   final String? imageUrl;
@@ -41,6 +43,7 @@ class ProjectCoverImage extends StatelessWidget {
   final BoxFit fit;
   final Gradient? overlayGradient;
   final String? semanticLabel;
+  final bool enablePreview;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +113,14 @@ class ProjectCoverImage extends StatelessWidget {
           DecoratedBox(decoration: BoxDecoration(gradient: overlayGradient)),
       ],
     );
+
+    if (enablePreview && cleanLocalPath.isEmpty && resolution.hasCustomImage) {
+      final url = resolution.networkUrl!;
+      content = GestureDetector(
+        onTap: () => TeamnaImageViewer.open(context, [url]),
+        child: content,
+      );
+    }
 
     if (aspectRatio != null) {
       content = AspectRatio(aspectRatio: aspectRatio!, child: content);

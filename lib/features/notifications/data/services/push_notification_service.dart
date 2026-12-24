@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -195,6 +196,8 @@ class PushNotificationService {
   }
 
   Future<void> unregisterCurrentTokenOnLogout() async {
+    _lastHandledMessageId = null;
+    _lastForegroundMessageId = null;
     final token = _currentToken;
     if (token == null || token.isEmpty) return;
     try {
@@ -235,6 +238,31 @@ class PushNotificationService {
     required Map<String, dynamic> payload,
   }) async {
     if (title.trim().isEmpty && body.trim().isEmpty) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final prefs =
+          (await FirebaseFirestore.instance
+                  .collection('notificationPreferences')
+                  .doc(uid)
+                  .get())
+              .data();
+      final type = payload['type']?.toString() ?? '';
+      final category = type.startsWith('application_')
+          ? 'applicants'
+          : type.startsWith('task_')
+          ? 'tasks'
+          : type.startsWith('meeting_')
+          ? 'meetings'
+          : 'team';
+      if (prefs?['pushEnabled'] == false ||
+          prefs?[category] == false ||
+          FirebaseAuth.instance.currentUser?.uid != uid)
+        return;
+    } catch (e) {
+      debugPrint('Notification preferences unavailable: $e');
+      return;
+    }
     await _localNotifications.show(
       id: eventId.hashCode & 0x7fffffff,
       title: title,

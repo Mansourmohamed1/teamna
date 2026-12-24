@@ -1,3 +1,5 @@
+import 'package:t2mna/core/shared/widgets/profile_photo_preview.dart';
+
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -7,6 +9,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member_profile.dart';
 import 'package:t2mna/features/project_workspace/domain/entities/workspace_overview_summary.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/overview/workspace_overview_theme.dart';
@@ -25,6 +28,8 @@ class WorkspaceTeamSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
+    final colors = Theme.of(context).colorScheme;
     final visibleMembers = summary.members.take(5).toList();
     final overflowCount = math.max(
       0,
@@ -36,7 +41,7 @@ class WorkspaceTeamSummary extends StatelessWidget {
         : '${summary.totalMembersCount} members';
 
     return Container(
-      padding: EdgeInsets.all(18.w),
+      padding: EdgeInsets.all(16.w),
       decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,23 +53,23 @@ class WorkspaceTeamSummary extends StatelessWidget {
                   'Team Summary',
                   style: TextStyles.body.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.textColor,
+                    color: semantic.textPrimary,
                     fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
+                    fontSize: 15.5.sp,
                   ),
                 ),
               ),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: AppColors.lightPurpleColor,
+                  color: semantic.selectedSurface,
                   borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                 ),
                 child: Text(
                   memberCountLabel,
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.primaryColor,
+                    color: colors.primary,
                     fontWeight: FontWeight.w700,
                     fontSize: 11.5.sp,
                   ),
@@ -72,7 +77,7 @@ class WorkspaceTeamSummary extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 14.h),
+          SizedBox(height: 12.h),
           if (visibleMembers.isNotEmpty)
             Row(
               children: [
@@ -89,7 +94,7 @@ class WorkspaceTeamSummary extends StatelessWidget {
                         'Your role',
                         style: TextStyles.caption2.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.greyColor,
+                          color: semantic.textSecondary,
                           fontSize: 11.sp,
                         ),
                       ),
@@ -99,7 +104,7 @@ class WorkspaceTeamSummary extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyles.caption.copyWith(
                           fontFamily: AppFonts.Poppins,
-                          color: AppColors.textColor,
+                          color: semantic.textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 13.5.sp,
                         ),
@@ -114,10 +119,10 @@ class WorkspaceTeamSummary extends StatelessWidget {
               'Your role: ${summary.currentUserRoleLabel}',
               style: TextStyles.caption2.copyWith(
                 fontFamily: AppFonts.Poppins,
-                color: AppColors.greyColor,
+                color: semantic.textSecondary,
               ),
             ),
-          SizedBox(height: 14.h),
+          SizedBox(height: 12.h),
           Row(
             children: [
               Expanded(
@@ -231,32 +236,35 @@ class _MemberAvatarCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     final photoUrl = member.photoUrl?.trim() ?? '';
 
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: fallbackColor,
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.whiteColor, width: 2),
-      ),
-      child: ClipOval(
-        child: photoUrl.isNotEmpty
-            ? CachedNetworkImage(
-                imageUrl: photoUrl,
-                fit: BoxFit.cover,
-                placeholder: (_, _) => _InitialsAvatar(
+    return ProfilePhotoPreview(
+      photoUrl: photoUrl,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: fallbackColor,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.whiteColor, width: 2),
+        ),
+        child: ClipOval(
+          child: photoUrl.isNotEmpty
+              ? CachedNetworkImage(
+                  imageUrl: photoUrl,
+                  fit: BoxFit.cover,
+                  placeholder: (_, _) => _InitialsAvatar(
+                    initials: member.initials,
+                    backgroundColor: fallbackColor,
+                  ),
+                  errorWidget: (_, _, _) => _InitialsAvatar(
+                    initials: member.initials,
+                    backgroundColor: fallbackColor,
+                  ),
+                )
+              : _InitialsAvatar(
                   initials: member.initials,
                   backgroundColor: fallbackColor,
                 ),
-                errorWidget: (_, _, _) => _InitialsAvatar(
-                  initials: member.initials,
-                  backgroundColor: fallbackColor,
-                ),
-              )
-            : _InitialsAvatar(
-                initials: member.initials,
-                backgroundColor: fallbackColor,
-              ),
+        ),
       ),
     );
   }
@@ -304,23 +312,23 @@ class _TeamActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
+    final colors = Theme.of(context).colorScheme;
     return Material(
-      color: isPrimary ? AppColors.primaryColor : AppColors.lightPurpleColor,
+      color: isPrimary ? colors.primary : semantic.selectedSurface,
       borderRadius: BorderRadius.circular(14.r),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14.r),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
                 size: 16.sp,
-                color: isPrimary
-                    ? AppColors.whiteColor
-                    : AppColors.primaryColor,
+                color: isPrimary ? colors.onPrimary : colors.primary,
               ),
               SizedBox(width: 6.w),
               Flexible(
@@ -330,9 +338,7 @@ class _TeamActionButton extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: isPrimary
-                        ? AppColors.whiteColor
-                        : AppColors.primaryColor,
+                    color: isPrimary ? colors.onPrimary : colors.primary,
                     fontWeight: FontWeight.w600,
                     fontSize: 12.sp,
                   ),

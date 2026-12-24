@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
+import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/domain/repo/workspace_management_repository.dart';
@@ -29,6 +30,7 @@ class _FakeTeamRepo implements WorkspaceManagementRepository {
     required int totalSeats,
     String? trackId,
     List<String> skills = const [],
+    List<Map<String, dynamic>>? skillRequirements,
   }) async {
     if (totalSeats < 0) throw Exception('Total seats cannot be negative.');
     lastRoleId = roleId;
@@ -67,17 +69,20 @@ class _FakeTeamRepo implements WorkspaceManagementRepository {
 }
 
 void main() {
-  test('ProjectRequiredRoleModel calculates openSeats & preserves legacy fields', () {
-    final role = ProjectRequiredRoleModel.fromMap({
-      'title': 'Flutter Developer',
-      'subtitle': 'Mobile · Dart',
-      'category': 'mobile',
-      'totalSeats': 3,
-      'filledSeats': 1,
-    });
-    expect(role.openSeats, 2);
-    expect(role.toMap()['filledSeats'], 1);
-  });
+  test(
+    'ProjectRequiredRoleModel calculates openSeats & preserves legacy fields',
+    () {
+      final role = ProjectRequiredRoleModel.fromMap({
+        'title': 'Flutter Developer',
+        'subtitle': 'Mobile · Dart',
+        'category': 'mobile',
+        'totalSeats': 3,
+        'filledSeats': 1,
+      });
+      expect(role.openSeats, 2);
+      expect(role.toMap()['filledSeats'], 1);
+    },
+  );
 
   test('WorkspacePermissionPolicy enforces editProject for team structure', () {
     const project = ProjectWorkspaceModel(
@@ -112,9 +117,22 @@ void main() {
       leadershipRole: WorkspaceLeadershipRole.member,
     );
 
-    expect(WorkspacePermissionPolicy.canEditProject(project, null, 'leader_1'), isTrue);
-    expect(WorkspacePermissionPolicy.canEditProject(project, coLeaderAllowed, 'co_1'), isTrue);
-    expect(WorkspacePermissionPolicy.canEditProject(project, ordinaryMember, 'm_1'), isFalse);
+    expect(
+      WorkspacePermissionPolicy.canEditProject(project, null, 'leader_1'),
+      isTrue,
+    );
+    expect(
+      WorkspacePermissionPolicy.canEditProject(
+        project,
+        coLeaderAllowed,
+        'co_1',
+      ),
+      isTrue,
+    );
+    expect(
+      WorkspacePermissionPolicy.canEditProject(project, ordinaryMember, 'm_1'),
+      isFalse,
+    );
   });
 
   test('WorkspaceManagementCubit delegates track & role operations', () async {
@@ -182,6 +200,13 @@ void main() {
             title: 'Flutter Developer',
             totalSeats: 3,
           ),
+          'role_design': ProjectRequiredRoleModel(
+            category: 'design',
+            filledSeats: 0,
+            subtitle: 'Product design',
+            title: 'UI Designer',
+            totalSeats: 2,
+          ),
         },
       );
 
@@ -197,6 +222,20 @@ void main() {
                   child: WorkspaceTeamRolesSection(
                     project: project,
                     members: [],
+                    applications: [
+                      ProjectApplicationModel(
+                        id: 'app_1',
+                        applicantId: 'dev_1',
+                        availableDays: [],
+                        pitch: 'I can help with the design.',
+                        portfolioLinks: [],
+                        projectId: 'p1',
+                        projectName: 'P1',
+                        roleTitle: 'UI Designer',
+                        status: 'pending',
+                        weeklyHours: '5',
+                      ),
+                    ],
                     canEditStructure: true,
                     actorId: 'leader_1',
                   ),
@@ -210,16 +249,38 @@ void main() {
 
       expect(find.text('Tracks & Roles'), findsOneWidget);
       expect(find.text('Software Development'), findsOneWidget);
-      expect(find.text('Flutter Developer'), findsOneWidget);
+      expect(find.text('Flutter Developer'), findsWidgets);
       expect(find.text('1 filled · 2 available · 0 matched'), findsOneWidget);
       expect(find.text('Add Track'), findsOneWidget);
       expect(find.text('Add Role'), findsOneWidget);
 
-      // Delete button is disabled when filledSeats > 0
-      final deleteBtn = tester.widget<IconButton>(
+      await tester.tap(find.text('Add Role'));
+      await tester.pumpAndSettle();
+      expect(find.text('Role template'), findsOneWidget);
+      // DropdownMenuItem labels are only mounted in Flutter's overlay after
+      // opening the selector; they are not descendants of AlertDialog first.
+      await tester.tap(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is DropdownButtonFormField &&
+              widget.decoration.labelText == 'Role template',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Flutter Developer'), findsWidgets);
+      expect(find.text('Dart & Flutter'), findsOneWidget);
+      await tester.tap(find.text('Flutter Developer').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Flutter Developer'), findsWidgets);
+      await tester.tap(find.text('Cancel').last);
+      await tester.pumpAndSettle();
+
+      // Occupied roles and roles with pending applicants cannot be deleted.
+      final deleteButtons = tester.widgetList<IconButton>(
         find.widgetWithIcon(IconButton, Icons.delete_outline_rounded),
       );
-      expect(deleteBtn.onPressed, isNull);
+      expect(deleteButtons, hasLength(2));
+      expect(deleteButtons.every((button) => button.onPressed == null), isTrue);
 
       await cubit.close();
     },

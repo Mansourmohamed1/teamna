@@ -1,4 +1,5 @@
 {
+  "role_requirements": {"must_have": "Must have", "nice_to_have": "Nice to have"},
   "chat": {
     "title": "Project chat",
     "member": "Team member",
@@ -11,5 +12,19 @@
     "copy": "Copy",
     "delete": "Delete message",
     "deleted": "This message was deleted."
+  },
+  "network": {
+    "offline_banner": "You are offline. Some features may be unavailable.",
+    "unstable_banner": "Connection is unstable. Retrying may be needed.",
+    "reconnected_banner": "Back online."
+  },
+  "errors": {
+    "network_error": "No internet connection. Please check your network and try again.",
+    "timeout_error": "The request timed out. Please try again.",
+    "permission_denied": "You do not have permission to perform this action.",
+    "unauthenticated": "Please sign in again to continue.",
+    "invalid_data": "Some submitted information is invalid.",
+    "server_error": "Something went wrong on the server. Please try again.",
+    "unexpected_error": "An unexpected error occurred."
   }
 }

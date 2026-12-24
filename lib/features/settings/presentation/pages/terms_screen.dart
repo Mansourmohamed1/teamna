@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 import '../widgets/terms_header.dart';
 import '../widgets/terms_tab_switcher.dart';
@@ -18,9 +19,10 @@ class _TermsScreenState extends State<TermsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
+    return TeamnaHomeBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
         child: Column(
           children: [
             const TermsHeader(),
@@ -45,12 +47,13 @@ class _TermsScreenState extends State<TermsScreen> {
                 ),
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 12, 20, 30),
-              child: TermsDownloadButton(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
+              child: TermsDownloadButton(isPrivacy: selectedTab == 1),
             ),
           ],
         ),
+      ),
       ),
     );
   }

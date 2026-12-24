@@ -34,6 +34,7 @@ abstract class TaskRepository {
     required String authorId,
     required String content,
     String? parentCommentId,
+    String? requestId,
   });
   Future<void> archiveTask({
     required String projectId,
@@ -53,6 +54,7 @@ abstract class TaskRepository {
     required String projectId,
     required String taskId,
     required String userId,
+    required String submissionId,
     required String notes,
     required List<TaskAttachmentModel> attachments,
   });

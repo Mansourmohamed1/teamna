@@ -11,6 +11,10 @@ abstract class NotificationRemoteDataSource {
   Stream<int> watchUnreadCount();
   Future<void> markAsRead(String notificationId);
   Future<void> markAllAsRead();
+  Future<void> archiveNotification(String notificationId);
+  Future<void> unarchiveNotification(String notificationId);
+  Future<void> deleteNotification(String notificationId);
+  Future<void> restoreNotification(String notificationId);
   Future<void> registerDeviceToken(String token, {required String platform});
   Future<void> removeDeviceToken(String token);
 }
@@ -47,6 +51,7 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
         .map(
           (snap) => snap.docs
               .map(AppNotificationModel.fromFirestore)
+              .where((n) => n.deletedAt == null)
               .toList(growable: false),
         );
   }
@@ -60,7 +65,12 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
     return _notificationsRef(uid)
         .where('isRead', isEqualTo: false)
         .snapshots()
-        .map((snap) => snap.docs.length);
+        .map(
+          (snap) => snap.docs.where((doc) {
+            final data = doc.data();
+            return data['isArchived'] != true && data['deletedAt'] == null;
+          }).length,
+        );
   }
 
   @override
@@ -93,6 +103,45 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
       });
     }
     await batch.commit();
+  }
+
+  @override
+  Future<void> archiveNotification(String notificationId) async {
+    final uid = _uid;
+    final cleanId = notificationId.trim();
+    if (uid == null || uid.isEmpty || cleanId.isEmpty) return;
+    await _notificationsRef(uid).doc(cleanId).update({
+      'isArchived': true,
+      'archivedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
+  Future<void> unarchiveNotification(String notificationId) async {
+    final uid = _uid;
+    final cleanId = notificationId.trim();
+    if (uid == null || uid.isEmpty || cleanId.isEmpty) return;
+    await _notificationsRef(uid)
+        .doc(cleanId)
+        .update({'isArchived': false, 'archivedAt': null});
+  }
+
+  @override
+  Future<void> deleteNotification(String notificationId) async {
+    final uid = _uid;
+    final cleanId = notificationId.trim();
+    if (uid == null || uid.isEmpty || cleanId.isEmpty) return;
+    await _notificationsRef(uid)
+        .doc(cleanId)
+        .update({'deletedAt': FieldValue.serverTimestamp()});
+  }
+
+  @override
+  Future<void> restoreNotification(String notificationId) async {
+    final uid = _uid;
+    final cleanId = notificationId.trim();
+    if (uid == null || uid.isEmpty || cleanId.isEmpty) return;
+    await _notificationsRef(uid).doc(cleanId).update({'deletedAt': null});
   }
 
   @override

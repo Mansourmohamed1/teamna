@@ -162,10 +162,15 @@ export async function executeAccountDeletion(uid: string, actions: ProjectAction
     const userChildren = await userRef.listCollections();
     for (const child of userChildren) await db.recursiveDelete(child);
     await db.recursiveDelete(userRef);
+    await Promise.all([
+      db.collection('cvAccess').doc(uid).delete(),
+      db.collection('notificationPreferences').doc(uid).delete(),
+    ]);
     const bucket = admin.storage().bucket();
     await Promise.all([
       bucket.deleteFiles({ prefix: `users/${uid}/` }),
       bucket.deleteFiles({ prefix: `verifications/${uid}/` }),
+      bucket.deleteFiles({ prefix: `profileCvs/${uid}/` }),
     ]);
     await admin.auth().deleteUser(uid);
     await jobRef.set({ status: 'complete', completedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });

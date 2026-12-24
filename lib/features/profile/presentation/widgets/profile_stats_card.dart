@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
-import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 
@@ -21,11 +19,12 @@ class ProfileStatsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semantic = Theme.of(context).extension<AppSemanticColors>()!;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     return Container(
-      padding: EdgeInsets.symmetric(vertical: 16.h, horizontal: 12.w),
+      padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 10.w),
       decoration: BoxDecoration(
         color: semantic.card,
-        borderRadius: BorderRadius.circular(AppSizes.radiusXl),
+        borderRadius: BorderRadius.circular(18.r),
         border: Border.all(color: semantic.border),
       ),
       child: IntrinsicHeight(
@@ -34,7 +33,7 @@ class ProfileStatsCard extends StatelessWidget {
             Expanded(
               child: _StatColumn(
                 value: '$projectsCount',
-                label: 'Total Projects',
+                label: ar ? 'إجمالي المشاريع' : 'Total Projects',
                 valueColor: semantic.textPrimary,
               ),
             ),
@@ -42,16 +41,16 @@ class ProfileStatsCard extends StatelessWidget {
             Expanded(
               child: _StatColumn(
                 value: '$activeProjectsCount',
-                label: 'Active',
-                valueColor: AppColors.primaryColor,
+                label: ar ? 'النشطة' : 'Active',
+                valueColor: Theme.of(context).colorScheme.primary,
               ),
             ),
             VerticalDivider(color: semantic.divider, thickness: 1, width: 1.w),
             Expanded(
               child: _StatColumn(
                 value: '$completedProjectsCount',
-                label: 'Completed',
-                valueColor: AppColors.greenColor,
+                label: ar ? 'المكتملة' : 'Completed',
+                valueColor: semantic.success,
               ),
             ),
           ],

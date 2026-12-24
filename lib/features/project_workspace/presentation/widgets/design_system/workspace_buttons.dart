@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 
 class WorkspacePrimaryButton extends StatelessWidget {
   const WorkspacePrimaryButton({
@@ -82,7 +83,10 @@ class WorkspaceSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = foregroundColor ?? AppColors.primaryColor;
+    final semantic = context.appColors;
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fg = foregroundColor ?? colors.primary;
     return SizedBox(
       height: compact ? 40.h : 48.h,
       width: fullWidth ? double.infinity : null,
@@ -90,14 +94,16 @@ class WorkspaceSecondaryButton extends StatelessWidget {
         onPressed: isLoading ? null : onPressed,
         style: OutlinedButton.styleFrom(
           backgroundColor: tinted
-              ? AppColors.lightPurpleColor
-              : AppColors.whiteColor,
+              ? semantic.selectedSurface
+              : (isDark ? semantic.card : AppColors.whiteColor),
           foregroundColor: fg,
           elevation: 0,
           side: BorderSide(
             color: tinted
-                ? Colors.transparent
-                : AppColors.primaryColor.withValues(alpha: 0.16),
+                ? colors.primary.withValues(alpha: isDark ? 0.25 : 0.0)
+                : (isDark
+                      ? semantic.border
+                      : colors.primary.withValues(alpha: 0.16)),
           ),
           padding: EdgeInsets.symmetric(horizontal: compact ? 14.w : 18.w),
           shape: RoundedRectangleBorder(
@@ -138,8 +144,12 @@ class WorkspaceDangerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = solid ? AppColors.redColor : AppColors.lighRedColor;
-    final fg = solid ? AppColors.whiteColor : AppColors.redColor;
+    final semantic = context.appColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = solid
+        ? semantic.error
+        : semantic.error.withValues(alpha: isDark ? 0.20 : 0.11);
+    final fg = solid ? AppColors.whiteColor : semantic.error;
     return SizedBox(
       height: compact ? 40.h : 48.h,
       width: fullWidth ? double.infinity : null,

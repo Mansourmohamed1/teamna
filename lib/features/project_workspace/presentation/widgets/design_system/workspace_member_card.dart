@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_avatar.dart';
@@ -66,10 +65,14 @@ class WorkspaceMemberCard extends StatelessWidget {
                     ),
                     if (isCurrentUser) ...[
                       SizedBox(width: 6.w),
-                      const WorkspaceTagPill(
+                      WorkspaceTagPill(
                         label: 'You',
-                        color: AppColors.greenColor,
-                        backgroundColor: null,
+                        color: context.appColors.success,
+                        backgroundColor: context.appColors.success.withValues(
+                          alpha: Theme.of(context).brightness == Brightness.dark
+                              ? 0.20
+                              : 0.12,
+                        ),
                       ),
                     ],
                   ],
@@ -93,11 +96,19 @@ class WorkspaceMemberCard extends StatelessWidget {
                       WorkspaceStatusBadge(
                         label: leadershipLabel,
                         color: member.isLeader
-                            ? AppColors.orangeColor
-                            : AppColors.primaryColor,
-                        backgroundColor: member.isLeader
-                            ? WorkspaceTokens.softOrange
-                            : AppColors.lightPurpleColor,
+                            ? context.appColors.warning
+                            : Theme.of(context).colorScheme.primary,
+                        backgroundColor:
+                            (member.isLeader
+                                    ? context.appColors.warning
+                                    : Theme.of(context).colorScheme.primary)
+                                .withValues(
+                                  alpha:
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? 0.22
+                                      : 0.12,
+                                ),
                         icon: member.isLeader
                             ? Icons.workspace_premium_rounded
                             : Icons.verified_user_outlined,
@@ -137,7 +148,7 @@ class WorkspaceMemberCard extends StatelessWidget {
               child: Icon(
                 Icons.chevron_right_rounded,
                 size: 20.sp,
-                color: AppColors.blurcl,
+                color: context.appColors.mutedText,
               ),
             ),
         ],

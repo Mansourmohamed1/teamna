@@ -281,10 +281,32 @@ export class GoogleCalendarService {
       return { isPrimaryLeader: true };
     }
     const memberSnap = await projectRef.collection('members').doc(actorId).get();
-    if (!memberSnap.exists) {
+    if (!memberSnap.exists || !this.isActiveMembership(memberSnap.data() ?? {})) {
       throw new Error('FORBIDDEN_NOT_PROJECT_MEMBER');
     }
     return { isPrimaryLeader: false };
+  }
+
+  private isActiveMembership(member: Record<string, unknown>): boolean {
+    const status = String(member.status ?? 'active').toLowerCase();
+    return member.isActive !== false && !['removed', 'left', 'inactive'].includes(status);
+  }
+
+  private async hasProjectPermission(
+    projectId: string,
+    actorId: string,
+    permission: 'createMeetings' | 'manageMeetings',
+  ): Promise<boolean> {
+    const projectRef = this.db.collection('projects').doc(projectId);
+    const projectSnap = await projectRef.get();
+    if (!projectSnap.exists) throw new Error('PROJECT_NOT_FOUND');
+    if (String(projectSnap.data()?.createdByUserId ?? '') === actorId) return true;
+    const memberSnap = await projectRef.collection('members').doc(actorId).get();
+    if (!memberSnap.exists) return false;
+    const member = (memberSnap.data() ?? {}) as Record<string, unknown>;
+    if (!this.isActiveMembership(member)) return false;
+    const permissions = (member.permissions ?? {}) as Record<string, unknown>;
+    return member.leadershipRole === 'coLeader' && permissions[permission] === true;
   }
 
   private async resolveAttendeeEmails(
@@ -301,7 +323,7 @@ export class GoogleCalendarService {
     for (const pid of uniqueIds) {
       if (pid !== ownerId) {
         const mSnap = await projectRef.collection('members').doc(pid).get();
-        if (!mSnap.exists) {
+        if (!mSnap.exists || !this.isActiveMembership(mSnap.data() ?? {})) {
           throw new Error(`INVALID_PARTICIPANT:${pid}`);
         }
       }
@@ -343,6 +365,9 @@ export class GoogleCalendarService {
     }
 
     await this.assertProjectMemberOrLeader(input.projectId, input.actorId);
+    if (!(await this.hasProjectPermission(input.projectId, input.actorId, 'createMeetings'))) {
+      throw new Error('FORBIDDEN_CREATE_MEETINGS');
+    }
 
     const tokenSnap = await this.db
       .collection('google_oauth_tokens')
@@ -667,8 +692,13 @@ export class GoogleCalendarService {
     if (!snap.exists) throw new Error('MEETING_NOT_FOUND');
 
     const data = snap.data() ?? {};
-    if (!isPrimaryLeader && data.organizerId !== params.actorId) {
-      throw new Error('FORBIDDEN_NOT_ORGANIZER_OR_LEADER');
+    const canManageMeetings = await this.hasProjectPermission(
+      params.projectId,
+      params.actorId,
+      'manageMeetings',
+    );
+    if (!isPrimaryLeader && data.organizerId !== params.actorId && !canManageMeetings) {
+      throw new Error('FORBIDDEN_NOT_ORGANIZER_OR_MEETING_MANAGER');
     }
     if (data.status === 'completed' || data.status === 'cancelled') {
       throw new Error('MEETING_TERMINAL_STATE');
@@ -791,8 +821,13 @@ export class GoogleCalendarService {
     if (!snap.exists) throw new Error('MEETING_NOT_FOUND');
 
     const data = snap.data() ?? {};
-    if (!isPrimaryLeader && data.organizerId !== params.actorId) {
-      throw new Error('FORBIDDEN_NOT_ORGANIZER_OR_LEADER');
+    const canManageMeetings = await this.hasProjectPermission(
+      params.projectId,
+      params.actorId,
+      'manageMeetings',
+    );
+    if (!isPrimaryLeader && data.organizerId !== params.actorId && !canManageMeetings) {
+      throw new Error('FORBIDDEN_NOT_ORGANIZER_OR_MEETING_MANAGER');
     }
     if (data.status === 'cancelled' && data.calendarSyncStatus === 'cancelled') {
       return;
@@ -936,6 +971,10 @@ export class GoogleCalendarService {
         uid,
         notifRef as unknown as FirebaseFirestore.DocumentReference,
       );
+
+      const prefs = await this.db.collection('notificationPreferences').doc(uid).get();
+      const preferences = prefs.data();
+      if (preferences?.pushEnabled === false || preferences?.meetings === false) continue;
 
       const tokensCol = this.db
         .collection('users')

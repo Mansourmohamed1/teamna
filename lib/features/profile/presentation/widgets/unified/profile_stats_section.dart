@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
-import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
-import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
 class ProfileStatsSection extends StatelessWidget {
   const ProfileStatsSection({super.key, required this.profile});
@@ -12,29 +8,37 @@ class ProfileStatsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return WorkspaceSurface(
+    final colors = Theme.of(context).colorScheme;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(18),
+      ),
       child: Row(
         children: [
           Expanded(
             child: _StatTile(
-              label: 'Projects',
-              value: '${profile.projectsCount}',
+              label: ar ? 'المشاريع' : 'Projects',
+              value: profile.projectsCount,
               icon: Icons.folder_outlined,
             ),
           ),
-          _Divider(),
+          _Divider(color: colors.outlineVariant),
           Expanded(
             child: _StatTile(
-              label: 'Tasks Done',
-              value: '${profile.tasksCompletedCount}',
+              label: ar ? 'المهام المكتملة' : 'Tasks done',
+              value: profile.tasksCompletedCount,
               icon: Icons.task_alt_rounded,
             ),
           ),
-          _Divider(),
+          _Divider(color: colors.outlineVariant),
           Expanded(
             child: _StatTile(
-              label: 'Skills',
-              value: '${profile.skills.length}',
+              label: ar ? 'المهارات' : 'Skills',
+              value: profile.skills.length,
               icon: Icons.code_rounded,
             ),
           ),
@@ -50,33 +54,30 @@ class _StatTile extends StatelessWidget {
     required this.value,
     required this.icon,
   });
-
   final String label;
-  final String value;
+  final int value;
   final IconData icon;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 18.sp, color: AppColors.primaryColor),
-        SizedBox(height: 6.h),
+        Icon(icon, size: 20, color: theme.colorScheme.primary),
+        const SizedBox(height: 5),
         Text(
-          value,
-          style: WorkspaceTokens.headingStyle(
-            context: context,
-            fontSize: 16.sp,
+          '$value',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
           ),
         ),
-        SizedBox(height: 2.h),
         Text(
           label,
-          style: WorkspaceTokens.captionStyle(
-            context: context,
-            fontSize: 11.sp,
-          ),
           textAlign: TextAlign.center,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -84,9 +85,10 @@ class _StatTile extends StatelessWidget {
 }
 
 class _Divider extends StatelessWidget {
+  const _Divider({required this.color});
+  final Color color;
+
   @override
-  Widget build(BuildContext context) {
-    final semantic = context.appColors;
-    return Container(width: 1, height: 36.h, color: semantic.divider);
-  }
+  Widget build(BuildContext context) =>
+      Container(width: 1, height: 48, color: color);
 }

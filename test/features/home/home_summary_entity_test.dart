@@ -164,6 +164,20 @@ void main() {
       expect(item.status, HomeApplicationStatus.other);
       expect(item.statusLabel, 'Withdrawn');
     });
+
+    test(
+      'project preview falls through empty and invalid legacy image fields',
+      () {
+        final preview = HomeApplicationModel.projectPreviewFromFirestore('p3', {
+          'projectName': 'Uploaded image project',
+          'projectImage': '',
+          'imageUrl': 'javascript:invalid-image',
+          'coverImage': 'https://cdn.example.com/project-cover.png',
+        });
+
+        expect(preview.imageUrl, 'https://cdn.example.com/project-cover.png');
+      },
+    );
   });
 
   group('HomeSummaryEntity.compose', () {
@@ -537,13 +551,14 @@ void main() {
         memberProjectIds: const {'joined_proj'},
         appliedProjectIds: const {'applied_proj'},
         userStack: const ['Flutter', 'Firebase'],
+        limit: 3,
       );
 
       expect(featured.length, 3);
       expect(featured.map((p) => p.id).toList(), [
+        'elig_low',
         'elig_top',
         'elig_mid',
-        'elig_low',
       ]);
     });
   });

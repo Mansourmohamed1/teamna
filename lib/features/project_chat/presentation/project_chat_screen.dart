@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:t2mna/core/services/external_link_service.dart';
+import 'package:t2mna/core/shared/widgets/profile_photo_preview.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 
@@ -341,16 +342,20 @@ class _MessageBubble extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    CircleAvatar(
-                      radius: 12,
-                      backgroundImage: message.senderPhotoUrl == null
-                          ? null
-                          : NetworkImage(message.senderPhotoUrl!),
-                      child: message.senderPhotoUrl == null
-                          ? Text(
-                              message.senderName.characters.first.toUpperCase(),
-                            )
-                          : null,
+                    ProfilePhotoPreview(
+                      photoUrl: message.senderPhotoUrl,
+                      child: CircleAvatar(
+                        radius: 12,
+                        backgroundImage: message.senderPhotoUrl == null
+                            ? null
+                            : NetworkImage(message.senderPhotoUrl!),
+                        child: message.senderPhotoUrl == null
+                            ? Text(
+                                message.senderName.characters.first
+                                    .toUpperCase(),
+                              )
+                            : null,
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Text(

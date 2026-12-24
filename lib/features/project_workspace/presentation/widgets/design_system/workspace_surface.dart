@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
-import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
@@ -98,91 +96,67 @@ class WorkspaceSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final colors = Theme.of(context).colorScheme;
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: WorkspaceTokens.sectionTitleStyle(
-                        context: context,
-                      ),
-                    ),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            Text(
+              title,
+              style: WorkspaceTokens.sectionTitleStyle(context: context),
+            ),
+            if (count != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '$count',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: colors.onPrimaryContainer,
+                    fontWeight: FontWeight.w700,
                   ),
-                  if (count != null) ...[
-                    SizedBox(width: 8.w),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 8.w,
-                        vertical: 2.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.lightPurpleColor,
-                        borderRadius: BorderRadius.circular(
-                          AppSizes.radiusRound,
-                        ),
-                      ),
-                      child: Text(
-                        '$count',
-                        style: TextStyles.caption2.copyWith(
-                          fontFamily: AppFonts.Poppins,
-                          color: AppColors.primaryColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11.sp,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
-              if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
-                SizedBox(height: 2.h),
-                Text(
-                  subtitle!,
-                  style: WorkspaceTokens.captionStyle(context: context),
-                ),
-              ],
-            ],
-          ),
+          ],
         ),
-        if (trailing != null) trailing!,
-        if (trailing == null && actionLabel != null && onActionTap != null)
-          TextButton(
-            onPressed: onActionTap,
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  actionLabel!,
-                  style: TextStyles.caption2.copyWith(
-                    fontFamily: AppFonts.Poppins,
-                    color: AppColors.primaryColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(width: 3.w),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 11.sp,
-                  color: AppColors.primaryColor,
-                ),
-              ],
-            ),
+        if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle!,
+            style: WorkspaceTokens.captionStyle(context: context),
           ),
+        ],
       ],
+    );
+    final action =
+        trailing ??
+        (actionLabel != null && onActionTap != null
+            ? TextButton(onPressed: onActionTap, child: Text(actionLabel!))
+            : null);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (action == null) return heading;
+        if (constraints.maxWidth < 320) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [heading, action],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: heading),
+            const SizedBox(width: 8),
+            Flexible(child: action),
+          ],
+        );
+      },
     );
   }
 }
@@ -236,7 +210,7 @@ class WorkspaceMetricCard extends StatelessWidget {
                 value,
                 style: TextStyles.title2.copyWith(
                   fontFamily: AppFonts.Poppins,
-                  color: AppColors.textColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
                   fontSize: 18.sp,
                 ),
@@ -250,7 +224,7 @@ class WorkspaceMetricCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: WorkspaceTokens.captionStyle(
               context: context,
-              color: AppColors.textColor,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 12.sp,
             ),

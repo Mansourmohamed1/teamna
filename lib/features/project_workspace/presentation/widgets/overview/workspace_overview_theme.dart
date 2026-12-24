@@ -170,6 +170,8 @@ class OverviewSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
+    final primary = Theme.of(context).colorScheme.primary;
     return Row(
       children: [
         Expanded(
@@ -177,9 +179,9 @@ class OverviewSectionHeader extends StatelessWidget {
             title,
             style: TextStyles.body.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: AppColors.textColor,
+              color: semantic.textPrimary,
               fontWeight: FontWeight.w700,
-              fontSize: 16.sp,
+              fontSize: 15.5.sp,
             ),
           ),
         ),
@@ -198,7 +200,7 @@ class OverviewSectionHeader extends StatelessWidget {
                   actionLabel!,
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.primaryColor,
+                    color: primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -206,7 +208,7 @@ class OverviewSectionHeader extends StatelessWidget {
                 Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 11.sp,
-                  color: AppColors.primaryColor,
+                  color: primary,
                 ),
               ],
             ),

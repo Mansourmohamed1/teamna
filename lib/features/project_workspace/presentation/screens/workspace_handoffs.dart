@@ -46,6 +46,7 @@ class _WorkspaceHandoffsState extends State<WorkspaceHandoffs> {
           previous.error != current.error ||
           previous.successMessage != current.successMessage,
       listener: (context, state) {
+        if (ModalRoute.of(context)?.isCurrent == false) return;
         final message = state.error ?? state.successMessage;
         if (message != null) {
           AppToast.showToast(
@@ -220,6 +221,15 @@ class _WorkspaceHandoffsState extends State<WorkspaceHandoffs> {
           userId: _userId,
           members: members,
           projectTasks: projectTasks,
+          onCompleted: (message) {
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(message),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          },
         ),
       ),
     );
@@ -232,12 +242,14 @@ class _CreateHandoffSheet extends StatefulWidget {
     required this.userId,
     required this.members,
     required this.projectTasks,
+    required this.onCompleted,
   });
 
   final ProjectWorkspaceModel project;
   final String userId;
   final List<ProjectMemberProfile> members;
   final List<ProjectTaskModel> projectTasks;
+  final ValueChanged<String> onCompleted;
 
   @override
   State<_CreateHandoffSheet> createState() => _CreateHandoffSheetState();
@@ -281,159 +293,65 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
     final blockedPrimaryLeaderLeave =
         _type == WorkspaceHandoffType.leaveProject && _isPrimaryLeader;
 
-    return WorkspaceBottomSheet(
-      title: 'New Handoff',
-      subtitle:
-          'Create a documented transition for ${widget.project.projectName}',
-      footer: Row(
-        children: [
-          Expanded(
-            child: WorkspaceSecondaryButton(
-              label: 'Cancel',
-              compact: true,
-              onPressed: () => Navigator.pop(context),
-            ),
-          ),
-          SizedBox(width: 10.w),
-          Expanded(
-            flex: 2,
-            child: WorkspacePrimaryButton(
-              label: _type == WorkspaceHandoffType.leaveProject
-                  ? 'Submit Leave Request'
-                  : 'Submit Handoff',
-              compact: true,
-              isLoading: submitting,
-              onPressed:
-                  blockedPrimaryLeaderLeave ||
-                      (_type == WorkspaceHandoffType.responsibilityTransfer &&
-                          _receiverId == null)
-                  ? null
-                  : _submit,
-            ),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_validationError != null) ...[
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(11.w),
-              decoration: BoxDecoration(
-                color: AppColors.lighRedColor,
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Text(
-                _validationError!,
-                style: WorkspaceTokens.captionStyle(
-                  context: context,
-                  color: AppColors.redColor,
-                  fontWeight: FontWeight.w600,
-                ),
+    return PopScope(
+      canPop: !submitting,
+      child: WorkspaceBottomSheet(
+        title: 'New Handoff',
+        subtitle:
+            'Create a documented transition for ${widget.project.projectName}',
+        footer: Row(
+          children: [
+            Expanded(
+              child: WorkspaceSecondaryButton(
+                label: 'Cancel',
+                compact: true,
+                isLoading: submitting,
+                onPressed: () => Navigator.pop(context),
               ),
             ),
-            SizedBox(height: 12.h),
+            SizedBox(width: 10.w),
+            Expanded(
+              flex: 2,
+              child: WorkspacePrimaryButton(
+                label: _type == WorkspaceHandoffType.leaveProject
+                    ? 'Submit Leave Request'
+                    : 'Submit Handoff',
+                compact: true,
+                isLoading: submitting,
+                onPressed:
+                    blockedPrimaryLeaderLeave ||
+                        (_type == WorkspaceHandoffType.responsibilityTransfer &&
+                            _receiverId == null)
+                    ? null
+                    : _submit,
+              ),
+            ),
           ],
-          Text(
-            'Handoff Type',
-            style: WorkspaceTokens.captionStyle(
-              context: context,
-              color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-              fontSize: 12.sp,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Row(
-            children: [
-              Expanded(
-                child: _TypeCard(
-                  icon: Icons.swap_horiz_rounded,
-                  label: 'Transfer Work',
-                  selected:
-                      _type == WorkspaceHandoffType.responsibilityTransfer,
-                  onTap: () => setState(() {
-                    _type = WorkspaceHandoffType.responsibilityTransfer;
-                    _receiverId ??= _receivers.isEmpty
-                        ? null
-                        : _receivers.first.userId;
-                  }),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_validationError != null) ...[
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(11.w),
+                decoration: BoxDecoration(
+                  color: AppColors.lighRedColor,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Text(
+                  _validationError!,
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    color: AppColors.redColor,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: _TypeCard(
-                  icon: Icons.exit_to_app_rounded,
-                  label: 'Leave Project',
-                  selected: _type == WorkspaceHandoffType.leaveProject,
-                  onTap: () => setState(() {
-                    _type = WorkspaceHandoffType.leaveProject;
-                  }),
-                ),
-              ),
+              SizedBox(height: 12.h),
             ],
-          ),
-          SizedBox(height: 14.h),
-          if (blockedPrimaryLeaderLeave)
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: AppColors.lighRedColor,
-                borderRadius: BorderRadius.circular(13.r),
-              ),
-              child: Text(
-                'Primary project leaders cannot leave through a leave handoff until leadership transfer is supported.',
-                style: WorkspaceTokens.captionStyle(
-                  context: context,
-                  color: AppColors.redColor,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            )
-          else if (_type == WorkspaceHandoffType.leaveProject) ...[
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: _myUnfinishedTasks.isEmpty
-                    ? AppColors.lightGreenColor
-                    : WorkspaceTokens.softOrange,
-                borderRadius: BorderRadius.circular(13.r),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    _myUnfinishedTasks.isEmpty
-                        ? Icons.check_circle_outline_rounded
-                        : Icons.warning_amber_rounded,
-                    size: 18.sp,
-                    color: _myUnfinishedTasks.isEmpty
-                        ? AppColors.greenColor
-                        : AppColors.orangeColor,
-                  ),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: Text(
-                      _myUnfinishedTasks.isEmpty
-                          ? 'You have no unfinished assigned tasks. The primary leader will review your exit request.'
-                          : '${_myUnfinishedTasks.length} unfinished assigned task${_myUnfinishedTasks.length == 1 ? '' : 's'} will be linked and must be reassigned before your exit can be completed.',
-                      style: WorkspaceTokens.captionStyle(
-                        context: context,
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w500,
-                      ).copyWith(height: 1.4),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: 14.h),
-          ] else ...[
             Text(
-              'Recipient',
+              'Handoff Type',
               style: WorkspaceTokens.captionStyle(
                 context: context,
                 color: Theme.of(context).colorScheme.onSurface,
@@ -442,139 +360,240 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
               ),
             ),
             SizedBox(height: 8.h),
-            if (_receivers.isEmpty)
+            Row(
+              children: [
+                Expanded(
+                  child: _TypeCard(
+                    icon: Icons.swap_horiz_rounded,
+                    label: 'Transfer Work',
+                    selected:
+                        _type == WorkspaceHandoffType.responsibilityTransfer,
+                    onTap: () => setState(() {
+                      _type = WorkspaceHandoffType.responsibilityTransfer;
+                      _receiverId ??= _receivers.isEmpty
+                          ? null
+                          : _receivers.first.userId;
+                    }),
+                  ),
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: _TypeCard(
+                    icon: Icons.exit_to_app_rounded,
+                    label: 'Leave Project',
+                    selected: _type == WorkspaceHandoffType.leaveProject,
+                    onTap: () => setState(() {
+                      _type = WorkspaceHandoffType.leaveProject;
+                    }),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 14.h),
+            if (blockedPrimaryLeaderLeave)
               Container(
                 width: double.infinity,
                 padding: EdgeInsets.all(12.w),
                 decoration: BoxDecoration(
-                  color: WorkspaceTokens.softSlate,
-                  borderRadius: BorderRadius.circular(12.r),
+                  color: AppColors.lighRedColor,
+                  borderRadius: BorderRadius.circular(13.r),
                 ),
                 child: Text(
-                  'No other team members are available to receive a transfer yet.',
-                  style: WorkspaceTokens.captionStyle(context: context),
+                  'Primary project leaders cannot leave through a leave handoff until leadership transfer is supported.',
+                  style: WorkspaceTokens.captionStyle(
+                    context: context,
+                    color: AppColors.redColor,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               )
-            else
-              SizedBox(
-                height: 54.h,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _receivers.length,
-                  separatorBuilder: (_, _) => SizedBox(width: 8.w),
-                  itemBuilder: (_, index) {
-                    final member = _receivers[index];
-                    final selected = _receiverId == member.userId;
-                    return InkWell(
-                      onTap: () => setState(() => _receiverId = member.userId),
-                      borderRadius: BorderRadius.circular(13.r),
-                      child: AnimatedContainer(
-                        duration: WorkspaceTokens.fastDuration,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 11.w,
-                          vertical: 7.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? AppColors.lightPurpleColor
-                              : AppColors.whiteColor,
-                          borderRadius: BorderRadius.circular(13.r),
-                          border: Border.all(
-                            color: selected
-                                ? AppColors.primaryColor
-                                : AppColors.bordercl,
-                            width: selected ? 1.4 : 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            WorkspaceAvatar(
-                              name: member.displayName,
-                              initials: member.profile?.initials,
-                              photoUrl: member.profile?.photoUrl,
-                              size: 28.w,
-                            ),
-                            SizedBox(width: 8.w),
-                            Text(
-                              member.displayName,
-                              style: WorkspaceTokens.captionStyle(
-                                context: context,
-                                color: selected
-                                    ? AppColors.primaryColor
-                                    : AppColors.textColor,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
+            else if (_type == WorkspaceHandoffType.leaveProject) ...[
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(12.w),
+                decoration: BoxDecoration(
+                  color: _myUnfinishedTasks.isEmpty
+                      ? AppColors.lightGreenColor
+                      : WorkspaceTokens.softOrange,
+                  borderRadius: BorderRadius.circular(13.r),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      _myUnfinishedTasks.isEmpty
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.warning_amber_rounded,
+                      size: 18.sp,
+                      color: _myUnfinishedTasks.isEmpty
+                          ? AppColors.greenColor
+                          : AppColors.orangeColor,
+                    ),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        _myUnfinishedTasks.isEmpty
+                            ? 'You have no unfinished assigned tasks. The primary leader will review your exit request.'
+                            : '${_myUnfinishedTasks.length} unfinished assigned task${_myUnfinishedTasks.length == 1 ? '' : 's'} will be linked and must be reassigned before your exit can be completed.',
+                        style: WorkspaceTokens.captionStyle(
+                          context: context,
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontWeight: FontWeight.w500,
+                        ).copyWith(height: 1.4),
                       ),
-                    );
-                  },
+                    ),
+                  ],
                 ),
               ),
-            SizedBox(height: 14.h),
-          ],
-          WorkspaceTextField(
-            controller: _title,
-            label: 'Title',
-            hintText: _type == WorkspaceHandoffType.leaveProject
-                ? 'e.g. Stepping back after sprint 2'
-                : 'e.g. Handing over API auth integration',
-          ),
-          SizedBox(height: 12.h),
-          WorkspaceTextField(
-            controller: _description,
-            label: 'Context & next steps',
-            hintText: 'Summarize completed work, open PRs, or blockers',
-            maxLines: 4,
-            minLines: 3,
-          ),
-          if (_type == WorkspaceHandoffType.responsibilityTransfer &&
-              widget.projectTasks.isNotEmpty) ...[
-            SizedBox(height: 14.h),
-            Text(
-              'Link related tasks (optional)',
-              style: WorkspaceTokens.captionStyle(
-                context: context,
-                color: Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.w600,
-                fontSize: 12.sp,
+              SizedBox(height: 14.h),
+            ] else ...[
+              Text(
+                'Recipient',
+                style: WorkspaceTokens.captionStyle(
+                  context: context,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12.sp,
+                ),
               ),
+              SizedBox(height: 8.h),
+              if (_receivers.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: WorkspaceTokens.softSlate,
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Text(
+                    'No other team members are available to receive a transfer yet.',
+                    style: WorkspaceTokens.captionStyle(context: context),
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 54.h,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _receivers.length,
+                    separatorBuilder: (_, _) => SizedBox(width: 8.w),
+                    itemBuilder: (_, index) {
+                      final member = _receivers[index];
+                      final selected = _receiverId == member.userId;
+                      return InkWell(
+                        onTap: () =>
+                            setState(() => _receiverId = member.userId),
+                        borderRadius: BorderRadius.circular(13.r),
+                        child: AnimatedContainer(
+                          duration: WorkspaceTokens.fastDuration,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 11.w,
+                            vertical: 7.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? AppColors.lightPurpleColor
+                                : AppColors.whiteColor,
+                            borderRadius: BorderRadius.circular(13.r),
+                            border: Border.all(
+                              color: selected
+                                  ? AppColors.primaryColor
+                                  : AppColors.bordercl,
+                              width: selected ? 1.4 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              WorkspaceAvatar(
+                                name: member.displayName,
+                                initials: member.profile?.initials,
+                                photoUrl: member.profile?.photoUrl,
+                                size: 28.w,
+                              ),
+                              SizedBox(width: 8.w),
+                              Text(
+                                member.displayName,
+                                style: WorkspaceTokens.captionStyle(
+                                  context: context,
+                                  color: selected
+                                      ? AppColors.primaryColor
+                                      : AppColors.textColor,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              SizedBox(height: 14.h),
+            ],
+            WorkspaceTextField(
+              controller: _title,
+              label: 'Title',
+              hintText: _type == WorkspaceHandoffType.leaveProject
+                  ? 'e.g. Stepping back after sprint 2'
+                  : 'e.g. Handing over API auth integration',
             ),
-            SizedBox(height: 8.h),
-            Wrap(
-              spacing: 6.w,
-              runSpacing: 6.h,
-              children: widget.projectTasks.take(8).map((task) {
-                final selected = _selectedTaskIds.contains(task.id);
-                return WorkspaceTagPill(
-                  label: task.title,
-                  color: selected
-                      ? AppColors.whiteColor
-                      : AppColors.primaryColor,
-                  backgroundColor: selected
-                      ? AppColors.primaryColor
-                      : AppColors.lightPurpleColor,
-                  onTap: () => setState(() {
-                    if (selected) {
-                      _selectedTaskIds.remove(task.id);
-                    } else {
-                      _selectedTaskIds.add(task.id);
-                    }
-                  }),
-                );
-              }).toList(),
+            SizedBox(height: 12.h),
+            WorkspaceTextField(
+              controller: _description,
+              label: 'Context & next steps',
+              hintText: 'Summarize completed work, open PRs, or blockers',
+              maxLines: 4,
+              minLines: 3,
             ),
+            if (_type == WorkspaceHandoffType.responsibilityTransfer &&
+                widget.projectTasks.isNotEmpty) ...[
+              SizedBox(height: 14.h),
+              Text(
+                'Link related tasks (optional)',
+                style: WorkspaceTokens.captionStyle(
+                  context: context,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12.sp,
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Wrap(
+                spacing: 6.w,
+                runSpacing: 6.h,
+                children: widget.projectTasks.take(8).map((task) {
+                  final selected = _selectedTaskIds.contains(task.id);
+                  return WorkspaceTagPill(
+                    label: task.title,
+                    color: selected
+                        ? AppColors.whiteColor
+                        : AppColors.primaryColor,
+                    backgroundColor: selected
+                        ? AppColors.primaryColor
+                        : AppColors.lightPurpleColor,
+                    onTap: () => setState(() {
+                      if (selected) {
+                        _selectedTaskIds.remove(task.id);
+                      } else {
+                        _selectedTaskIds.add(task.id);
+                      }
+                    }),
+                  );
+                }).toList(),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 
   Future<void> _submit() async {
+    final cubit = context.read<WorkspaceManagementCubit>();
+    if (cubit.state.submitting) return;
     if (_title.text.trim().isEmpty || _description.text.trim().isEmpty) {
       setState(
         () => _validationError = 'Please add a title and handoff context.',
@@ -597,7 +616,6 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
         ? _myUnfinishedTasks.map((t) => t.id).toList()
         : _selectedTaskIds.toList();
 
-    final cubit = context.read<WorkspaceManagementCubit>();
     await cubit.createHandoff(
       WorkspaceHandoff(
         id: '',
@@ -613,9 +631,15 @@ class _CreateHandoffSheetState extends State<_CreateHandoffSheet> {
     );
     if (!mounted) return;
     if (cubit.state.error != null) {
-      setState(() => _validationError = cubit.state.error);
+      final error = cubit.state.error;
+      cubit.clearFeedback();
+      setState(() => _validationError = error);
       return;
     }
+    final message =
+        cubit.state.successMessage ?? 'Your handoff is ready for review.';
+    cubit.clearFeedback();
+    widget.onCompleted(message);
     Navigator.pop(context);
   }
 }
@@ -806,7 +830,7 @@ class _HandoffCard extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
             decoration: BoxDecoration(
-              color: WorkspaceTokens.softSurfaceTint,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Row(

@@ -27,6 +27,9 @@ import 'terms_screen.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
+  String _label(BuildContext context, String english, String arabic) =>
+      Localizations.localeOf(context).languageCode == 'ar' ? arabic : english;
+
   void _navigateTo(BuildContext context, Widget screen) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
@@ -71,8 +74,6 @@ class SettingsScreen extends StatelessWidget {
       }
 
       return false;
-    } finally {
-      await authCubit.close();
     }
   }
 
@@ -96,7 +97,7 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     Center(
                       child: Text(
-                        'Settings',
+                        _label(context, 'Settings', 'الإعدادات'),
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 16,
@@ -106,8 +107,8 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
 
-                    Positioned(
-                      left: 20,
+                    PositionedDirectional(
+                      start: 20,
                       child: Container(
                         width: 40,
                         height: 40,
@@ -143,11 +144,11 @@ class SettingsScreen extends StatelessWidget {
 
                       // Account
                       SettingsGroup(
-                        title: 'Account',
+                        title: _label(context, 'Account', 'الحساب'),
                         children: [
                           SettingsItem(
                             icon: Icons.person_outline,
-                            title: 'Account',
+                            title: _label(context, 'Account', 'الحساب'),
                             iconBackground: semantic.selectedSurface,
                             iconColor: semantic.selected,
                             onTap: () =>
@@ -155,7 +156,11 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           SettingsItem(
                             icon: Icons.lock_outline,
-                            title: 'Privacy and security',
+                            title: _label(
+                              context,
+                              'Privacy and security',
+                              'الخصوصية والأمان',
+                            ),
                             iconBackground: semantic.success.withValues(
                               alpha: 0.14,
                             ),
@@ -167,7 +172,11 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           SettingsItem(
                             icon: Icons.notifications_none,
-                            title: 'Notifications',
+                            title: _label(
+                              context,
+                              'Notifications',
+                              'الإشعارات',
+                            ),
                             iconBackground: semantic.warning.withValues(
                               alpha: 0.14,
                             ),
@@ -184,12 +193,16 @@ class SettingsScreen extends StatelessWidget {
 
                       // Preferences
                       SettingsGroup(
-                        title: 'Preferences',
+                        title: _label(context, 'Preferences', 'التفضيلات'),
                         children: [
                           SettingsItem(
                             icon: Icons.language,
-                            title: 'Language',
-                            trailingText: 'English',
+                            title: _label(context, 'Language', 'اللغة'),
+                            trailingText:
+                                Localizations.localeOf(context).languageCode ==
+                                    'ar'
+                                ? 'العربية'
+                                : 'English',
                             iconBackground: semantic.selectedSurface,
                             iconColor: semantic.selected,
                             onTap: () =>
@@ -197,7 +210,11 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           SettingsItem(
                             icon: Icons.accessibility_new,
-                            title: 'Appearance and accessibility',
+                            title: _label(
+                              context,
+                              'Appearance and accessibility',
+                              'المظهر وإمكانية الوصول',
+                            ),
                             iconBackground: semantic.warning.withValues(
                               alpha: 0.14,
                             ),
@@ -212,11 +229,15 @@ class SettingsScreen extends StatelessWidget {
 
                       // Support
                       SettingsGroup(
-                        title: 'Support',
+                        title: _label(context, 'Support', 'الدعم'),
                         children: [
                           SettingsItem(
                             icon: Icons.help_outline,
-                            title: 'Help and support',
+                            title: _label(
+                              context,
+                              'Help and support',
+                              'المساعدة والدعم',
+                            ),
                             iconBackground: semantic.error.withValues(
                               alpha: 0.14,
                             ),
@@ -226,7 +247,11 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           SettingsItem(
                             icon: Icons.description_outlined,
-                            title: 'Terms and conditions',
+                            title: _label(
+                              context,
+                              'Terms and conditions',
+                              'الشروط والأحكام',
+                            ),
                             iconBackground: semantic.selectedSurface,
                             iconColor: semantic.selected,
                             onTap: () =>
@@ -234,8 +259,7 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           SettingsItem(
                             icon: Icons.info_outline,
-                            title: 'About Teamna',
-                            trailingText: 'v1.0.0',
+                            title: _label(context, 'About Teamna', 'حول تيمنا'),
                             iconBackground: semantic.warning.withValues(
                               alpha: 0.14,
                             ),

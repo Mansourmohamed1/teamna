@@ -52,12 +52,14 @@ class TaskUseCases {
     required String authorId,
     required String content,
     String? parentCommentId,
+    String? requestId,
   }) => _repository.addComment(
     projectId: projectId,
     taskId: taskId,
     authorId: authorId,
     content: content,
     parentCommentId: parentCommentId,
+    requestId: requestId,
   );
   Future<void> archiveTask({
     required String projectId,
@@ -88,12 +90,14 @@ class TaskUseCases {
     required String projectId,
     required String taskId,
     required String userId,
+    required String submissionId,
     required String notes,
     required List<TaskAttachmentModel> attachments,
   }) => _repository.submitTaskForReview(
     projectId: projectId,
     taskId: taskId,
     userId: userId,
+    submissionId: submissionId,
     notes: notes,
     attachments: attachments,
   );

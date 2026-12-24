@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:t2mna/features/project_chat/presentation/personal_messages_screen.dart';
+import 'package:t2mna/features/project_chat/presentation/direct_chat_screen.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -199,6 +203,16 @@ class HomeView extends StatelessWidget {
                         photoUrl: summary.userPhotoUrl,
                         contextualSubtitle: summary.contextualSubtitle,
                         attentionCount: summary.whatsNextItems.length,
+                        onMessagesTap: () {
+                          final uid = FirebaseAuth.instance.currentUser?.uid;
+                          if (uid == null) return;
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  PersonalMessagesScreen(currentUid: uid),
+                            ),
+                          );
+                        },
                         onNotificationTap: () =>
                             _openUpdatesSheet(context, summary),
                       ),
@@ -216,16 +230,24 @@ class HomeView extends StatelessWidget {
                         ),
                       ),
                     ],
-                    SizedBox(height: 18.h),
-                    Padding(
-                      padding: EdgeInsetsDirectional.only(start: horizontalPad),
-                      child: HomeHeroBanner(
-                        slides: HomeHeroSlide.defaultCampaignSlides(
-                          onSlideTap: () => _openExplore(context),
-                        ),
+                    SizedBox(height: 22.h),
+                    HomeHeroBanner(
+                      slides: HomeHeroSlide.defaultCampaignSlides(
+                        onSlideTap: () => _openExplore(context),
                       ),
+                      autoPlay: false,
                     ),
-                    SizedBox(height: 24.h),
+                    SizedBox(height: 22.h),
+                    FeaturedProjectsSection(
+                      projects: summary.featuredProjects,
+                      errorMessage: summary.sectionErrors.featuredProjectsError,
+                      onRetry: () =>
+                          cubit.loadHomeData(showLoadingIfEmpty: false),
+                      onExploreAll: () => _openExplore(context),
+                      onViewProject: (project) =>
+                          _openFeaturedProject(context, project),
+                    ).animate().fadeIn(delay: 120.ms, duration: 240.ms),
+                    SizedBox(height: 26.h),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: horizontalPad),
                       child: Column(
@@ -271,21 +293,26 @@ class HomeView extends StatelessWidget {
                             ),
                           ).animate().fadeIn(delay: 90.ms, duration: 240.ms),
                           SizedBox(height: 26.h),
-                          FeaturedProjectsSection(
-                            projects: summary.featuredProjects,
-                            errorMessage:
-                                summary.sectionErrors.featuredProjectsError,
-                            onRetry: () =>
-                                cubit.loadHomeData(showLoadingIfEmpty: false),
-                            onExploreAll: () => _openExplore(context),
-                            onViewProject: (project) =>
-                                _openFeaturedProject(context, project),
-                          ).animate().fadeIn(delay: 120.ms, duration: 240.ms),
-                          SizedBox(height: 26.h),
                           PeopleRecommendationsSection(
                             people: summary.peopleRecommendations,
+                            currentUid: Firebase.apps.isEmpty
+                                ? null
+                                : FirebaseAuth.instance.currentUser?.uid,
                             onPersonTap: (person) =>
                                 _openPublicProfile(context, person),
+                            onMessage: (person) {
+                              final uid =
+                                  FirebaseAuth.instance.currentUser?.uid;
+                              if (uid == null || uid == person.userId) return;
+                              DirectChatScreen.open(
+                                context,
+                                peerUid: person.userId,
+                                peerName: person.displayName,
+                                peerPhotoUrl: person.photoUrl,
+                              );
+                            },
+                            onInvite: (person) =>
+                                showInviteToProjectSheet(context, person),
                             onViewAllTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) =>

@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum NotificationCategory { all, unread, projects, tasks, team }
+enum NotificationCategory { all, unread, archived, projects, tasks, team }
 
 enum NotificationType {
   applicationCreated,
@@ -96,6 +96,9 @@ class AppNotificationEntity extends Equatable {
     required this.createdAt,
     required this.isRead,
     this.readAt,
+    this.isArchived = false,
+    this.archivedAt,
+    this.deletedAt,
     this.actorId,
     this.actorName,
     this.projectId,
@@ -117,6 +120,9 @@ class AppNotificationEntity extends Equatable {
   final DateTime createdAt;
   final bool isRead;
   final DateTime? readAt;
+  final bool isArchived;
+  final DateTime? archivedAt;
+  final DateTime? deletedAt;
   final String? actorId;
   final String? actorName;
   final String? projectId;
@@ -128,7 +134,13 @@ class AppNotificationEntity extends Equatable {
   final String? navigationTarget;
   final String? eventId;
 
-  AppNotificationEntity copyWith({bool? isRead, DateTime? readAt}) {
+  AppNotificationEntity copyWith({
+    bool? isRead,
+    DateTime? readAt,
+    bool? isArchived,
+    DateTime? archivedAt,
+    DateTime? deletedAt,
+  }) {
     return AppNotificationEntity(
       id: id,
       recipientId: recipientId,
@@ -139,6 +151,9 @@ class AppNotificationEntity extends Equatable {
       createdAt: createdAt,
       isRead: isRead ?? this.isRead,
       readAt: readAt ?? this.readAt,
+      isArchived: isArchived ?? this.isArchived,
+      archivedAt: archivedAt ?? this.archivedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
       actorId: actorId,
       actorName: actorName,
       projectId: projectId,
@@ -163,6 +178,9 @@ class AppNotificationEntity extends Equatable {
     createdAt,
     isRead,
     readAt,
+    isArchived,
+    archivedAt,
+    deletedAt,
     actorId,
     actorName,
     projectId,

@@ -33,11 +33,17 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteMyAccount = exports.notifyTeamWhenMeetingReady = exports.processMeetingReminders = exports.updateMeetingWithGoogleCalendar = exports.cancelMeetingWithGoogleCalendar = exports.createMeetingWithGoogleMeet = exports.googleConnectionStatus = exports.disconnectGoogleCalendar = exports.googleAuthCallback = exports.googleAuthUrl = void 0;
+exports.deleteMyAccount = exports.notifyTeamWhenMeetingReady = exports.processMeetingReminders = exports.acceptProjectInvitation = exports.upsertProjectRole = exports.deleteProjectRole = exports.removeProjectMember = exports.transferProjectOwnership = exports.updateMeetingWithGoogleCalendar = exports.cancelMeetingWithGoogleCalendar = exports.createMeetingWithGoogleMeet = exports.googleConnectionStatus = exports.disconnectGoogleCalendar = exports.googleAuthCallback = exports.googleAuthUrl = exports.getProfileCv = void 0;
 const admin = __importStar(require("firebase-admin"));
 const https_1 = require("firebase-functions/v2/https");
+var profileCv_1 = require("./profileCv");
+Object.defineProperty(exports, "getProfileCv", { enumerable: true, get: function () { return profileCv_1.getProfileCv; } });
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const firestore_1 = require("firebase-functions/v2/firestore");
+const ownershipTransfer_1 = require("./ownershipTransfer");
+const memberRemoval_1 = require("./memberRemoval");
+const invitationAcceptance_1 = require("./invitationAcceptance");
+const projectRoleManagement_1 = require("./projectRoleManagement");
 const googleapis_1 = require("googleapis");
 const googleCalendarService_1 = require("./googleCalendarService");
 if (!admin.apps.length) {
@@ -222,6 +228,145 @@ exports.updateMeetingWithGoogleCalendar = (0, https_1.onRequest)(async (req, res
         const msg = err instanceof Error ? err.message : 'UPDATE_MEETING_FAILED';
         const status = msg.startsWith('FORBIDDEN') ? 403 : msg === 'UNAUTHENTICATED' ? 401 : 400;
         res.status(status).json({ error: msg });
+    }
+});
+exports.transferProjectOwnership = (0, https_1.onRequest)({ region: 'us-central1' }, async (req, res) => {
+    if (req.method !== 'POST') {
+        res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+        return;
+    }
+    try {
+        const actorUid = await requireUid(req.headers.authorization);
+        const result = await (0, ownershipTransfer_1.transferProjectOwnership)(db, {
+            projectId: String(req.body?.projectId ?? ''),
+            actorUid,
+            targetUid: String(req.body?.targetUid ?? ''),
+            idempotencyKey: String(req.body?.idempotencyKey ?? ''),
+        });
+        res.status(200).json(result);
+    }
+    catch (err) {
+        const message = err instanceof Error ? err.message : 'OWNERSHIP_TRANSFER_FAILED';
+        const status = message === 'UNAUTHENTICATED' ? 401
+            : message === 'PROJECT_NOT_FOUND' ? 404
+                : message === 'IDEMPOTENCY_KEY_CONFLICT' ? 409
+                    : message.startsWith('NOT_') || message.startsWith('TRANSFER_TARGET_') ? 403
+                        : 400;
+        res.status(status).json({ error: message });
+    }
+});
+exports.removeProjectMember = (0, https_1.onRequest)({ region: 'us-central1' }, async (req, res) => {
+    if (req.method !== 'POST') {
+        res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+        return;
+    }
+    try {
+        const actorUid = await requireUid(req.headers.authorization);
+        const result = await (0, memberRemoval_1.removeProjectMember)(db, {
+            projectId: String(req.body?.projectId ?? ''),
+            actorUid,
+            memberUid: String(req.body?.memberUid ?? ''),
+        });
+        res.status(200).json(result);
+    }
+    catch (err) {
+        const message = err instanceof Error ? err.message : 'MEMBER_REMOVAL_FAILED';
+        const status = message === 'UNAUTHENTICATED' ? 401
+            : message === 'PROJECT_NOT_FOUND' || message === 'PROJECT_MEMBER_NOT_FOUND' ||
+                message === 'ACTIVE_PROJECT_MEMBER_NOT_FOUND' ? 404
+                : message === 'MEMBER_MANAGEMENT_NOT_ALLOWED' ? 403
+                    : 400;
+        res.status(status).json({ error: message });
+    }
+});
+exports.deleteProjectRole = (0, https_1.onRequest)({ region: 'us-central1' }, async (req, res) => {
+    if (req.method !== 'POST') {
+        res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+        return;
+    }
+    try {
+        const actorUid = await requireUid(req.headers.authorization);
+        const result = await (0, projectRoleManagement_1.deleteProjectRole)(db, {
+            projectId: String(req.body?.projectId ?? ''),
+            roleId: String(req.body?.roleId ?? ''),
+            actorUid,
+        });
+        res.status(200).json(result);
+    }
+    catch (err) {
+        const message = err instanceof Error ? err.message : 'ROLE_DELETE_FAILED';
+        const status = message === 'UNAUTHENTICATED' ? 401
+            : message === 'PROJECT_NOT_FOUND' || message === 'ROLE_NOT_FOUND' ? 404
+                : message === 'ROLE_MANAGEMENT_NOT_ALLOWED' ? 403
+                    : message === 'ROLE_HAS_MEMBERS' ||
+                        message === 'ROLE_HAS_PENDING_APPLICATIONS' ? 409
+                        : 400;
+        res.status(status).json({ error: message });
+    }
+});
+exports.upsertProjectRole = (0, https_1.onRequest)({ region: 'us-central1' }, async (req, res) => {
+    if (req.method !== 'POST') {
+        res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+        return;
+    }
+    try {
+        const actorUid = await requireUid(req.headers.authorization);
+        const result = await (0, projectRoleManagement_1.upsertProjectRole)(db, {
+            projectId: String(req.body?.projectId ?? ''),
+            roleId: String(req.body?.roleId ?? ''),
+            actorUid,
+            title: String(req.body?.title ?? ''),
+            subtitle: String(req.body?.subtitle ?? ''),
+            category: String(req.body?.category ?? ''),
+            totalSeats: Number(req.body?.totalSeats),
+            trackId: req.body?.trackId == null ? undefined : String(req.body.trackId),
+            templateId: req.body?.templateId == null ? undefined : String(req.body.templateId),
+            sourceSpecializationIds: Array.isArray(req.body?.sourceSpecializationIds)
+                ? req.body.sourceSpecializationIds.map((value) => String(value))
+                : undefined,
+            isManuallyModified: typeof req.body?.isManuallyModified === 'boolean'
+                ? req.body.isManuallyModified
+                : undefined,
+            skills: Array.isArray(req.body?.skills) ? req.body.skills : [],
+        });
+        res.status(200).json(result);
+    }
+    catch (err) {
+        const message = err instanceof Error ? err.message : 'ROLE_SAVE_FAILED';
+        const status = message === 'UNAUTHENTICATED' ? 401
+            : message === 'PROJECT_NOT_FOUND' ? 404
+                : message === 'ROLE_MANAGEMENT_NOT_ALLOWED' ? 403
+                    : message === 'ROLE_HAS_PENDING_APPLICATIONS' ||
+                        message === 'ROLE_CAPACITY_BELOW_OCCUPANCY' ? 409
+                        : 400;
+        res.status(status).json({ error: message });
+    }
+});
+exports.acceptProjectInvitation = (0, https_1.onRequest)({ region: 'us-central1' }, async (req, res) => {
+    if (req.method !== 'POST') {
+        res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+        return;
+    }
+    try {
+        const actorUid = await requireUid(req.headers.authorization);
+        const result = await (0, invitationAcceptance_1.acceptProjectInvitation)(db, {
+            projectId: String(req.body?.projectId ?? ''),
+            inviteId: String(req.body?.inviteId ?? ''),
+            actorUid,
+        });
+        res.status(200).json(result);
+    }
+    catch (err) {
+        const message = err instanceof Error ? err.message : 'INVITATION_ACCEPTANCE_FAILED';
+        const status = message === 'UNAUTHENTICATED' ? 401
+            : message === 'PROJECT_NOT_FOUND' || message === 'INVITATION_NOT_FOUND' ? 404
+                : message === 'ALREADY_PROJECT_MEMBER' || message === 'INVITATION_EXHAUSTED' ||
+                    message === 'INVITATION_NOT_ACTIVE' || message === 'INVITATION_EXPIRED' ||
+                    message === 'PROJECT_FULL' || message === 'ROLE_FULL' ||
+                    message === 'INVITED_ROLE_UNAVAILABLE' || message === 'PROJECT_NOT_ACCEPTING_INVITATIONS' ||
+                    message === 'INVITATION_MEMBERSHIP_INACTIVE' ? 409
+                    : 400;
+        res.status(status).json({ error: message });
     }
 });
 exports.processMeetingReminders = (0, scheduler_1.onSchedule)('every 5 minutes', async () => {

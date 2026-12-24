@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/widgets/profile_photo_preview.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -23,34 +24,38 @@ class DeveloperAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = photoUrl?.trim() ?? '';
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: size.w,
-      height: size.w,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: isDark
-            ? context.appColors.selectedSurface
-            : AppColors.lightPurpleColor,
-        border: Border.all(
+    return ProfilePhotoPreview(
+      photoUrl: url,
+      child: Container(
+        width: size.w,
+        height: size.w,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
           color: isDark
-              ? context.appColors.border
-              : AppColors.whiteColor.withValues(alpha: 0.85),
-          width: 1.5,
+              ? context.appColors.selectedSurface
+              : AppColors.lightPurpleColor,
+          border: Border.all(
+            color: isDark
+                ? context.appColors.border
+                : AppColors.whiteColor.withValues(alpha: 0.85),
+            width: 1.5,
+          ),
         ),
+        clipBehavior: Clip.antiAlias,
+        alignment: Alignment.center,
+        child: url.isNotEmpty
+            ? CachedNetworkImage(
+                imageUrl: url,
+                width: size.w,
+                height: size.w,
+                fit: BoxFit.cover,
+                placeholder: (_, _) =>
+                    _Initials(initials: initials, size: size),
+                errorWidget: (_, _, _) =>
+                    _Initials(initials: initials, size: size),
+              )
+            : _Initials(initials: initials, size: size),
       ),
-      clipBehavior: Clip.antiAlias,
-      alignment: Alignment.center,
-      child: url.isNotEmpty
-          ? CachedNetworkImage(
-              imageUrl: url,
-              width: size.w,
-              height: size.w,
-              fit: BoxFit.cover,
-              placeholder: (_, _) => _Initials(initials: initials, size: size),
-              errorWidget: (_, _, _) =>
-                  _Initials(initials: initials, size: size),
-            )
-          : _Initials(initials: initials, size: size),
     );
   }
 }

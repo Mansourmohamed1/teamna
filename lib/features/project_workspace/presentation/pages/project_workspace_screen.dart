@@ -11,6 +11,8 @@ import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+import 'package:t2mna/features/project_workspace/domain/project_lifecycle.dart';
+import 'package:t2mna/features/project_workspace/domain/workspace_permission_policy.dart';
 import 'package:t2mna/features/project_workspace/data/repo/project_workspace_repo_imp.dart';
 import 'package:t2mna/features/project_workspace/domain/usecase/project_workspace_usecase.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/project_workspace_cubit_cubit.dart';
@@ -36,6 +38,7 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
   String? _userId;
   String _query = '';
   _WorkspaceListFilter _filter = _WorkspaceListFilter.all;
+  WorkspaceProjectTab _tab = WorkspaceProjectTab.active;
 
   @override
   void initState() {
@@ -66,11 +69,16 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
 
   bool _isLeaderFor(ProjectWorkspaceModel project) {
     final uid = _userId ?? '';
-    final membership = project.members[uid];
-    return project.createdByUserId == uid ||
-        membership?.role == 'leader' ||
-        membership?.leadershipRole == 'leader' ||
-        membership?.leadershipRole == 'coLeader';
+    final member = WorkspacePermissionPolicy.resolveMember(
+      project,
+      const [],
+      uid,
+    );
+    return WorkspacePermissionPolicy.canAccessLeadershipWorkspace(
+      project,
+      member,
+      uid,
+    );
   }
 
   @override
@@ -94,11 +102,17 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
             child: _userId == null || _userId!.isEmpty
                 ? Padding(
                     padding: EdgeInsets.all(AppDesign.padding),
-                    child: const Center(
+                    child: Center(
                       child: WorkspaceEmptyState(
                         icon: Icons.lock_outline_rounded,
-                        title: 'Sign in to open your workspace',
-                        subtitle: 'Log in to view the projects you lead or collaborate on.',
+                        title:
+                            Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'سجّل الدخول لفتح مساحة العمل'
+                            : 'Sign in to open your workspace',
+                        subtitle:
+                            Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'سجّل الدخول لعرض المشاريع التي تقودها أو تشارك فيها.'
+                            : 'Log in to view the projects you lead or collaborate on.',
                       ),
                     ),
                   )
@@ -110,6 +124,11 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
                       final allProjects = state is ProjectWorkspaceCubitSuccess
                           ? state.projects
                           : const <ProjectWorkspaceModel>[];
+                      final tabProjects = allProjects
+                          .where((p) => workspaceProjectTab(p.status) == _tab)
+                          .toList();
+                      final isArabic =
+                          Localizations.localeOf(context).languageCode == 'ar';
 
                       return Column(
                         children: [
@@ -118,8 +137,25 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
                             isLoaded: state is ProjectWorkspaceCubitSuccess,
                             onRefresh: _onRefresh,
                           ),
+                          if (state is ProjectWorkspaceCubitSuccess) ...[
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: AppDesign.padding,
+                              ),
+                              child: _LifecycleTabs(
+                                selected: _tab,
+                                onChanged: (tab) => setState(() {
+                                  _tab = tab;
+                                  _filter = _WorkspaceListFilter.all;
+                                  _query = '';
+                                  _searchController.clear();
+                                }),
+                              ),
+                            ),
+                            SizedBox(height: 12.h),
+                          ],
                           if (state is ProjectWorkspaceCubitSuccess &&
-                              allProjects.isNotEmpty) ...[
+                              tabProjects.isNotEmpty) ...[
                             Padding(
                               padding: EdgeInsets.symmetric(
                                 horizontal: AppDesign.padding,
@@ -127,8 +163,9 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
                               child: WorkspaceSearchField(
                                 controller: _searchController,
                                 query: _query,
-                                hintText:
-                                    'Search projects, domain, or stack...',
+                                hintText: isArabic
+                                    ? 'ابحث عن المشاريع أو المجال أو التقنيات...'
+                                    : 'Search projects, domain, or stack...',
                                 onChanged: (value) =>
                                     setState(() => _query = value),
                               ),
@@ -144,18 +181,18 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
                               items: [
                                 WorkspaceFilterItem(
                                   value: _WorkspaceListFilter.all,
-                                  label: 'All',
-                                  count: allProjects.length,
+                                  label: isArabic ? 'الكل' : 'All',
+                                  count: tabProjects.length,
                                 ),
                                 WorkspaceFilterItem(
                                   value: _WorkspaceListFilter.leading,
-                                  label: 'Leading',
-                                  count: allProjects.where(_isLeaderFor).length,
+                                  label: isArabic ? 'قيادة' : 'Leading',
+                                  count: tabProjects.where(_isLeaderFor).length,
                                 ),
                                 WorkspaceFilterItem(
                                   value: _WorkspaceListFilter.member,
-                                  label: 'Member',
-                                  count: allProjects
+                                  label: isArabic ? 'عضو' : 'Member',
+                                  count: tabProjects
                                       .where((p) => !_isLeaderFor(p))
                                       .length,
                                 ),
@@ -175,6 +212,7 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
   }
 
   Widget _buildBody(BuildContext context, ProjectWorkspaceCubitState state) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     if (state is ProjectWorkspaceCubitLoading ||
         state is ProjectWorkspaceCubitInitial) {
       return WorkspaceLoadingSkeleton(
@@ -207,7 +245,10 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
     }
 
     if (state is ProjectWorkspaceCubitSuccess) {
-      if (state.projects.isEmpty) {
+      final tabProjects = state.projects
+          .where((p) => workspaceProjectTab(p.status) == _tab)
+          .toList();
+      if (tabProjects.isEmpty) {
         return RefreshIndicator(
           color: AppColors.primaryColor,
           onRefresh: _onRefresh,
@@ -216,10 +257,32 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
             padding: EdgeInsets.all(AppDesign.padding),
             children: [
               SizedBox(height: 36.h),
-              const WorkspaceEmptyState(
-                icon: Icons.workspaces_outline,
-                title: 'No Projects Yet',
-                subtitle: 'Projects you create or join through applications will appear here.',
+              WorkspaceEmptyState(
+                icon: switch (_tab) {
+                  WorkspaceProjectTab.active => Icons.workspaces_outline,
+                  WorkspaceProjectTab.completed => Icons.history_rounded,
+                  WorkspaceProjectTab.archived => Icons.archive_outlined,
+                },
+                title: switch (_tab) {
+                  WorkspaceProjectTab.active =>
+                    isArabic ? 'لا توجد مشاريع نشطة' : 'No active projects',
+                  WorkspaceProjectTab.completed =>
+                    isArabic
+                        ? 'لا توجد مشاريع مكتملة'
+                        : 'No completed projects',
+                  WorkspaceProjectTab.archived =>
+                    isArabic ? 'لا توجد مشاريع مؤرشفة' : 'No archived projects',
+                },
+                subtitle: switch (_tab) {
+                  WorkspaceProjectTab.active =>
+                    isArabic
+                        ? 'ستظهر هنا المشاريع التي تنشئها أو تنضم إليها أثناء تنفيذها.'
+                        : 'Projects you create or join will appear here while they are in progress.',
+                  WorkspaceProjectTab.completed =>
+                    isArabic ? 'ستبقى المشاريع المكتملة هنا للرجوع إليها.' : 'Completed projects will remain available here for your records.',
+                  WorkspaceProjectTab.archived =>
+                    isArabic ? 'تبقى المشاريع المؤرشفة هنا ضمن سجل المشروع.' : 'Archived projects remain available here for project history.',
+                },
               ),
             ],
           ),
@@ -227,7 +290,7 @@ class ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
       }
 
       final q = _query.trim().toLowerCase();
-      final filtered = state.projects.where((project) {
+      final filtered = tabProjects.where((project) {
         if (_filter == _WorkspaceListFilter.leading && !_isLeaderFor(project)) {
           return false;
         }
@@ -333,6 +396,7 @@ class _WorkspaceHubHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppDesign.padding,
@@ -351,7 +415,7 @@ class _WorkspaceHubHeader extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        'Project Workspace',
+                        isArabic ? 'مساحة عمل المشاريع' : 'Project Workspace',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyles.headline2.copyWith(
@@ -390,7 +454,9 @@ class _WorkspaceHubHeader extends StatelessWidget {
                 ),
                 SizedBox(height: 2.h),
                 Text(
-                  'Collaborate across your active projects',
+                  isArabic
+                      ? 'مشاريعك النشطة وسجل مشاريعك'
+                      : 'Your active projects and project history',
                   style: WorkspaceTokens.captionStyle(
                     context: context,
                     fontSize: 12.sp,
@@ -401,7 +467,7 @@ class _WorkspaceHubHeader extends StatelessWidget {
           ),
           SizedBox(width: 10.w),
           Tooltip(
-            message: 'Refresh projects',
+            message: isArabic ? 'تحديث المشاريع' : 'Refresh projects',
             child: Material(
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(13.r),
@@ -426,6 +492,75 @@ class _WorkspaceHubHeader extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LifecycleTabs extends StatelessWidget {
+  const _LifecycleTabs({required this.selected, required this.onChanged});
+
+  final WorkspaceProjectTab selected;
+  final ValueChanged<WorkspaceProjectTab> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final colors = Theme.of(context).colorScheme;
+    final items = [
+      (WorkspaceProjectTab.active, arabic ? 'النشطة' : 'Active'),
+      (WorkspaceProjectTab.completed, arabic ? 'المكتملة' : 'Completed'),
+      (WorkspaceProjectTab.archived, arabic ? 'المؤرشفة' : 'Archived'),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colors.surface.withValues(alpha: 0.90),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          for (final item in items)
+            Expanded(
+              child: Semantics(
+                selected: selected == item.$1,
+                button: true,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => onChanged(item.$1),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: selected == item.$1
+                            ? colors.primary
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        item.$2,
+                        style: TextStyle(
+                          fontFamily: AppFonts.Poppins,
+                          fontSize: 12.5,
+                          fontWeight: selected == item.$1
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          color: selected == item.$1
+                              ? colors.onPrimary
+                              : colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -126,9 +126,22 @@ class MeetingRoomRemoteDataSourceImpl implements MeetingRoomRemoteDataSource {
       final organizerId = (data['organizerId'] ?? '').toString();
       final isOwner =
           (projectSnap.data()?['createdByUserId'] ?? '').toString() == actorId;
+      var canManageByPermission = false;
       if (!isOwner && organizerId != actorId) {
+        final actorMemberSnap = await transaction.get(
+          projectRef.collection('members').doc(actorId),
+        );
+        final actorMember = actorMemberSnap.data();
+        final permissions = Map<String, dynamic>.from(
+          actorMember?['permissions'] as Map? ?? const <String, dynamic>{},
+        );
+        canManageByPermission =
+            actorMember?['leadershipRole'] == 'coLeader' &&
+            permissions['manageMeetings'] == true;
+      }
+      if (!isOwner && organizerId != actorId && !canManageByPermission) {
         throw Exception(
-          'Only the meeting organizer or project leader can update status.',
+          'Only the meeting organizer, project leader, or an authorized co-leader can update status.',
         );
       }
       final current = WorkspaceMeetingModel.fromMap(meetingId, data).status;

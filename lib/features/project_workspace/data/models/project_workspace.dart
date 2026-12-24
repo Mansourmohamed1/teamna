@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:t2mna/core/shared/project_image_resolver.dart';
+import 'package:t2mna/features/create_team/domain/entities/tech_catalog_entity.dart';
 
 enum EffectiveRecruitmentState { scheduled, open, paused, closed }
 
@@ -11,6 +12,7 @@ class ProjectWorkspaceModel {
   final String domainId;
   final String status;
   final String recruitmentStatus;
+  final bool acceptingApplications;
   final DateTime? recruitmentOpensAt;
   final DateTime? recruitmentDeadline;
   final bool allowFriendInvites;
@@ -38,6 +40,7 @@ class ProjectWorkspaceModel {
     required this.domainId,
     required this.status,
     this.recruitmentStatus = 'open',
+    this.acceptingApplications = true,
     this.recruitmentOpensAt,
     this.recruitmentDeadline,
     this.allowFriendInvites = true,
@@ -59,11 +62,11 @@ class ProjectWorkspaceModel {
 
     final rawStatus = (map['status'] ?? '').toString();
     final rawRecruitment = (map['recruitmentStatus'] ?? '').toString().trim();
-    final legacyAccepting = map['acceptingApplications'];
+    final acceptingApplications = map['acceptingApplications'] != false;
     final normalizedRecruitment = rawRecruitment.isNotEmpty
         ? rawRecruitment
         : ((rawStatus == 'published' || rawStatus == 'active') &&
-                  legacyAccepting != false
+                  acceptingApplications
               ? 'open'
               : 'closed');
 
@@ -75,6 +78,7 @@ class ProjectWorkspaceModel {
       domainId: map['domainId'] ?? '',
       status: rawStatus,
       recruitmentStatus: normalizedRecruitment,
+      acceptingApplications: acceptingApplications,
       recruitmentOpensAt: _parseDate(map['recruitmentOpensAt']),
       recruitmentDeadline: _parseDate(
         map['recruitmentDeadline'] ?? map['applicationDeadline'],
@@ -85,10 +89,7 @@ class ProjectWorkspaceModel {
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList(),
-      coverImageUrl: ProjectImageResolver.sanitizeNetworkUrl(
-        (map['coverImage'] ?? map['projectImage'] ?? map['imageUrl'])
-            ?.toString(),
-      ),
+      coverImageUrl: ProjectImageResolver.fromProjectFields(map),
       createdByUserId: map['createdByUserId'] ?? '',
 
       createdAt: _parseDate(map['createdAt']),
@@ -125,13 +126,20 @@ class ProjectWorkspaceModel {
   }
 
   EffectiveRecruitmentState effectiveRecruitmentStateAt(DateTime nowUtc) {
-    final s = status.toLowerCase();
-    if (s == 'completed' || s == 'archived' || s == 'draft') {
+    final s = status.toLowerCase().trim();
+    if (const {
+      'completed',
+      'archived',
+      'draft',
+      'cancelled',
+      'canceled',
+    }.contains(s)) {
       return EffectiveRecruitmentState.closed;
     }
     final r = recruitmentStatus.toLowerCase();
     if (r == 'closed') return EffectiveRecruitmentState.closed;
     if (r == 'paused') return EffectiveRecruitmentState.paused;
+    if (!acceptingApplications) return EffectiveRecruitmentState.closed;
     if (recruitmentDeadline != null &&
         !nowUtc.toUtc().isBefore(recruitmentDeadline!.toUtc())) {
       return EffectiveRecruitmentState.closed;
@@ -158,6 +166,7 @@ class ProjectWorkspaceModel {
       'domainId': domainId,
       'status': status,
       'recruitmentStatus': recruitmentStatus,
+      'acceptingApplications': acceptingApplications,
       if (recruitmentOpensAt != null)
         'recruitmentOpensAt': Timestamp.fromDate(recruitmentOpensAt!.toUtc()),
       if (recruitmentDeadline != null)
@@ -216,6 +225,7 @@ class ProjectCommitmentModel {
 }
 
 class ProjectRequiredRoleModel {
+  final List<ProjectSkillRequirement> skills;
   final String category;
   final int filledSeats;
   final String subtitle;
@@ -223,6 +233,7 @@ class ProjectRequiredRoleModel {
   final int totalSeats;
 
   const ProjectRequiredRoleModel({
+    this.skills = const [],
     required this.category,
     required this.filledSeats,
     required this.subtitle,
@@ -232,6 +243,10 @@ class ProjectRequiredRoleModel {
 
   factory ProjectRequiredRoleModel.fromMap(Map<String, dynamic> map) {
     return ProjectRequiredRoleModel(
+      skills: (map['skills'] is List ? map['skills'] as List : const [])
+          .map(ProjectSkillRequirement.fromDynamic)
+          .where((skill) => skill.name.isNotEmpty)
+          .toList(),
       category: map['category'] ?? '',
       filledSeats: map['filledSeats'] ?? 0,
       subtitle: map['subtitle'] ?? '',
@@ -249,6 +264,7 @@ class ProjectRequiredRoleModel {
       'subtitle': subtitle,
       'title': title,
       'totalSeats': totalSeats,
+      if (skills.isNotEmpty) 'skills': skills.map((s) => s.toMap()).toList(),
     };
   }
 }
@@ -256,16 +272,22 @@ class ProjectRequiredRoleModel {
 class ProjectMemberModel {
   final String userId;
   final String role;
+  final String? roleId;
   final DateTime? joinedAt;
   final String leadershipRole;
   final Map<String, bool> permissions;
+  final String status;
+  final bool isActive;
 
   const ProjectMemberModel({
     required this.userId,
     required this.role,
+    this.roleId,
     this.joinedAt,
     this.leadershipRole = 'member',
     this.permissions = const {},
+    this.status = 'active',
+    this.isActive = true,
   });
 
   factory ProjectMemberModel.fromMap(Map<String, dynamic> map) {
@@ -274,6 +296,9 @@ class ProjectMemberModel {
     return ProjectMemberModel(
       userId: map['userId'] ?? '',
       role: map['role'] ?? '',
+      roleId: (map['roleId'] ?? '').toString().trim().isEmpty
+          ? null
+          : map['roleId'].toString().trim(),
       leadershipRole:
           map['leadershipRole'] ??
           ((map['role'] ?? '').toString().toLowerCase() == 'leader'
@@ -282,6 +307,8 @@ class ProjectMemberModel {
       permissions: Map<String, dynamic>.from(
         map['permissions'] ?? const <String, dynamic>{},
       ).map((key, value) => MapEntry(key, value == true)),
+      status: (map['status'] ?? 'active').toString(),
+      isActive: map['isActive'] != false,
       joinedAt: date is Timestamp
           ? date.toDate()
           : date is DateTime
@@ -294,8 +321,11 @@ class ProjectMemberModel {
     return {
       'userId': userId,
       'role': role,
+      if (roleId?.trim().isNotEmpty == true) 'roleId': roleId!.trim(),
       'leadershipRole': leadershipRole,
       'permissions': permissions,
+      'status': status,
+      'isActive': isActive,
       'joinedAt': joinedAt == null ? null : Timestamp.fromDate(joinedAt!),
     };
   }

@@ -11,6 +11,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
 import 'package:get_it/get_it.dart' as _i174;
+import 'package:t2mna/core/network/connectivity_service.dart' as _iConnectivity;
 import 'package:t2mna/features/notifications/data/datasources/notification_remote_datasource.dart'
     as _i901;
 import 'package:t2mna/features/notifications/data/repositories/notification_repository_impl.dart'
@@ -87,7 +88,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i147.ExploreRemoteDataSourceImpl(),
     );
     gh.factory<_i499.HomeRemoteDataSource>(
-      () => _i499.HomeRemoteDataSourceImpl(),
+      () => _i499.HomeRemoteDataSourceImpl(
+        connectivity: gh<_iConnectivity.ConnectivityService>(),
+      ),
     );
     gh.factory<_i825.CreateTeamRepositoryInterface>(
       () => _i118.CreateTeamRepositoryImpl(

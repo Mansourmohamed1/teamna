@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:toastification/toastification.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
-import 'package:t2mna/core/utils/app_toast.dart';
 
 import 'help_support_data.dart';
 
@@ -57,10 +56,9 @@ void showHelpTopicDetails(BuildContext context, HelpTopic topic) {
   );
 }
 
-void showHelpReportDialog(BuildContext context) {
-  final controller = TextEditingController();
-
-  showDialog(
+Future<void> showHelpReportDialog(BuildContext context) async {
+  String description = '';
+  final report = await showDialog<String>(
     context: context,
     builder: (dialogContext) {
       return AlertDialog(
@@ -74,7 +72,7 @@ void showHelpReportDialog(BuildContext context) {
           ),
         ),
         content: TextField(
-          controller: controller,
+          onChanged: (value) => description = value,
           maxLines: 4,
           decoration: InputDecoration(
             hintText: 'Describe the problem...',
@@ -89,24 +87,30 @@ void showHelpReportDialog(BuildContext context) {
           ),
           TextButton(
             onPressed: () {
-              final description = controller.text.trim();
-
-              if (description.isEmpty) return;
-
-              Navigator.pop(dialogContext);
-              controller.dispose();
-
-              AppToast.showToast(
-                context: context,
-                title: 'Completed successfully',
-                description: 'Report copied. You can send it to support.',
-                type: ToastificationType.success,
-              );
+              if (description.trim().isNotEmpty)
+                Navigator.pop(dialogContext, description.trim());
             },
-            child: const Text('Submit'),
+            child: const Text('Open email'),
           ),
         ],
       );
     },
-  ).then((_) => controller.dispose());
+  );
+  if (report == null || !context.mounted) return;
+  final uri = Uri(
+    scheme: 'mailto',
+    path: 'support@teamna.app',
+    queryParameters: {'subject': 'Teamna problem report', 'body': report},
+  );
+  bool opened = false;
+  try {
+    opened = await launchUrl(uri);
+  } catch (_) {
+    /* Show feedback below. */
+  }
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open an email app.')),
+    );
+  }
 }

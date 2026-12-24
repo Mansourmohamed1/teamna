@@ -27,8 +27,8 @@ class NotificationOutboxService {
   }) async {
     final eventType =
         payload['eventType']?.toString() ?? _endpointToEvent[endpoint];
-    final hasTarget = payload['projectId'] != null ||
-        payload['applicationId'] != null;
+    final hasTarget =
+        payload['projectId'] != null || payload['applicationId'] != null;
     if (eventType == null || !hasTarget) return;
     await PushOutbox.instance.enqueue(eventId, {
       ...payload,

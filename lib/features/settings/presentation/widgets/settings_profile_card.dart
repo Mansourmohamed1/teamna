@@ -1,4 +1,5 @@
 import 'package:t2mna/core/shared/widgets/app_loading_indicator.dart';
+import 'package:t2mna/core/shared/widgets/profile_photo_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -20,6 +21,7 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
   String _email = '';
   String? _photoUrl;
   bool _isLoading = true;
+  bool _isVerified = false;
 
   @override
   void initState() {
@@ -45,6 +47,8 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
         _email = (data?['email'] ?? currentUser?.email ?? '').toString();
 
         _photoUrl = (data?['photoUrl'] ?? data?['profileImage'])?.toString();
+        _isVerified =
+            data?['verificationStatus']?.toString().toLowerCase() == 'verified';
 
         _isLoading = false;
       });
@@ -101,48 +105,51 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
       ),
       child: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE3DCFB),
-              borderRadius: BorderRadius.circular(22),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: _isLoading
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: const AppLoadingIndicator(),
-                  )
-                : hasPhoto
-                ? CachedNetworkImage(
-                    imageUrl: _photoUrl!,
-                    fit: BoxFit.cover,
-                    width: 44,
-                    height: 44,
-                    errorWidget: (_, __, ___) => Center(
-                      child: Text(
-                        _buildInitials(_name),
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.primary,
+          ProfilePhotoPreview(
+            photoUrl: _photoUrl,
+            child: Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE3DCFB),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _isLoading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: const AppLoadingIndicator(),
+                    )
+                  : hasPhoto
+                  ? CachedNetworkImage(
+                      imageUrl: _photoUrl!,
+                      fit: BoxFit.cover,
+                      width: 44,
+                      height: 44,
+                      errorWidget: (_, __, ___) => Center(
+                        child: Text(
+                          _buildInitials(_name),
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
                       ),
+                    )
+                  : Text(
+                      _buildInitials(_name),
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
-                  )
-                : Text(
-                    _buildInitials(_name),
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -174,28 +181,29 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
               ],
             ),
           ),
-          Container(
-            height: 24,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFD9F2EA),
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.check_circle, size: 13, color: Color(0xFF1B7A65)),
-                SizedBox(width: 4),
-                Text(
-                  'Verified',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 12,
-                    color: Color(0xFF1B7A65),
+          if (_isVerified)
+            Container(
+              height: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFD9F2EA),
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.check_circle, size: 13, color: Color(0xFF1B7A65)),
+                  SizedBox(width: 4),
+                  Text(
+                    'Verified',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 12,
+                      color: Color(0xFF1B7A65),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );

@@ -1,0 +1,26 @@
+T2MNA Beta 5 sprint file inventory
+
+Compared against initial working-tree file hashes. Unchanged pre-existing changes are excluded. Build logs and temporary generated registrants are excluded.
+
+NEW FILES (11)
+  dist/product-beta5-20261222-215946-0da841ba/SHA256SUMS.txt
+  dist/product-beta5-20261222-215946-0da841ba/build-metadata.json
+  dist/product-beta5-20261222-215946-0da841ba/release-notes.md
+  dist/product-beta5-20261222-215946-0da841ba/teamna-arm64-v8a.apk
+  dist/product-beta5-20261222-215946-0da841ba/teamna-armeabi-v7a.apk
+  dist/product-beta5-20261222-215946-0da841ba/teamna-x86_64.apk
+  lib/features/notifications/data/services/outbox_entries.dart
+  lib/features/profile/domain/profile_membership_display.dart
+  test/core/product/project_link_routing_test.dart
+  test/features/notifications/outbox_entries_test.dart
+  test/features/profile/profile_membership_display_test.dart
+
+PRE-EXISTING FILES EDITED THIS SPRINT (8)
+  docs/releases/final-product-completion-report.md
+  docs/releases/final-product-file-inventory.txt
+  docs/releases/final-product-test-report.md
+  lib/core/services/deep_link_service.dart
+  lib/features/notifications/data/services/push_outbox.dart
+  lib/features/profile/data/datasources/profile_firebase_datasource.dart
+  lib/features/project_chat/presentation/direct_chat_screen.dart
+  pubspec.yaml

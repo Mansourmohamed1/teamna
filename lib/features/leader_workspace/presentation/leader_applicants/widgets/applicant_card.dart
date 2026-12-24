@@ -101,10 +101,10 @@ class ApplicantCard extends StatelessWidget {
                   ],
                 ),
               ),
-              SizedBox(width: 8.w),
-              WorkspaceStatusBadge.applicationStatus(applicant.status),
             ],
           ),
+          SizedBox(height: 10.h),
+          WorkspaceStatusBadge.applicationStatus(applicant.status),
           if (applicant.pitch.trim().isNotEmpty) ...[
             SizedBox(height: 12.h),
             Container(

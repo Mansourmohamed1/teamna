@@ -2,6 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 enum MeetingStatus { scheduled, ongoing, completed, cancelled }
 
+/// Time-derived presentation state. Persisted status remains unchanged.
+enum MeetingPhase { upcoming, live, ended, cancelled }
+
 enum MeetingType { standup, planning, review, general }
 
 class MeetingParticipantOption {
@@ -63,10 +66,18 @@ class WorkspaceMeetingModel {
 
   DateTime get endsAt => scheduledAt.add(Duration(minutes: durationMinutes));
 
-  bool get isJoinable =>
-      status != MeetingStatus.cancelled &&
-      status != MeetingStatus.completed &&
-      _isGoogleMeetUrl(meetingUrl);
+  MeetingPhase phaseAt(DateTime now) {
+    if (status == MeetingStatus.cancelled) return MeetingPhase.cancelled;
+    if (status == MeetingStatus.completed) return MeetingPhase.ended;
+    if (!now.isBefore(endsAt)) return MeetingPhase.ended;
+    if (now.isBefore(scheduledAt)) return MeetingPhase.upcoming;
+    return MeetingPhase.live;
+  }
+
+  bool canJoinAt(DateTime now) =>
+      phaseAt(now) == MeetingPhase.live && _isGoogleMeetUrl(meetingUrl);
+
+  bool get isJoinable => canJoinAt(DateTime.now());
 
   static bool _isGoogleMeetUrl(String value) {
     final uri = Uri.tryParse(value.trim());

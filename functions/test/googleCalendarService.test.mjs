@@ -101,6 +101,100 @@ test('Rejects unauthenticated or non-member meeting creation', async () => {
   );
 });
 
+test('Meeting creation requires the explicit co-leader permission at the service boundary', async () => {
+  const db = makeMockDb({
+    'projects/p1': { createdByUserId: 'owner' },
+    'projects/p1/members/co_leader': {
+      userId: 'co_leader', leadershipRole: 'coLeader', permissions: {},
+    },
+    'projects/p1/members/authorized_co_leader': {
+      userId: 'authorized_co_leader', leadershipRole: 'coLeader',
+      permissions: { createMeetings: true },
+    },
+  });
+  const svc = new GoogleCalendarService(db, () => ({}));
+  const meeting = {
+    projectId: 'p1', title: 'Sync',
+    scheduledAtIso: new Date(Date.now() + 3600_000).toISOString(),
+    durationMinutes: 30,
+  };
+
+  await assert.rejects(
+    () => svc.createMeetingWithGoogleMeet({ ...meeting, actorId: 'co_leader' }),
+    /FORBIDDEN_CREATE_MEETINGS/,
+  );
+  await assert.rejects(
+    () => svc.createMeetingWithGoogleMeet({ ...meeting, actorId: 'authorized_co_leader' }),
+    /GOOGLE_NOT_CONNECTED/,
+  );
+});
+
+test('Inactive co-leaders cannot create meetings using retained permissions', async () => {
+  const db = makeMockDb({
+    'projects/p1': { createdByUserId: 'owner' },
+    'projects/p1/members/removed_co_leader': {
+      userId: 'removed_co_leader',
+      leadershipRole: 'coLeader',
+      permissions: { createMeetings: true, manageMeetings: true },
+      status: 'removed',
+      isActive: false,
+    },
+  });
+  const svc = new GoogleCalendarService(db, () => ({}));
+
+  await assert.rejects(
+    () => svc.createMeetingWithGoogleMeet({
+      projectId: 'p1',
+      actorId: 'removed_co_leader',
+      title: 'Sync',
+      scheduledAtIso: new Date(Date.now() + 3600_000).toISOString(),
+      durationMinutes: 30,
+    }),
+    /FORBIDDEN_NOT_PROJECT_MEMBER/,
+  );
+});
+
+test('Inactive members cannot manage meetings or be added as attendees', async () => {
+  const db = makeMockDb({
+    'projects/p1': { createdByUserId: 'owner' },
+    'projects/p1/members/removed_co_leader': {
+      userId: 'removed_co_leader',
+      leadershipRole: 'coLeader',
+      permissions: { manageMeetings: true },
+      status: 'left',
+    },
+    'projects/p1/members/removed_member': {
+      userId: 'removed_member',
+      status: 'removed',
+    },
+    'google_oauth_tokens/owner': {
+      refreshToken: 'owner-refresh-token', googleEmail: 'owner@test.com', scope: 's', updatedAtMs: 1,
+    },
+    'projects/p1/meetings/m1': {
+      projectId: 'p1', organizerId: 'removed_co_leader', status: 'scheduled',
+    },
+  });
+  const svc = new GoogleCalendarService(db, () => ({}));
+
+  await assert.rejects(
+    () => svc.updateMeetingWithGoogleCalendar({
+      projectId: 'p1', meetingId: 'm1', actorId: 'removed_co_leader', title: 'Changed',
+    }),
+    /FORBIDDEN_NOT_PROJECT_MEMBER/,
+  );
+  await assert.rejects(
+    () => svc.createMeetingWithGoogleMeet({
+      projectId: 'p1',
+      actorId: 'owner',
+      title: 'Sync',
+      scheduledAtIso: new Date(Date.now() + 3600_000).toISOString(),
+      durationMinutes: 30,
+      participantIds: ['removed_member'],
+    }),
+    /INVALID_PARTICIPANT:removed_member/,
+  );
+});
+
 test('Rejects invalid attendee email and non-member participant', async () => {
   const db = makeMockDb({
     'projects/p1': { createdByUserId: 'leader_1' },

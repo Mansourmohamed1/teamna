@@ -183,12 +183,17 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
           final filled =
               explicitFilled ?? (totalSeats > 0 && filledSeats >= totalSeats);
           return ExploreRoleEntity(
+            id: rDoc.id,
+            hasPersistedDocument: true,
             title: title,
             commitment: (rData['commitment'] ?? '5–10h/w').toString(),
             filled: filled,
-            subtitle: (rData['subtitle'] ?? '').toString().trim(),
+            subtitle: (rData['subtitle'] ?? rData['description'] ?? '')
+                .toString()
+                .trim(),
             totalSeats: totalSeats,
             filledSeats: filledSeats,
+            skills: ExploreRoleEntity.parseSkills(rData['skills']),
           );
         })
         .where((r) => r.title.isNotEmpty)
@@ -363,7 +368,7 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
         subs.add(
           _firestore
               .collection('projects')
-              .where('status', isEqualTo: 'published')
+              .where('status', whereIn: ['published', 'active'])
               .limit(20)
               .snapshots()
               .listen(
@@ -462,7 +467,7 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
 
     final snap = await _firestore
         .collection('projects')
-        .where('status', isEqualTo: 'published')
+        .where('status', whereIn: ['published', 'active'])
         .startAfterDocument(lastDoc)
         .limit(limit)
         .get();
@@ -803,16 +808,24 @@ class ExploreRemoteDataSourceImpl implements ExploreRemoteDataSource {
         .trim()
         .toLowerCase();
     final accepting = projectData['acceptingApplications'] != false;
-    if (status != 'published' ||
+    if (!{'published', 'active'}.contains(status) ||
         !accepting ||
-        recruitmentStatus == 'closed') {
+        recruitmentStatus == 'closed' ||
+        recruitmentStatus == 'paused') {
       throw Exception('Applications for this project are closed.');
     }
 
+    final opensAt = ExploreProjectModel.parseDate(
+      projectData['recruitmentOpensAt'],
+    );
+    final now = DateTime.now().toUtc();
+    if (opensAt != null && now.isBefore(opensAt.toUtc())) {
+      throw Exception('Applications for this project have not opened yet.');
+    }
     final deadline = ExploreProjectModel.parseDate(
       projectData['recruitmentDeadline'] ?? projectData['applicationDeadline'],
     );
-    if (deadline != null && DateTime.now().isAfter(deadline)) {
+    if (deadline != null && !now.isBefore(deadline.toUtc())) {
       throw Exception('The application deadline for this project has passed.');
     }
 

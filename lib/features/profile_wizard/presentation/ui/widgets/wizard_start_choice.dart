@@ -7,6 +7,7 @@ import 'package:t2mna/core/theme/app_colors.dart';
 
 class WizardStartChoice extends StatelessWidget {
   final bool isParsingCv;
+  final String cvStageLabel;
   final VoidCallback onAutofillCv;
   final VoidCallback onFillManually;
   final VoidCallback onSkip;
@@ -14,6 +15,7 @@ class WizardStartChoice extends StatelessWidget {
   const WizardStartChoice({
     super.key,
     required this.isParsingCv,
+    this.cvStageLabel = 'Reading your CV...',
     required this.onAutofillCv,
     required this.onFillManually,
     required this.onSkip,
@@ -21,73 +23,83 @@ class WizardStartChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                onPressed: () => Navigator.maybePop(context),
-                icon: const Icon(
-                  Icons.arrow_back,
-                  color: AppColors.blackColor2,
-                ),
-              ),
-              GestureDetector(
-                onTap: isParsingCv ? null : onSkip,
-                child: Text(
-                  'Skip',
-                  style: TextStyle(
-                    fontFamily: AppFonts.Poppins,
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.orangeColor,
+    return SingleChildScrollView(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  onPressed: isParsingCv
+                      ? null
+                      : () => Navigator.maybePop(context),
+                  icon: const Icon(
+                    Icons.arrow_back,
+                    color: AppColors.blackColor2,
                   ),
                 ),
+                GestureDetector(
+                  onTap: isParsingCv ? null : onSkip,
+                  child: Text(
+                    'Skip',
+                    style: TextStyle(
+                      fontFamily: AppFonts.Poppins,
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.orangeColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 24.h),
+            Text(
+              'Set up your profile',
+              style: TextStyle(
+                fontFamily: AppFonts.Poppins,
+                fontSize: 26.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryColor,
               ),
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              'Choose how you want to fill in your track, skills, and links.',
+              style: TextStyle(
+                fontFamily: AppFonts.Poppins,
+                fontSize: 14.sp,
+                color: Colors.grey.shade600,
+              ),
+            ),
+            SizedBox(height: 32.h),
+            _ChoiceCard(
+              icon: Icons.auto_awesome,
+              title: 'Autofill from CV',
+              subtitle:
+                  'Upload your PDF CV and we’ll fill your profile in seconds.',
+              badge: 'Fastest',
+              highlighted: true,
+              isLoading: isParsingCv,
+              onTap: isParsingCv ? null : onAutofillCv,
+            ),
+            if (isParsingCv) ...[
+              SizedBox(height: 12.h),
+              LinearProgressIndicator(),
+              SizedBox(height: 6.h),
+              Text(cvStageLabel, style: Theme.of(context).textTheme.bodySmall),
             ],
-          ),
-          SizedBox(height: 24.h),
-          Text(
-            'Set up your profile',
-            style: TextStyle(
-              fontFamily: AppFonts.Poppins,
-              fontSize: 26.sp,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primaryColor,
+            SizedBox(height: AppSizes.md.h),
+            _ChoiceCard(
+              icon: Icons.edit_note_rounded,
+              title: 'Fill manually',
+              subtitle: 'Pick your initiative, track, and skills step by step.',
+              onTap: isParsingCv ? null : onFillManually,
             ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            'Choose how you want to fill in your track, skills, and links.',
-            style: TextStyle(
-              fontFamily: AppFonts.Poppins,
-              fontSize: 14.sp,
-              color: Colors.grey.shade600,
-            ),
-          ),
-          SizedBox(height: 32.h),
-          _ChoiceCard(
-            icon: Icons.auto_awesome,
-            title: 'Autofill from CV',
-            subtitle:
-                'Upload your PDF CV and we’ll fill your profile in seconds.',
-            badge: 'Fastest',
-            highlighted: true,
-            isLoading: isParsingCv,
-            onTap: isParsingCv ? null : onAutofillCv,
-          ),
-          SizedBox(height: AppSizes.md.h),
-          _ChoiceCard(
-            icon: Icons.edit_note_rounded,
-            title: 'Fill manually',
-            subtitle: 'Pick your initiative, track, and skills step by step.',
-            onTap: isParsingCv ? null : onFillManually,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -120,7 +132,9 @@ class _ChoiceCard extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.all(18.r),
         decoration: BoxDecoration(
-          color: highlighted ? AppColors.lightPurpleColor : Colors.white,
+          color: highlighted
+              ? Theme.of(context).colorScheme.primaryContainer
+              : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
             color: highlighted ? AppColors.primaryColor : Colors.grey.shade200,
@@ -164,7 +178,7 @@ class _ChoiceCard extends StatelessWidget {
                           fontFamily: AppFonts.Poppins,
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w600,
-                          color: Colors.black87,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                       if (badge != null) ...[

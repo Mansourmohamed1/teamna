@@ -64,23 +64,27 @@ class _ProjectResourcesSectionState extends State<ProjectResourcesSection> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.folder_copy_outlined,
-                        size: 20.sp,
-                        color: AppColors.primaryColor,
-                      ),
-                      SizedBox(width: 8.w),
-                      Text(
-                        'Project Resources',
-                        style: TextStyles.subtitle.copyWith(
-                          fontFamily: AppFonts.Poppins,
-                          color: semantic.textPrimary,
-                          fontWeight: FontWeight.w600,
+                  Flexible(
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.folder_copy_outlined,
+                          size: 20.sp,
+                          color: AppColors.primaryColor,
                         ),
-                      ),
-                    ],
+                        SizedBox(width: 8.w),
+                        Flexible(
+                          child: Text(
+                            'Project Resources',
+                            style: TextStyles.subtitle.copyWith(
+                              fontFamily: AppFonts.Poppins,
+                              color: semantic.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   if (canManage)
                     TextButton.icon(

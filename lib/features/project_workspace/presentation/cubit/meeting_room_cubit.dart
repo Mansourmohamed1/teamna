@@ -20,6 +20,7 @@ class MeetingRoomState {
     this.googleStatusUnavailable = false,
     this.googleConnectionError,
     this.error,
+    this.watchError,
     this.successMessage,
   });
 
@@ -34,6 +35,7 @@ class MeetingRoomState {
   final bool googleStatusUnavailable;
   final String? googleConnectionError;
   final String? error;
+  final String? watchError;
   final String? successMessage;
 
   MeetingRoomState copyWith({
@@ -48,6 +50,8 @@ class MeetingRoomState {
     bool? googleStatusUnavailable,
     String? googleConnectionError,
     String? error,
+    String? watchError,
+    bool clearWatchError = false,
     String? successMessage,
     bool clearFeedback = false,
   }) {
@@ -70,6 +74,7 @@ class MeetingRoomState {
           ? null
           : (googleConnectionError ?? this.googleConnectionError),
       error: clearFeedback ? null : (error ?? this.error),
+      watchError: clearWatchError ? null : (watchError ?? this.watchError),
       successMessage: clearFeedback
           ? null
           : (successMessage ?? this.successMessage),
@@ -182,13 +187,20 @@ class MeetingRoomCubit extends Cubit<MeetingRoomState> {
         .listen(
           (meetings) {
             if (generation == _watchGeneration)
-              _emitSafely(state.copyWith(loading: false, meetings: meetings));
+              _emitSafely(
+                state.copyWith(
+                  loading: false,
+                  meetings: meetings,
+                  clearWatchError: true,
+                ),
+              );
           },
           onError: (e) {
             if (generation == _watchGeneration)
               _emitSafely(
                 state.copyWith(
                   loading: false,
+                  watchError: e.toString().replaceFirst('Exception: ', ''),
                   error: e.toString().replaceFirst('Exception: ', ''),
                 ),
               );
@@ -265,7 +277,9 @@ class MeetingRoomCubit extends Cubit<MeetingRoomState> {
       );
       try {
         await MeetingPushSender.instance.notifyTeam(
-          projectId: projectId, meetingId: meetingId, eventType: 'meeting_created',
+          projectId: projectId,
+          meetingId: meetingId,
+          eventType: 'meeting_created',
         );
       } catch (pushError) {
         debugPrint('Meeting created but push notification failed: $pushError');
@@ -312,7 +326,7 @@ class MeetingRoomCubit extends Cubit<MeetingRoomState> {
     }
     _emitSafely(state.copyWith(submitting: true, clearFeedback: true));
     try {
-      await client.updateMeeting(
+      final operationId = await client.updateMeeting(
         projectId: projectId,
         meetingId: meetingId,
         actorId: actorId,
@@ -323,7 +337,10 @@ class MeetingRoomCubit extends Cubit<MeetingRoomState> {
       );
       try {
         await MeetingPushSender.instance.notifyTeam(
-          projectId: projectId, meetingId: meetingId, eventType: 'meeting_rescheduled',
+          projectId: projectId,
+          meetingId: meetingId,
+          eventType: 'meeting_rescheduled',
+          operationId: operationId,
         );
       } catch (pushError) {
         debugPrint('Meeting updated but push notification failed: $pushError');
@@ -373,10 +390,14 @@ class MeetingRoomCubit extends Cubit<MeetingRoomState> {
         );
         try {
           await MeetingPushSender.instance.notifyTeam(
-            projectId: projectId, meetingId: meetingId, eventType: 'meeting_cancelled',
+            projectId: projectId,
+            meetingId: meetingId,
+            eventType: 'meeting_cancelled',
           );
         } catch (pushError) {
-          debugPrint('Meeting cancelled but push notification failed: $pushError');
+          debugPrint(
+            'Meeting cancelled but push notification failed: $pushError',
+          );
         }
       } else {
         await _dataSource.updateMeetingStatus(

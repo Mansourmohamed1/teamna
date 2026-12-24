@@ -17,7 +17,12 @@ migrate_working_dir/
 *.ipr
 *.iws
 .idea/
-docs/ 
+docs/*
+!docs/releases/
+docs/releases/*
+!docs/releases/final-product-completion-report.md
+!docs/releases/final-product-test-report.md
+!docs/releases/final-product-file-inventory.txt
 *.zip
 .tool-appdata/
 .vscode/
@@ -58,3 +63,12 @@ android/key.properties
 *.jks
 *.keystore
 .claude/
+!docs/releases/project-lifecycle-workspace-overhaul-report.md
+!docs/releases/project-lifecycle-closure-report.md
+!docs/releases/critical-acceptance-security-report.md
+!docs/releases/workspace-final-gap-analysis.md
+!docs/releases/workspace-final-implementation-report.md
+!docs/releases/workspace-final-test-report.md
+!docs/releases/workspace-final-security-report.md
+!docs/releases/workspace-final-manual-acceptance.md
+!docs/releases/workspace-final-file-inventory.txt

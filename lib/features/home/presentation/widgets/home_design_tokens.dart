@@ -1,10 +1,10 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/shared/widgets/project_cover_image.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
 
@@ -121,69 +121,51 @@ class HomeProjectIdentityAvatar extends StatelessWidget {
     super.key,
     required this.projectName,
     this.imageUrl,
+    this.domain,
     this.size = 44,
     this.highlighted = false,
+    this.enablePreview = true,
   });
 
   final String projectName;
   final String? imageUrl;
+  final String? domain;
   final double size;
   final bool highlighted;
+  final bool enablePreview;
 
   @override
   Widget build(BuildContext context) {
-    final cleanUrl = imageUrl?.trim() ?? '';
-    final initials = WorkspaceTokens.initialsFor(projectName, fallback: 'P');
-    final bg = highlighted
-        ? AppColors.primaryColor
-        : AppColors.lightPurpleColor;
-    final fg = highlighted ? AppColors.whiteColor : AppColors.primaryColor;
+    final radius = BorderRadius.circular((size * 0.28).clamp(10.0, 16.0));
+    final colors = Theme.of(context).colorScheme;
+    final semantic = context.appColors;
 
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular((size * 0.3).clamp(10.0, 16.0)),
+        color: highlighted ? colors.primary : semantic.selectedSurface,
+        borderRadius: radius,
+        border: Border.all(
+          color: highlighted
+              ? colors.primary.withValues(alpha: 0.45)
+              : semantic.border,
+          width: highlighted ? 1.4 : 1.0,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
-      alignment: Alignment.center,
-      child: cleanUrl.isNotEmpty
-          ? CachedNetworkImage(
-              imageUrl: cleanUrl,
-              fit: BoxFit.cover,
-              width: size,
-              height: size,
-              placeholder: (_, _) =>
-                  _AvatarInitials(initials: initials, fg: fg, size: size),
-              errorWidget: (_, _, _) =>
-                  _AvatarInitials(initials: initials, fg: fg, size: size),
-            )
-          : _AvatarInitials(initials: initials, fg: fg, size: size),
-    );
-  }
-}
-
-class _AvatarInitials extends StatelessWidget {
-  const _AvatarInitials({
-    required this.initials,
-    required this.fg,
-    required this.size,
-  });
-
-  final String initials;
-  final Color fg;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      initials,
-      style: TextStyles.body.copyWith(
-        fontFamily: AppFonts.Poppins,
-        color: fg,
-        fontWeight: FontWeight.w700,
-        fontSize: (size * 0.34).clamp(11.0, 22.0),
+      // Delegate resolution strictly to ProjectCoverImage:
+      // 1) Uploaded cover URL  2) Built-in domain artwork  3) Default artwork
+      // Only real uploaded images open the full-screen viewer on tap.
+      child: ProjectCoverImage(
+        imageUrl: imageUrl,
+        domain: domain,
+        projectTitle: projectName,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        enablePreview: enablePreview,
+        semanticLabel: '$projectName cover image',
       ),
     );
   }

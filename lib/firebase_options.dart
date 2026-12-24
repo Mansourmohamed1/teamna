@@ -69,7 +69,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '882767410818',
     projectId: 't2mna-f4ab0',
     storageBucket: 't2mna-f4ab0.firebasestorage.app',
-    androidClientId: '882767410818-eoirdb1j8jvs6ahmqqqndo3tf320e24h.apps.googleusercontent.com',
+    androidClientId: '882767410818-5lpui6930bmllkcdtjnvnuvicb200flq.apps.googleusercontent.com',
     iosClientId: '882767410818-j57gnsqmkn5rnsg3f5gi5oamcqb7fg50.apps.googleusercontent.com',
     iosBundleId: 'com.example.t2mna',
   );

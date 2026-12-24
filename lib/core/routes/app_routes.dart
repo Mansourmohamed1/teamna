@@ -148,6 +148,8 @@ abstract final class AppRoutes {
               projectId: args.projectId,
               actorId: args.actorId,
               isPrimaryLeader: args.isPrimaryLeader,
+              canCreateMeetings: args.canCreateMeetings,
+              canManageMeetings: args.canManageMeetings,
             ),
           ),
           settings: settings,
@@ -199,7 +201,10 @@ abstract final class AppRoutes {
         if (uri != null) {
           final link = DeepLinkService.parse(uri);
           if (link is ProjectDeepLink) {
-            return DeepLinkService.projectRoute(link.projectId);
+            return DeepLinkService.projectRoute(
+              link.projectId,
+              roleId: link.roleId,
+            );
           }
         }
         if (uri != null && uri.path == RouteNames.projectInvitation) {
@@ -231,9 +236,13 @@ class MeetingRoomRouteArguments {
     required this.projectId,
     required this.actorId,
     this.isPrimaryLeader = false,
+    this.canCreateMeetings = false,
+    this.canManageMeetings = false,
   });
 
   final String projectId;
   final String actorId;
   final bool isPrimaryLeader;
+  final bool canCreateMeetings;
+  final bool canManageMeetings;
 }

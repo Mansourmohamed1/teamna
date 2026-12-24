@@ -85,25 +85,21 @@ class WorkspaceStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final semantic = context.appColors;
-    final normalizedLabel = label.trim().toLowerCase();
     final effectiveColor = isDark
         ? (color == AppColors.primaryColor
               ? semantic.selected
+              : color == AppColors.greenColor
+              ? semantic.success
+              : color == AppColors.orangeColor
+              ? semantic.warning
+              : color == AppColors.redColor
+              ? semantic.error
               : color == AppColors.greyColor
               ? semantic.textSecondary
               : color)
         : color;
     final effectiveBackground = isDark
-        ? switch (normalizedLabel) {
-            'accepted' ||
-            'active' ||
-            'completed' => semantic.success.withValues(alpha: 0.16),
-            'rejected' || 'blocked' => semantic.error.withValues(alpha: 0.16),
-            'pending' ||
-            'draft' ||
-            'archived' => semantic.warning.withValues(alpha: 0.12),
-            _ => backgroundColor ?? semantic.selectedSurface,
-          }
+        ? effectiveColor.withValues(alpha: 0.16)
         : backgroundColor ?? color.withValues(alpha: 0.12);
     return Container(
       padding: EdgeInsets.symmetric(

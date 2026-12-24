@@ -24,6 +24,22 @@ class NotificationRepositoryImpl implements NotificationRepositoryInterface {
   Future<void> markAllAsRead() => _remoteDataSource.markAllAsRead();
 
   @override
+  Future<void> archiveNotification(String notificationId) =>
+      _remoteDataSource.archiveNotification(notificationId);
+
+  @override
+  Future<void> unarchiveNotification(String notificationId) =>
+      _remoteDataSource.unarchiveNotification(notificationId);
+
+  @override
+  Future<void> deleteNotification(String notificationId) =>
+      _remoteDataSource.deleteNotification(notificationId);
+
+  @override
+  Future<void> restoreNotification(String notificationId) =>
+      _remoteDataSource.restoreNotification(notificationId);
+
+  @override
   Future<void> registerDeviceToken(String token, {required String platform}) =>
       _remoteDataSource.registerDeviceToken(token, platform: platform);
 

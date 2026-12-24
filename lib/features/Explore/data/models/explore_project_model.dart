@@ -27,6 +27,9 @@ class ExploreProjectModel extends ExploreProjectEntity {
     super.imageUrl,
     super.status = 'published',
     super.createdAt,
+    super.recruitmentOpensAt,
+    super.recruitmentDeadline,
+    super.recruitmentStatus = 'open',
     super.weeklyHours,
     super.durationWeeks,
     super.terms = '',
@@ -156,7 +159,7 @@ class ExploreProjectModel extends ExploreProjectEntity {
       data['roles'] ?? data['requiredRoles'] ?? commitmentMap['roles'],
       formattedCommitment,
     );
-    final finalOpenRoles = parsedRoles.isNotEmpty ? parsedRoles : extraRoles;
+    final finalOpenRoles = extraRoles.isNotEmpty ? extraRoles : parsedRoles;
 
     final roleTitles = finalOpenRoles.isNotEmpty
         ? finalOpenRoles.map((r) => r.title).toList()
@@ -192,14 +195,7 @@ class ExploreProjectModel extends ExploreProjectEntity {
         ? rawExplicitLeader
         : 'Project Leader';
 
-    final rawImage =
-        data['coverImage'] ??
-        data['projectImage'] ??
-        data['imageUrl'] ??
-        data['logoUrl'];
-    final sanitizedImage = ProjectImageResolver.sanitizeNetworkUrl(
-      rawImage?.toString(),
-    );
+    final sanitizedImage = ProjectImageResolver.fromProjectFields(data);
 
     final createdAt = parseDate(data['createdAt'] ?? data['updatedAt']);
     final rawAccepting =
@@ -267,6 +263,13 @@ class ExploreProjectModel extends ExploreProjectEntity {
       imageUrl: sanitizedImage,
       status: (data['status'] ?? 'published').toString().trim(),
       createdAt: createdAt,
+      recruitmentOpensAt: parseDate(data['recruitmentOpensAt']),
+      recruitmentDeadline: parseDate(
+        data['recruitmentDeadline'] ?? data['applicationDeadline'],
+      ),
+      recruitmentStatus: (data['recruitmentStatus'] ?? 'open')
+          .toString()
+          .trim(),
       weeklyHours: weeklyHours,
       durationWeeks: durationWeeks,
       terms: _formatTerm(
@@ -295,6 +298,16 @@ class ExploreProjectModel extends ExploreProjectEntity {
     String fallbackCommitment,
   ) {
     if (raw == null) return const [];
+    if (raw is Map) {
+      return _parseRoles([
+        for (final entry in raw.entries)
+          if (entry.value is Map)
+            {
+              ...Map<String, dynamic>.from(entry.value as Map),
+              'id': entry.key.toString(),
+            },
+      ], fallbackCommitment);
+    }
     if (raw is List) {
       return raw
           .map((item) {
@@ -316,12 +329,16 @@ class ExploreProjectModel extends ExploreProjectEntity {
                   (totalSeats > 0 && filledSeats >= totalSeats);
               final comm = (map['commitment'] ?? fallbackCommitment).toString();
               return ExploreRoleEntity(
+                id: (map['id'] ?? map['roleId'])?.toString(),
                 title: title,
                 commitment: comm,
                 filled: filled,
-                subtitle: (map['subtitle'] ?? '').toString().trim(),
+                subtitle: (map['subtitle'] ?? map['description'] ?? '')
+                    .toString()
+                    .trim(),
                 totalSeats: totalSeats,
                 filledSeats: filledSeats,
+                skills: ExploreRoleEntity.parseSkills(map['skills']),
               );
             }
             return ExploreRoleEntity(

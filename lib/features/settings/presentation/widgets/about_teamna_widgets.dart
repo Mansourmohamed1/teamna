@@ -78,23 +78,6 @@ class TeamnaBrand extends StatelessWidget {
               color: context.appColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: context.appColors.selectedSurface,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              'Version 1.0.0 · Build 24',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: context.appColors.selected,
-              ),
-            ),
-          ),
         ],
       ),
     );

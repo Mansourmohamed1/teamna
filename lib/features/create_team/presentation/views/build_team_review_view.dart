@@ -13,6 +13,7 @@ import 'package:t2mna/features/create_team/presentation/views/build_team_publish
 import 'package:t2mna/features/create_team/presentation/widgets/build_team_app_bar.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/create_team_step_header.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/project_attachments_picker_card.dart';
+import 'package:t2mna/features/create_team/presentation/widgets/application_schedule_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/project_review_summary_card.dart';
 import 'package:t2mna/features/create_team/presentation/widgets/tip_info_card.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
@@ -119,6 +120,16 @@ class BuildTeamReviewView extends StatelessWidget {
                                     : 'Not required',
                                 coverImageUrl: form.effectiveCoverImageUrl,
                                 localCoverImagePath: form.localCoverImagePath,
+                              ),
+                              SizedBox(height: AppSizes.lg.h),
+                              ApplicationScheduleCard(
+                                opensAt: form.recruitmentOpensAt,
+                                closesAt: form.recruitmentDeadline,
+                                enabled: !isLoading,
+                                onOpeningChanged: (value) => cubit
+                                    .updateRecruitmentSchedule(opensAt: value),
+                                onClosingChanged: (value) => cubit
+                                    .updateRecruitmentSchedule(deadline: value),
                               ),
                               SizedBox(height: AppSizes.lg.h),
                               StatefulBuilder(

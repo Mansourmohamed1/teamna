@@ -1,6 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:toastification/toastification.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -18,7 +17,6 @@ import 'package:t2mna/features/task_management/presentation/widgets/task_card.da
 import 'package:t2mna/features/task_management/presentation/widgets/task_filter_sheet.dart';
 import 'package:t2mna/features/task_management/presentation/widgets/task_form_sheet.dart';
 import 'package:t2mna/features/task_management/presentation/widgets/task_visual_helpers.dart';
-import 'package:t2mna/core/utils/app_toast.dart';
 
 class TaskBoardArguments {
   const TaskBoardArguments({
@@ -408,6 +406,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
           project: widget.project,
           task: task,
           canManage: _canManage,
+          canAssign: _canAssign,
           members: widget.members,
           currentUserId: _userId,
         ),
@@ -416,26 +415,25 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
   }
 
   void _showCreateTask() {
+    String? submissionFailure;
     TaskFormSheet.showCreate(
       context,
       project: widget.project,
       userId: _userId,
       members: widget.members,
       canAssignOthers: _canAssign,
+      failureMessage: () => submissionFailure ?? widget.cubit.state.error,
       onSubmit: (task) async {
-        await widget.cubit.createTask(task);
-        if (!mounted) return false;
-        final err = widget.cubit.state.error;
-        if (err != null) {
-          AppToast.showToast(
-            context: context,
-            title: 'Something went wrong',
-            description: err,
-            type: ToastificationType.error,
-          );
+        submissionFailure = null;
+        if (widget.cubit.state.submitting) {
+          submissionFailure =
+              'Another task update is in progress. Try again shortly.';
           return false;
         }
-        return true;
+        await widget.cubit.createTask(task);
+        if (!mounted) return false;
+        submissionFailure = widget.cubit.state.error;
+        return submissionFailure == null;
       },
     );
   }

@@ -23,7 +23,9 @@ class ProfileHeaderBar extends StatelessWidget {
     return Row(
       children: [
         Text(
-          'Profile',
+          Localizations.localeOf(context).languageCode == 'ar'
+              ? 'الملف الشخصي'
+              : 'Profile',
           style: TextStyles.headline2.copyWith(
             fontFamily: AppFonts.Poppins,
             color: context.appColors.textPrimary,

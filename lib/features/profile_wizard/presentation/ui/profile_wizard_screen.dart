@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:toastification/toastification.dart';
-import 'package:t2mna/features/profile_wizard/data/services/cv_parser_service.dart';
+import 'package:t2mna/features/profile_wizard/data/services/cv_import_service.dart';
 import 'package:t2mna/features/profile_wizard/presentation/ui/widgets/wizard_start_choice.dart';
 import 'package:t2mna/core/constants/app_duration.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
@@ -36,6 +36,9 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
   static const _totalSteps = 4;
   bool _started = false;
   bool _isParsingCv = false;
+  final _cvImport = CvImportService();
+  CvImportStage _cvStage = CvImportStage.parsing;
+  double? _cvProgress;
   final _pageController = PageController();
   final _data = ProfileWizardData();
 
@@ -54,30 +57,114 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
   }
 
   void _refresh() {
+    if (!mounted) return;
     setState(() {});
     _cubit.saveDraft(_data);
   }
 
   Future<void> _onAutofillFromCv() async {
+    if (_isParsingCv) return;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     setState(() => _isParsingCv = true);
-    final result = await CvParserService.pickAndFillProfile(_data);
-    if (!mounted) return;
-    setState(() => _isParsingCv = false);
+    void progress(CvImportStage stage, double? value) {
+      if (mounted)
+        setState(() {
+          _cvStage = stage;
+          _cvProgress = value;
+        });
+    }
 
-    if (result == null) return;
-
-    AppToast.showToast(
-      context: context,
-      title: result.success ? 'CV parsed' : 'Could not parse CV',
-      description: result.message,
-      type: result.success
-          ? ToastificationType.success
-          : ToastificationType.error,
-    );
-
-    if (result.success) {
-      _cubit.saveDraft(_data);
-      setState(() => _started = true);
+    try {
+      final selected = await _cvImport.pick();
+      if (selected == null || !mounted) return;
+      final result = await _cvImport.import(
+        selected,
+        _data,
+        onProgress: progress,
+      );
+      if (!mounted) return;
+      var saved = result.saved;
+      while (!saved && mounted) {
+        if (!context.mounted) return;
+        final retry = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(
+              ar ? 'تعذر حفظ السيرة الذاتية' : 'CV could not be saved',
+            ),
+            content: Text(
+              ar
+                  ? 'يمكنك إكمال ملفك الشخصي. أعد رفع الملف نفسه أو تابع دون حفظه.'
+                  : 'Your profile can still be completed. Retry uploading the same PDF or continue without saving it.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(
+                  ar ? 'المتابعة دون حفظ' : 'Continue without saving',
+                ),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(ar ? 'إعادة الرفع' : 'Retry upload'),
+              ),
+            ],
+          ),
+        );
+        if (retry != true || !mounted) break;
+        try {
+          await _cvImport.upload(selected, onProgress: progress);
+          saved = true;
+        } catch (_) {
+          // Keep the selected file available for another retry.
+        }
+      }
+      if (!mounted) return;
+      AppToast.showToast(
+        context: context,
+        title: saved
+            ? (ar ? 'تم حفظ السيرة الذاتية' : 'CV saved')
+            : (ar ? 'لم تُحفظ السيرة الذاتية' : 'CV not saved'),
+        description: result.parsing.success
+            ? result.parsing.message
+            : saved
+            ? 'Your PDF was saved. Please enter your profile details manually.'
+            : 'Please enter your profile details manually.',
+        type: saved ? ToastificationType.success : ToastificationType.warning,
+      );
+      try {
+        await _cubit.saveDraft(_data);
+      } catch (_) {
+        if (mounted) {
+          AppToast.showToast(
+            context: context,
+            title: ar
+                ? 'تعذر حفظ المسودة المحلية'
+                : 'Local draft could not be saved',
+            description: ar
+                ? 'يمكنك متابعة إعداد الملف الشخصي.'
+                : 'You can continue setting up your profile.',
+            type: ToastificationType.warning,
+          );
+        }
+      }
+      if (mounted) setState(() => _started = true);
+    } catch (_) {
+      if (mounted) {
+        AppToast.showToast(
+          context: context,
+          title: 'Could not select CV',
+          description: 'Choose a readable PDF up to 10 MB and try again.',
+          type: ToastificationType.error,
+        );
+      }
+    } finally {
+      if (mounted)
+        setState(() {
+          _isParsingCv = false;
+          _cvProgress = null;
+          _cvStage = CvImportStage.parsing;
+        });
     }
   }
 
@@ -155,80 +242,94 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
         builder: (context, state) {
           final isLoading = state is ProfileWizardLoading;
 
-          return Scaffold(
-            backgroundColor: AppColors.backgroundColor,
-            body: SafeArea(
-              child: !_started
-                  ? WizardStartChoice(
-                      isParsingCv: _isParsingCv,
-                      onAutofillCv: _onAutofillFromCv,
-                      onFillManually: () => setState(() => _started = true),
-                      onSkip: isLoading ? () {} : _cubit.skipProfile,
-                    )
-                  : Column(
-                      children: [
-                        WizardHeader(
-                          currentStep: _step + 1,
-                          totalSteps: _totalSteps,
-                          onBack: _onBack,
-                          onSkip: isLoading ? () {} : _cubit.skipProfile,
-                        ),
-                        WizardProgressBar(
-                          currentStep: _step + 1,
-                          totalSteps: _totalSteps,
-                        ),
-                        Expanded(
-                          child: PageView(
-                            controller: _pageController,
-                            physics: const NeverScrollableScrollPhysics(),
-                            onPageChanged: (i) {
-                              setState(() => _step = i);
-                            },
-                            children: [
-                              InitiativeStep(data: _data, onChanged: _refresh),
-                              TrackRoundStep(data: _data, onChanged: _refresh),
-                              SkillsStep(data: _data, onChanged: _refresh),
-                              VerifyStep(data: _data, onChanged: _refresh),
-                            ],
+          return PopScope(
+            canPop: !_isParsingCv,
+            child: Scaffold(
+              backgroundColor: AppColors.backgroundColor,
+              body: SafeArea(
+                child: !_started
+                    ? WizardStartChoice(
+                        isParsingCv: _isParsingCv,
+                        cvStageLabel: _cvStage == CvImportStage.uploading
+                            ? _cvProgress == null
+                                  ? 'Saving your CV...'
+                                  : 'Uploading CV ${(_cvProgress! * 100).round()}%'
+                            : 'Reading your CV...',
+                        onAutofillCv: _onAutofillFromCv,
+                        onFillManually: () => setState(() => _started = true),
+                        onSkip: isLoading ? () {} : _cubit.skipProfile,
+                      )
+                    : Column(
+                        children: [
+                          WizardHeader(
+                            currentStep: _step + 1,
+                            totalSteps: _totalSteps,
+                            onBack: _onBack,
+                            onSkip: isLoading ? () {} : _cubit.skipProfile,
                           ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.only(bottom: AppSizes.xl.h),
-                          child: Column(
-                            children: [
-                              if (isLoading)
-                                const AppLoadingIndicator()
-                              else
-                                AppButton(
-                                  text: _isLast
-                                      ? 'Submit for verification'
-                                      : 'Continue',
-                                  onPressed: _onContinue,
+                          WizardProgressBar(
+                            currentStep: _step + 1,
+                            totalSteps: _totalSteps,
+                          ),
+                          Expanded(
+                            child: PageView(
+                              controller: _pageController,
+                              physics: const NeverScrollableScrollPhysics(),
+                              onPageChanged: (i) {
+                                setState(() => _step = i);
+                              },
+                              children: [
+                                InitiativeStep(
+                                  data: _data,
+                                  onChanged: _refresh,
                                 ),
-                              if (_isLast && !isLoading) ...[
-                                SizedBox(height: AppSizes.md.h),
-                                GestureDetector(
-                                  onTap: () {
-                                    _cubit.submitProfile(
-                                      data: _data,
-                                      withVerification: false,
-                                    );
-                                  },
-                                  child: Text(
-                                    'I will do this later',
-                                    style: TextStyles.caption2.copyWith(
-                                      fontFamily: AppFonts.Poppins,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.orangeColor,
+                                TrackRoundStep(
+                                  data: _data,
+                                  onChanged: _refresh,
+                                ),
+                                SkillsStep(data: _data, onChanged: _refresh),
+                                VerifyStep(data: _data, onChanged: _refresh),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.only(bottom: AppSizes.xl.h),
+                            child: Column(
+                              children: [
+                                if (isLoading)
+                                  const AppLoadingIndicator()
+                                else
+                                  AppButton(
+                                    text: _isLast
+                                        ? 'Submit for verification'
+                                        : 'Continue',
+                                    onPressed: _onContinue,
+                                  ),
+                                if (_isLast && !isLoading) ...[
+                                  SizedBox(height: AppSizes.md.h),
+                                  GestureDetector(
+                                    onTap: () {
+                                      _cubit.submitProfile(
+                                        data: _data,
+                                        withVerification: false,
+                                      );
+                                    },
+                                    child: Text(
+                                      'I will do this later',
+                                      style: TextStyles.caption2.copyWith(
+                                        fontFamily: AppFonts.Poppins,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.orangeColor,
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+              ),
             ),
           );
         },

@@ -29,12 +29,14 @@ String _firebaseEmulatorHost() {
       : '127.0.0.1';
 }
 
+const _emulatorProjectId = String.fromEnvironment(
+  'FIREBASE_EMULATOR_PROJECT_ID',
+  defaultValue: 'demo-t2mna-local',
+);
+
 FirebaseOptions _firebaseOptions({required bool useEmulators}) {
   if (!useEmulators) return DefaultFirebaseOptions.currentPlatform;
-  const projectId = String.fromEnvironment(
-    'FIREBASE_EMULATOR_PROJECT_ID',
-    defaultValue: 'demo-t2mna-local',
-  );
+  const projectId = _emulatorProjectId;
   return FirebaseOptions(
     apiKey: 'fake-api-key',
     appId: '1:123456789000:android:localemulator',
@@ -44,16 +46,32 @@ FirebaseOptions _firebaseOptions({required bool useEmulators}) {
   );
 }
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Required by the EasyLocalization widget in TeamnaApp; without it the app
   // crashes on launch, before the splash screen.
   await EasyLocalization.ensureInitialized();
   const useEmulators = bool.fromEnvironment('USE_FIREBASE_EMULATORS');
-  await Firebase.initializeApp(
-    options: _firebaseOptions(useEmulators: useEmulators),
-  );
+  if (Firebase.apps.isEmpty) {
+    try {
+      await Firebase.initializeApp(
+        options: _firebaseOptions(useEmulators: useEmulators),
+      );
+    } on FirebaseException catch (error) {
+      // Android can create the default app through FirebaseInitProvider before
+      // the Flutter integration-test isolate registers its Dart-side app list.
+      if (error.code != 'duplicate-app') rethrow;
+    }
+  }
   if (useEmulators) {
+    // Android may initialize the default app from google-services.json before
+    // Dart runs. Refuse to proceed with a different project configuration.
+    if (Firebase.app().options.projectId != _emulatorProjectId) {
+      throw StateError(
+        'Firebase emulator project does not match the native Firebase '
+        'configuration. Use a matching debug-only google-services.json.',
+      );
+    }
     final host = _firebaseEmulatorHost();
     FirebaseAuth.instance.useAuthEmulator(host, 9099);
     FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);

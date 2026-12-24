@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/shared/widgets/teamna_role_editor.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -8,7 +9,6 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
-import 'package:t2mna/features/create_team/domain/entities/tech_catalog_entity.dart';
 import 'package:t2mna/features/create_team/domain/entities/team_role_entity.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_cubit.dart';
 import 'package:t2mna/features/create_team/presentation/cubit/create_team_state.dart';
@@ -29,147 +29,44 @@ class BuildTeamRolesView extends StatefulWidget {
 }
 
 class _BuildTeamRolesViewState extends State<BuildTeamRolesView> {
-  Future<void> _showRoleEditorSheet(
+  Future<void> _showRoleEditor(
     BuildContext context,
     CreateTeamCubit cubit,
     int index,
-    TeamRoleEntity role,
+    TeamRoleEntity? role,
   ) async {
-    final titleCtrl = TextEditingController(text: role.title);
-    final skillCtrl = TextEditingController();
-    final skills = List<ProjectSkillRequirement>.from(role.skills);
-
-    await showModalBottomSheet<void>(
+    await showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (sheetCtx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            16.w,
-            16.h,
-            16.w,
-            MediaQuery.of(ctx).viewInsets.bottom + 16.h,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Edit Role & Skills',
-                  style: TextStyles.title2.copyWith(
-                    fontFamily: AppFonts.Poppins,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 12.h),
-                TextField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Role title',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                ),
-                SizedBox(height: 14.h),
-                Text(
-                  'Skills (${skills.length})',
-                  style: TextStyles.caption.copyWith(
-                    fontFamily: AppFonts.Poppins,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(height: 8.h),
-                ...skills.asMap().entries.map((entry) {
-                  final i = entry.key;
-                  final skill = entry.value;
-                  final isMust = skill.priority == SkillPriority.mustHave;
-                  return ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(skill.name),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ChoiceChip(
-                          label: Text(isMust ? 'Must Have' : 'Nice to Have'),
-                          selected: isMust,
-                          onSelected: (_) => setSheetState(() {
-                            skills[i] = skill.copyWith(
-                              priority: isMust
-                                  ? SkillPriority.niceToHave
-                                  : SkillPriority.mustHave,
-                            );
-                          }),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () =>
-                              setSheetState(() => skills.removeAt(i)),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-                SizedBox(height: 8.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: skillCtrl,
-                        decoration: const InputDecoration(
-                          hintText: 'Add custom skill...',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                    ElevatedButton(
-                      onPressed: () {
-                        final clean = skillCtrl.text.trim();
-                        if (clean.isEmpty) return;
-                        final dup = skills.any(
-                          (s) => s.name.toLowerCase() == clean.toLowerCase(),
-                        );
-                        if (!dup) {
-                          setSheetState(() {
-                            skills.add(
-                              ProjectSkillRequirement(
-                                name: clean,
-                                isCustom: true,
-                              ),
-                            );
-                            skillCtrl.clear();
-                          });
-                        }
-                      },
-                      child: const Text('Add'),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 16.h),
-                AppButton(
-                  text: 'Save Role',
-                  width: double.infinity,
-                  onPressed: () {
-                    cubit.updateRoleDetails(
-                      index: index,
-                      title: titleCtrl.text,
-                      skills: skills,
-                    );
-                    Navigator.pop(sheetCtx);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
+      barrierDismissible: false,
+      builder: (_) => TeamnaRoleEditor(
+        title: role?.title ?? '',
+        description: role?.subtitle ?? '',
+        seats: role?.count ?? 1,
+        minimumSeats: 0,
+        skills: role?.skills ?? const [],
+        editing: role != null,
+        existingTitles: [
+          for (var i = 0; i < cubit.formData.roles.length; i++)
+            if (i != index) cubit.formData.roles[i].title,
+        ],
+        onSave: (title, description, seats, skills) async {
+          if (cubit.isClosed) return 'The team editor was closed.';
+          if (role == null) {
+            final error = cubit.addCustomRole(title);
+            if (error != null) return error;
+            index = cubit.formData.roles.length - 1;
+          }
+          cubit.updateRoleDetails(
+            index: index,
+            title: title,
+            subtitle: description,
+            count: seats,
+            skills: skills,
+          );
+          return null;
+        },
       ),
     );
-    titleCtrl.dispose();
-    skillCtrl.dispose();
   }
 
   @override
@@ -239,6 +136,21 @@ class _BuildTeamRolesViewState extends State<BuildTeamRolesView> {
                                 icon: Icons.group_add_outlined,
                               ),
                               SizedBox(height: AppSizes.xl.h),
+                              Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: TextButton.icon(
+                                  onPressed: isLoading
+                                      ? null
+                                      : () => _showRoleEditor(
+                                          context,
+                                          cubit,
+                                          -1,
+                                          null,
+                                        ),
+                                  icon: const Icon(Icons.add_rounded),
+                                  label: const Text('Add custom role'),
+                                ),
+                              ),
                               if (roles.isEmpty)
                                 CreateTeamSectionCard(
                                   child: Column(
@@ -295,7 +207,7 @@ class _BuildTeamRolesViewState extends State<BuildTeamRolesView> {
                                           cubit.incrementRole(index),
                                       onDecrement: () =>
                                           cubit.decrementRole(index),
-                                      onEdit: () => _showRoleEditorSheet(
+                                      onEdit: () => _showRoleEditor(
                                         context,
                                         cubit,
                                         index,

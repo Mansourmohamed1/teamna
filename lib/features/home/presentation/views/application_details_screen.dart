@@ -204,14 +204,19 @@ class _StatusHeroBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final style = HomeDesignTokens.applicationStatusColors(app.status);
     final appliedDateText = app.createdAt != null
         ? WorkspaceTokens.formatShortDate(app.createdAt!)
         : 'Date unavailable';
 
     return WorkspaceSurface(
-      color: style.bg.withValues(alpha: 0.55),
-      borderColor: style.border,
+      color: isDark
+          ? style.fg.withValues(alpha: 0.16)
+          : style.bg.withValues(alpha: 0.55),
+      borderColor: isDark
+          ? style.fg.withValues(alpha: 0.38)
+          : style.border,
       elevated: false,
       padding: EdgeInsets.all(16.w),
       child: Row(
@@ -221,9 +226,13 @@ class _StatusHeroBanner extends StatelessWidget {
             width: 42.w,
             height: 42.w,
             decoration: BoxDecoration(
-              color: style.bg,
+              color: isDark ? style.fg.withValues(alpha: 0.22) : style.bg,
               borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: style.border),
+              border: Border.all(
+                color: isDark
+                    ? style.fg.withValues(alpha: 0.42)
+                    : style.border,
+              ),
             ),
             child: Icon(style.icon, color: style.fg, size: 22.sp),
           ),
@@ -280,6 +289,8 @@ class _ProjectIdentityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final semantic = context.appColors;
     return WorkspaceSurface(
       padding: EdgeInsets.all(16.w),
       child: Column(
@@ -291,7 +302,8 @@ class _ProjectIdentityCard extends StatelessWidget {
               HomeProjectIdentityAvatar(
                 projectName: app.projectName,
                 imageUrl: app.projectImageUrl,
-                size: 48.w,
+                domain: app.projectDomain,
+                size: 54.w,
                 highlighted: app.status == HomeApplicationStatus.accepted,
               ),
               SizedBox(width: 12.w),
@@ -323,7 +335,9 @@ class _ProjectIdentityCard extends StatelessWidget {
                             color: Theme.of(context)
                                 .colorScheme
                                 .onSurfaceVariant,
-                            backgroundColor: WorkspaceTokens.softSlate,
+                            backgroundColor: isDark
+                                ? semantic.elevatedSurface
+                                : WorkspaceTokens.softSlate,
                           ),
                       ],
                     ),
@@ -353,10 +367,10 @@ class _ProjectIdentityCard extends StatelessWidget {
                   .map(
                     (tech) => WorkspaceTagPill(
                       label: tech,
-                      color: AppColors.primaryColor,
-                      backgroundColor: AppColors.lightPurpleColor.withValues(
-                        alpha: 0.7,
-                      ),
+                      color: isDark ? Colors.white : AppColors.primaryColor,
+                      backgroundColor: isDark
+                          ? semantic.selectedSurface
+                          : AppColors.lightPurpleColor.withValues(alpha: 0.7),
                     ),
                   )
                   .toList(),
@@ -375,6 +389,7 @@ class _ApplicationTimelineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isPending = app.status == HomeApplicationStatus.pending;
     final decisionColor = HomeDesignTokens.applicationStatusColors(app.status);
 
@@ -394,7 +409,9 @@ class _ApplicationTimelineCard extends StatelessWidget {
           _TimelineRow(
             icon: Icons.send_rounded,
             color: AppColors.primaryColor,
-            bgColor: AppColors.lightPurpleColor,
+            bgColor: isDark
+                ? context.appColors.selectedSurface
+                : AppColors.lightPurpleColor,
             title: 'Application Submitted',
             subtitle: 'Applied for ${app.roleTitle}',
             timestampText: app.createdAt != null
@@ -405,7 +422,9 @@ class _ApplicationTimelineCard extends StatelessWidget {
           _TimelineRow(
             icon: isPending ? Icons.hourglass_top_rounded : decisionColor.icon,
             color: decisionColor.fg,
-            bgColor: decisionColor.bg,
+            bgColor: isDark
+                ? decisionColor.fg.withValues(alpha: 0.18)
+                : decisionColor.bg,
             title: isPending ? 'Under Review' : 'Decision: ${app.statusLabel}',
             subtitle: isPending
                 ? 'Awaiting response from the project leader'

@@ -3,7 +3,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 
@@ -21,13 +20,15 @@ class ProfileSkillsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasSkills = skills.isNotEmpty;
     final semantic = Theme.of(context).extension<AppSemanticColors>()!;
+    final primary = Theme.of(context).colorScheme.primary;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(AppSizes.lg.w),
+      padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
         color: semantic.card,
-        borderRadius: BorderRadius.circular(AppSizes.radiusXl),
+        borderRadius: BorderRadius.circular(18.r),
         border: Border.all(color: semantic.border),
       ),
       child: Column(
@@ -36,7 +37,7 @@ class ProfileSkillsCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                'Skills',
+                ar ? 'المهارات' : 'Skills',
                 style: TextStyles.caption.copyWith(
                   fontFamily: AppFonts.Poppins,
                   color: semantic.textPrimary,
@@ -46,7 +47,7 @@ class ProfileSkillsCard extends StatelessWidget {
               const Spacer(),
               if (hasSkills)
                 Text(
-                  '${skills.length} skills',
+                  ar ? '${skills.length} مهارة' : '${skills.length} skills',
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
                     color: semantic.textSecondary,
@@ -54,30 +55,28 @@ class ProfileSkillsCard extends StatelessWidget {
                 ),
             ],
           ),
-          SizedBox(height: AppSizes.md.h),
+          SizedBox(height: 10.h),
 
           if (hasSkills)
             Wrap(
-              spacing: 10.w,
-              runSpacing: 10.h,
+              spacing: 7.w,
+              runSpacing: 7.h,
               children: skills.map((skill) {
                 final isPrimary =
                     primarySkill.isNotEmpty && skill == primarySkill;
 
                 return Container(
                   padding: EdgeInsets.symmetric(
-                    horizontal: 18.w,
-                    vertical: 8.h,
+                    horizontal: 12.w,
+                    vertical: 6.h,
                   ),
                   decoration: BoxDecoration(
-                    color: isPrimary
-                        ? AppColors.primaryColor
-                        : semantic.surface,
+                    color: isPrimary ? primary : semantic.selectedSurface,
                     borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                     border: Border.all(
                       color: isPrimary
-                          ? AppColors.primaryColor
-                          : AppColors.purple500.withValues(alpha: 0.35),
+                          ? primary
+                          : primary.withValues(alpha: 0.16),
                     ),
                   ),
                   child: Row(
@@ -87,7 +86,7 @@ class ProfileSkillsCard extends StatelessWidget {
                         Icon(
                           Icons.star_rounded,
                           size: 13.sp,
-                          color: AppColors.whiteColor,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                         SizedBox(width: 4.w),
                       ],
@@ -96,8 +95,8 @@ class ProfileSkillsCard extends StatelessWidget {
                         style: TextStyles.caption2.copyWith(
                           fontFamily: AppFonts.Poppins,
                           color: isPrimary
-                              ? AppColors.whiteColor
-                              : AppColors.primaryColor,
+                              ? Theme.of(context).colorScheme.onPrimary
+                              : primary,
                           fontWeight: isPrimary
                               ? FontWeight.w600
                               : FontWeight.w500,
@@ -111,13 +110,13 @@ class ProfileSkillsCard extends StatelessWidget {
           else
             Container(
               width: double.infinity,
-              padding: EdgeInsets.symmetric(vertical: 14.h),
+              padding: EdgeInsets.symmetric(vertical: 12.h),
               decoration: BoxDecoration(
                 color: semantic.inputBackground,
                 borderRadius: BorderRadius.circular(AppSizes.radiusLg),
               ),
               child: Text(
-                'No skills added yet',
+                ar ? 'لم تتم إضافة مهارات بعد' : 'No skills added yet',
                 textAlign: TextAlign.center,
                 style: TextStyles.caption2.copyWith(
                   fontFamily: AppFonts.Poppins,

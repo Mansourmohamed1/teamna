@@ -80,6 +80,7 @@ void main() {
                 displayName: 'Mona Hassan',
                 initials: 'MH',
                 primaryRole: 'Flutter Developer',
+                bio: 'Creates beautiful cross-platform applications.',
                 skills: ['Flutter', 'Firebase'],
               ),
             ],
@@ -91,10 +92,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('People You Should Meet'), findsOneWidget);
-      expect(
-        find.text('Discover talented people to build something together.'),
-        findsOneWidget,
-      );
+      expect(find.text('Meet developers in your community.'), findsOneWidget);
       expect(find.text('View All'), findsOneWidget);
       expect(find.text('Mona Hassan'), findsOneWidget);
       expect(
@@ -121,9 +119,7 @@ void main() {
 
       expect(find.text('People You Should Meet'), findsOneWidget);
       expect(
-        find.text(
-          'New community recommendations will appear here as public profiles become available.',
-        ),
+        find.text('Community recommendations will appear here.'),
         findsOneWidget,
       );
     });

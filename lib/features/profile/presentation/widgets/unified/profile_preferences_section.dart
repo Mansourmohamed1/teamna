@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
@@ -60,22 +59,23 @@ class _PreferenceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = Theme.of(context).colorScheme;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: AppColors.accentColor,
-        borderRadius: BorderRadius.circular(10.r),
+        color: semantic.primaryContainer.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(20.r),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14.sp, color: AppColors.primaryColor),
-          SizedBox(width: 6.w),
+          Icon(icon, size: 13.5.sp, color: semantic.primary),
+          SizedBox(width: 5.w),
           Text(
             label,
             style: WorkspaceTokens.bodyStyle(
               context: context,
-              fontSize: 12.sp,
+              fontSize: 11.5.sp,
             ).copyWith(fontWeight: FontWeight.w500),
           ),
         ],

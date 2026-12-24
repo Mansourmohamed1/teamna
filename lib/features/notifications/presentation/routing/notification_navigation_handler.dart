@@ -148,6 +148,12 @@ class NotificationNavigationHandler {
           projectId: workspace.id,
           actorId: uid,
           isPrimaryLeader: workspace.createdByUserId == uid,
+          canCreateMeetings:
+              workspace.members[uid]?.leadershipRole == 'coLeader' &&
+              workspace.members[uid]?.permissions['createMeetings'] == true,
+          canManageMeetings:
+              workspace.members[uid]?.leadershipRole == 'coLeader' &&
+              workspace.members[uid]?.permissions['manageMeetings'] == true,
         ),
       );
       return;

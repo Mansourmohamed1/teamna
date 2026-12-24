@@ -218,16 +218,16 @@ class ProjectCard extends StatelessWidget {
                     SizedBox(height: 10.h),
 
                     // 3. Metadata & Action Area
-                    Row(
+                    Wrap(
+                      spacing: 8.w,
+                      runSpacing: 8.h,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: ProjectMetadataRow(
-                            membersCount: project.members,
-                            totalMembers: project.totalMembers,
-                            commitment: project.commitment,
-                          ),
+                        ProjectMetadataRow(
+                          membersCount: project.members,
+                          totalMembers: project.totalMembers,
+                          commitment: project.commitment,
                         ),
-                        SizedBox(width: 8.w),
                         Container(
                           padding: EdgeInsets.symmetric(
                             horizontal: 12.w,
@@ -242,13 +242,17 @@ class ProjectCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                'View Project',
-                                style: TextStyles.caption2.copyWith(
-                                  fontFamily: AppFonts.Poppins,
-                                  color: AppColors.whiteColor,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 11.sp,
+                              Flexible(
+                                child: Text(
+                                  'View Project',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyles.caption2.copyWith(
+                                    fontFamily: AppFonts.Poppins,
+                                    color: AppColors.whiteColor,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 11.sp,
+                                  ),
                                 ),
                               ),
                               SizedBox(width: 4.w),

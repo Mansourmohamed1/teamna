@@ -1,3 +1,4 @@
+import 'package:t2mna/core/shared/project_image_resolver.dart';
 import 'package:t2mna/features/create_team/domain/entities/team_role_entity.dart';
 import 'package:t2mna/features/home/domain/entities/home_project_entity.dart';
 
@@ -22,7 +23,22 @@ class HomeProjectModel extends HomeProjectEntity {
     super.verified = false,
     super.acceptingApplications = true,
     super.hasExplicitSeatLimit = false,
+    super.createdAt,
+    super.recruitmentOpensAt,
+    super.recruitmentDeadline,
+    super.recruitmentStatus = 'open',
   });
+
+  static DateTime? _date(dynamic value) {
+    if (value is DateTime) return value;
+    if (value is String) return DateTime.tryParse(value);
+    if (value != null) {
+      try {
+        return (value as dynamic).toDate() as DateTime?;
+      } catch (_) {}
+    }
+    return null;
+  }
 
   static List<String> parseStringList(dynamic raw) {
     if (raw == null) return const [];
@@ -195,12 +211,7 @@ class HomeProjectModel extends HomeProjectEntity {
       formattedDuration = 'Not specified';
     }
 
-    final rawImage =
-        data['coverImage'] ??
-        data['projectImage'] ??
-        data['imageUrl'] ??
-        data['logoUrl'];
-    final imageStr = rawImage?.toString().trim();
+    final imageStr = ProjectImageResolver.fromProjectFields(data);
 
     final rawAccepting =
         data['acceptingApplications'] ??
@@ -213,8 +224,29 @@ class HomeProjectModel extends HomeProjectEntity {
         ? resolvedLeaderName.trim()
         : (data['leaderName'] ?? 'Team Leader').toString().trim();
 
+    final rawCreatedAt = data['createdAt'];
+    DateTime? parsedCreatedAt;
+    if (rawCreatedAt is DateTime) {
+      parsedCreatedAt = rawCreatedAt;
+    } else if (rawCreatedAt is String) {
+      parsedCreatedAt = DateTime.tryParse(rawCreatedAt);
+    } else if (rawCreatedAt != null) {
+      try {
+        // Supports Firestore Timestamp without requiring a direct import.
+        parsedCreatedAt = (rawCreatedAt as dynamic).toDate() as DateTime?;
+      } catch (_) {}
+    }
+
     return HomeProjectModel(
       id: docId,
+      createdAt: parsedCreatedAt,
+      recruitmentOpensAt: _date(data['recruitmentOpensAt']),
+      recruitmentDeadline: _date(
+        data['recruitmentDeadline'] ?? data['applicationDeadline'],
+      ),
+      recruitmentStatus: (data['recruitmentStatus'] ?? 'open')
+          .toString()
+          .trim(),
       ownerId: (data['createdByUserId'] ?? data['ownerId'] ?? '')
           .toString()
           .trim(),

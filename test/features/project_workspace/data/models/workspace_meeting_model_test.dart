@@ -19,7 +19,7 @@ void main() {
         meeting.calendarEventId,
         't2mna1234567890abcdef1234567890abcdef12345678',
       );
-      expect(meeting.isJoinable, isTrue);
+      expect(meeting.canJoinAt(DateTime.utc(2027, 1, 10, 12, 15)), isTrue);
     });
 
     test('supports the legacy Calendar event ID field', () {
