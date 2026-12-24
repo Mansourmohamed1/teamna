@@ -55,7 +55,7 @@ class TaskRepositoryImpl implements TaskRepository {
   Future<String> createTask(ProjectTaskModel task) async {
     final taskId = await _remoteDataSource.createTask(task);
     _enqueueTaskEvent(
-      'task_created_${taskId}_${DateTime.now().millisecondsSinceEpoch}',
+      'task_created_${task.projectId}_$taskId',
       '/events/task-created',
       task.projectId,
       taskId,
@@ -71,14 +71,15 @@ class TaskRepositoryImpl implements TaskRepository {
     required ProjectTaskStatus status,
     required String actorId,
   }) async {
-    await _remoteDataSource.updateStatus(
+    final operationId = await _remoteDataSource.updateStatus(
       projectId: projectId,
       taskId: taskId,
       status: status,
       actorId: actorId,
     );
+    if (operationId == null) return;
     _enqueueTaskEvent(
-      'task_status_${taskId}_${status.name}_${DateTime.now().millisecondsSinceEpoch}',
+      'task_status_${projectId}_${taskId}_$operationId',
       '/events/task-updated',
       projectId,
       taskId,
@@ -93,14 +94,15 @@ class TaskRepositoryImpl implements TaskRepository {
     required String actorId,
     required String? assigneeId,
   }) async {
-    await _remoteDataSource.updateAssignee(
+    final operationId = await _remoteDataSource.updateAssignee(
       projectId: projectId,
       taskId: taskId,
       actorId: actorId,
       assigneeId: assigneeId,
     );
+    if (operationId == null) return;
     _enqueueTaskEvent(
-      'task_assignee_${taskId}_${assigneeId ?? 'none'}_${DateTime.now().millisecondsSinceEpoch}',
+      'task_assignee_${projectId}_${taskId}_$operationId',
       '/events/task-updated',
       projectId,
       taskId,
@@ -113,9 +115,12 @@ class TaskRepositoryImpl implements TaskRepository {
     required ProjectTaskModel task,
     required String actorId,
   }) async {
-    await _remoteDataSource.updateTask(task: task, actorId: actorId);
+    final operationId = await _remoteDataSource.updateTask(
+      task: task,
+      actorId: actorId,
+    );
     _enqueueTaskEvent(
-      'task_updated_${task.id}_${DateTime.now().millisecondsSinceEpoch}',
+      'task_updated_${task.projectId}_${task.id}_$operationId',
       '/events/task-updated',
       task.projectId,
       task.id,
@@ -129,16 +134,18 @@ class TaskRepositoryImpl implements TaskRepository {
     required String authorId,
     required String content,
     String? parentCommentId,
+    String? requestId,
   }) async {
-    await _remoteDataSource.addComment(
+    final commentId = await _remoteDataSource.addComment(
       projectId: projectId,
       taskId: taskId,
       authorId: authorId,
       content: content,
       parentCommentId: parentCommentId,
+      requestId: requestId,
     );
     _enqueueTaskEvent(
-      'task_comment_${taskId}_${DateTime.now().millisecondsSinceEpoch}',
+      'task_comment_${projectId}_${taskId}_$commentId',
       '/events/task-comment-created',
       projectId,
       taskId,
@@ -179,19 +186,21 @@ class TaskRepositoryImpl implements TaskRepository {
     required String projectId,
     required String taskId,
     required String userId,
+    required String submissionId,
     required String notes,
     required List<TaskAttachmentModel> attachments,
   }) async {
-    await _remoteDataSource.submitTaskForReview(
+    final committedSubmissionId = await _remoteDataSource.submitTaskForReview(
       projectId: projectId,
       taskId: taskId,
       userId: userId,
+      submissionId: submissionId,
       notes: notes,
       attachments: attachments,
     );
     // The leaders/reporter must hear about it even when their app is closed.
     _enqueueTaskEvent(
-      'task_review_${taskId}_${DateTime.now().millisecondsSinceEpoch}',
+      'task_review_${projectId}_${taskId}_$committedSubmissionId',
       '/events/task-updated',
       projectId,
       taskId,

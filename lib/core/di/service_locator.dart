@@ -37,11 +37,13 @@ import 'package:t2mna/features/project_workspace/domain/repo/workspace_overview_
 import 'package:t2mna/features/project_workspace/domain/usecase/watch_workspace_overview_usecase.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_overview_cubit.dart';
 import 'package:t2mna/features/splash/presentation/cubit/splash_cubit.dart';
+import 'package:t2mna/features/project_chat/data/direct_chat_repository.dart';
 import 'package:t2mna/features/project_chat/data/project_chat_repository_impl.dart';
 import 'package:t2mna/features/project_chat/domain/project_chat_repository.dart';
 
 import '../cache/cache_helper.dart';
 
+import 'package:t2mna/core/network/connectivity_service.dart';
 import 'package:t2mna/core/services/upload/cloudinary_upload_service.dart';
 import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/core/theme/theme_controller.dart';
@@ -53,11 +55,17 @@ Future<void> initServiceLocator() async {
   final googleSignIn = GoogleSignIn.instance;
   await googleSignIn.initialize();
   sl.registerLazySingleton(() => sharedPreferences);
+  sl.registerLazySingleton<ConnectivityService>(
+    () => ConnectivityService()..start(),
+  );
   sl.registerLazySingleton(() => FirebaseAuth.instance);
   sl.registerLazySingleton(() => FirebaseFirestore.instance);
   sl.registerLazySingleton(() => FirebaseStorage.instance);
   sl.registerLazySingleton<ProjectChatRepository>(
     () => ProjectChatRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton<DirectChatRepository>(
+    () => DirectChatRepositoryImpl(sl()),
   );
   sl.registerLazySingleton(() => googleSignIn);
 

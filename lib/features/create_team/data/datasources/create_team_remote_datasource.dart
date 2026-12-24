@@ -14,6 +14,7 @@ import 'package:t2mna/features/create_team/data/models/team_role_model.dart';
 import 'package:t2mna/features/create_team/domain/entities/master_track_catalog.dart';
 import 'package:t2mna/features/create_team/domain/entities/tech_catalog_entity.dart';
 import 'package:t2mna/features/create_team/domain/entities/team_option_data_entity.dart';
+import 'package:t2mna/features/project_workspace/data/datasources/project_role_functions_client.dart';
 
 abstract class CreateTeamRemoteDataSource {
   Future<TeamOptionsDataEntity> getTeamOptions();
@@ -32,15 +33,20 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     FirebaseAuth? auth,
     FirebaseStorage? storage,
     MediaUploadService? uploadService,
+    ProjectRoleFunctionsClient? roleClient,
   }) : _firestore = firestore ?? FirebaseFirestore.instance,
        _auth = auth ?? FirebaseAuth.instance,
        _storage = storage ?? FirebaseStorage.instance,
-       _uploadService = uploadService ?? CloudinaryUploadService();
+       _uploadService = uploadService ?? CloudinaryUploadService(),
+       _roleClient =
+           roleClient ??
+           ProjectRoleFunctionsClient(auth: auth ?? FirebaseAuth.instance);
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
   final FirebaseStorage _storage;
   final MediaUploadService _uploadService;
+  final ProjectRoleFunctionsClient _roleClient;
 
   static const int maxCoverImageBytes = 5 * 1024 * 1024;
   static const Set<String> allowedCoverExtensions = {
@@ -375,6 +381,8 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
       status: project.status,
       projectUrl: generatedUrl,
       coverImageUrl: resolvedCoverUrl,
+      recruitmentOpensAt: project.recruitmentOpensAt,
+      recruitmentDeadline: project.recruitmentDeadline,
     );
 
     final batch = _firestore.batch();
@@ -386,6 +394,12 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
     if (isExistingProject) {
       firestoreData.remove('createdAt');
       firestoreData.remove('activeMembers');
+      // Required-role documents and their embedded mirrors are updated through
+      // the trusted role functions below. Avoid a stale project payload from
+      // overwriting the transactionally maintained role state.
+      firestoreData.remove('roles');
+      firestoreData.remove('requiredRoles');
+      firestoreData.remove('totalOpenSeats');
       firestoreData['updatedAt'] = FieldValue.serverTimestamp();
     }
     batch.set(docRef, firestoreData, SetOptions(merge: true));
@@ -452,7 +466,26 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
       if (existingFilledSeats.containsKey(roleId)) {
         roleMap.remove('filledSeats');
       }
-      batch.set(roleRef, roleMap, SetOptions(merge: true));
+      if (isExistingProject) {
+        final roleSkills = (roleMap['skills'] as List? ?? const [])
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList(growable: false);
+        await _roleClient.upsertRole(
+          projectId: docRef.id,
+          roleId: roleId,
+          title: role.title,
+          subtitle: role.subtitle,
+          category: role.category,
+          totalSeats: role.count,
+          templateId: role.templateId,
+          sourceSpecializationIds: role.sourceSpecializationIds,
+          isManuallyModified: role.isManuallyModified,
+          skills: roleSkills,
+        );
+      } else {
+        batch.set(roleRef, roleMap, SetOptions(merge: true));
+      }
     }
 
     if (isExistingProject) {
@@ -464,7 +497,11 @@ class CreateTeamRemoteDataSourceImpl implements CreateTeamRemoteDataSource {
               'Cannot remove occupied role "${doc.data()['title'] ?? doc.id}" with $filled assigned member(s).',
             );
           }
-          batch.delete(doc.reference);
+          if (isExistingProject) {
+            await _roleClient.deleteRole(projectId: docRef.id, roleId: doc.id);
+          } else {
+            batch.delete(doc.reference);
+          }
         }
       }
     }

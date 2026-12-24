@@ -1,0 +1,23 @@
+{
+  "configuration_version": "1",
+  "project_info": {
+    "storage_bucket": "demo-t2mna-local.appspot.com",
+    "project_id": "demo-t2mna-local",
+    "project_number": "123456789000"
+  },
+  "client": [
+    {
+      "api_key": [
+        {
+          "current_key": "AIzaSy000000000000000000000000000000000"
+        }
+      ],
+      "client_info": {
+        "mobilesdk_app_id": "1:123456789000:android:abcdef1234567890",
+        "android_client_info": {
+          "package_name": "com.teamna.app"
+        }
+      }
+    }
+  ]
+}

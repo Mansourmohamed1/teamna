@@ -4,6 +4,7 @@ import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_task_model.dart';
 import 'package:t2mna/features/project_workspace/domain/entities/workspace_overview_summary.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/overview/workspace_overview_theme.dart';
@@ -26,6 +27,9 @@ class AttentionRequiredCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final semantic = context.appColors;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final hasNextDueForDev =
         !summary.isLeader &&
         summary.nextDueTask != null &&
@@ -40,10 +44,13 @@ class AttentionRequiredCard extends StatelessWidget {
         width: double.infinity,
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
         decoration: BoxDecoration(
-          color: AppColors.lightGreenColor.withValues(alpha: 0.65),
+          color: isDark
+              ? semantic.success.withValues(alpha: 0.12)
+              : AppColors.lightGreenColor.withValues(alpha: 0.65),
           borderRadius: BorderRadius.circular(AppSizes.radiusXl),
           border: Border.all(
-            color: AppColors.greenColor.withValues(alpha: 0.22),
+            color: (isDark ? semantic.success : AppColors.greenColor)
+                .withValues(alpha: 0.22),
           ),
         ),
         child: Row(
@@ -57,7 +64,7 @@ class AttentionRequiredCard extends StatelessWidget {
               ),
               child: Icon(
                 Icons.verified_outlined,
-                color: AppColors.greenColor,
+                color: isDark ? semantic.success : AppColors.greenColor,
                 size: 19.sp,
               ),
             ),
@@ -67,7 +74,7 @@ class AttentionRequiredCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'All clear',
+                    isArabic ? 'لا توجد مشكلات' : 'All clear',
                     style: TextStyles.caption.copyWith(
                       fontFamily: AppFonts.Poppins,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -76,9 +83,13 @@ class AttentionRequiredCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    summary.isLeader
-                        ? 'No overdue, blocked, or urgent tasks.'
-                        : 'No overdue or blocked assigned tasks.',
+                    isArabic
+                        ? (summary.isLeader
+                              ? 'لا توجد مهام متأخرة أو متوقفة أو عاجلة.'
+                              : 'لا توجد مهام مسندة متأخرة أو متوقفة.')
+                        : (summary.isLeader
+                              ? 'No overdue, blocked, or urgent tasks.'
+                              : 'No overdue or blocked assigned tasks.'),
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -268,8 +279,9 @@ class _AttentionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
     return Material(
-      color: const Color(0xFFFAF9FD),
+      color: semantic.elevatedSurface,
       borderRadius: BorderRadius.circular(14.r),
       child: InkWell(
         onTap: onTap,

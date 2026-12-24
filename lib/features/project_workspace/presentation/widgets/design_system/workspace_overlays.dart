@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_buttons.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
@@ -15,6 +14,7 @@ class WorkspaceBottomSheet extends StatelessWidget {
     this.footer,
     this.maxHeightFactor = 0.9,
     this.scrollable = true,
+    this.canClose = true,
   });
 
   final String title;
@@ -23,10 +23,13 @@ class WorkspaceBottomSheet extends StatelessWidget {
   final Widget? footer;
   final double maxHeightFactor;
   final bool scrollable;
+  final bool canClose;
 
   @override
   Widget build(BuildContext context) {
     final semantic = context.appColors;
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final maxHeight = MediaQuery.sizeOf(context).height * maxHeightFactor;
 
@@ -41,6 +44,9 @@ class WorkspaceBottomSheet extends StatelessWidget {
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(WorkspaceTokens.sheetRadius),
             ),
+            border: isDark
+                ? Border(top: BorderSide(color: semantic.border))
+                : null,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -50,7 +56,7 @@ class WorkspaceBottomSheet extends StatelessWidget {
                 width: 40.w,
                 height: 4.h,
                 decoration: BoxDecoration(
-                  color: AppColors.blurcl.withValues(alpha: 0.45),
+                  color: semantic.border,
                   borderRadius: BorderRadius.circular(AppSizes.radiusRound),
                 ),
               ),
@@ -66,28 +72,40 @@ class WorkspaceBottomSheet extends StatelessWidget {
                             title,
                             style: WorkspaceTokens.headingStyle(
                               context: context,
-                              fontSize: 18.sp,
+                              fontSize: 17.5.sp,
                             ),
                           ),
                           if (subtitle != null &&
                               subtitle!.trim().isNotEmpty) ...[
-                            SizedBox(height: 2.h),
+                            SizedBox(height: 3.h),
                             Text(
                               subtitle!,
                               style: WorkspaceTokens.captionStyle(
                                 context: context,
+                                fontSize: 12.sp,
                               ),
                             ),
                           ],
                         ],
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: Icon(
-                        Icons.close_rounded,
-                        color: AppColors.greyColor,
-                        size: 22.sp,
+                    Container(
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer.withValues(
+                          alpha: isDark ? 0.35 : 0.45,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed: canClose
+                            ? () => Navigator.pop(context)
+                            : null,
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: semantic.textSecondary,
+                          size: 20.sp,
+                        ),
                       ),
                     ),
                   ],
@@ -176,13 +194,17 @@ class WorkspaceConfirmationDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semantic = context.appColors;
-    final accent = isDestructive ? AppColors.redColor : AppColors.primaryColor;
-    final softBg = isDestructive
-        ? AppColors.lighRedColor
-        : AppColors.lightPurpleColor;
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDestructive ? semantic.error : colors.primary;
+    final softBg = accent.withValues(alpha: isDark ? 0.20 : 0.12);
     return Dialog(
       backgroundColor: semantic.elevatedSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24.r),
+        side: BorderSide(color: semantic.border.withValues(alpha: 0.85)),
+      ),
       child: Padding(
         padding: EdgeInsets.all(22.w),
         child: Column(
@@ -194,6 +216,7 @@ class WorkspaceConfirmationDialog extends StatelessWidget {
               decoration: BoxDecoration(
                 color: softBg,
                 borderRadius: BorderRadius.circular(16.r),
+                border: Border.all(color: accent.withValues(alpha: 0.22)),
               ),
               child: Icon(
                 icon ??

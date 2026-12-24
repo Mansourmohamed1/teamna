@@ -1,3 +1,5 @@
+import 'package:t2mna/core/shared/widgets/profile_photo_preview.dart';
+
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -49,7 +51,7 @@ class WorkspaceAvatar extends StatelessWidget {
     final bg = backgroundColor ?? AppColors.lightPurpleColor;
     final fg = foregroundColor ?? AppColors.primaryColor;
 
-    final avatar = Container(
+    final avatarContent = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
@@ -91,6 +93,10 @@ class WorkspaceAvatar extends StatelessWidget {
       ),
     );
 
+    final avatar = ProfilePhotoPreview(
+      photoUrl: resolvedPhoto,
+      child: avatarContent,
+    );
     if (!isVerified) return avatar;
 
     final badgeSize = (size * 0.34).clamp(14.0, 22.0);

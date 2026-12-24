@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:t2mna/core/cache/cache_helper.dart';
+import 'package:t2mna/core/di/service_locator.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 import '../widgets/language_screen_header.dart';
 import '../widgets/language_option_tile.dart';
@@ -12,13 +16,46 @@ class LanguageScreen extends StatefulWidget {
 }
 
 class _LanguageScreenState extends State<LanguageScreen> {
-  String selectedLanguage = 'English';
+  late String selectedLanguage = switch (sl<CacheHelper>().languagePreference) {
+    'en' => 'English',
+    'ar' => 'Arabic',
+    _ => 'System',
+  };
+  bool _saving = false;
+
+  Future<void> _apply() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final code = switch (selectedLanguage) {
+      'English' => 'en',
+      'Arabic' => 'ar',
+      _ => 'system',
+    };
+    try {
+      await sl<CacheHelper>().setLanguagePreference(code);
+      if (!mounted) return;
+      final device =
+          WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+      await context.setLocale(
+        Locale(code == 'system' ? (device == 'ar' ? 'ar' : 'en') : code),
+      );
+      if (mounted) Navigator.of(context).pop(selectedLanguage);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save language.')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
+    return TeamnaHomeBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
         bottom: false,
         child: Column(
           children: [
@@ -81,9 +118,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(context, selectedLanguage);
-                  },
+                  onPressed: _saving ? null : _apply,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor: Theme.of(context).colorScheme.onPrimary,
@@ -101,6 +136,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

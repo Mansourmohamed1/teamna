@@ -11,6 +11,7 @@ class ProjectApplicationModel {
   final List<String> portfolioLinks;
   final String projectId;
   final String projectName;
+  final String? roleId;
   final String roleTitle;
   final String status;
   final String weeklyHours;
@@ -24,6 +25,7 @@ class ProjectApplicationModel {
     required this.portfolioLinks,
     required this.projectId,
     required this.projectName,
+    this.roleId,
     required this.roleTitle,
     required this.status,
     required this.weeklyHours,
@@ -42,6 +44,7 @@ class ProjectApplicationModel {
       portfolioLinks: List<String>.from(json['portfolioLinks'] ?? []),
       projectId: json['projectId'] ?? '',
       projectName: json['projectName'] ?? '',
+      roleId: json['roleId']?.toString(),
       roleTitle: json['roleTitle'] ?? '',
       status: json['status'] ?? 'pending',
       weeklyHours: json['weeklyHours'] ?? '',
@@ -59,6 +62,7 @@ class ProjectApplicationModel {
       'portfolioLinks': portfolioLinks,
       'projectId': projectId,
       'projectName': projectName,
+      if (roleId?.trim().isNotEmpty == true) 'roleId': roleId!.trim(),
       'roleTitle': roleTitle,
       'status': status,
       'weeklyHours': weeklyHours,

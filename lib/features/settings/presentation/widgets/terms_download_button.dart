@@ -1,40 +1,75 @@
-import 'package:flutter/material.dart';
-import 'package:toastification/toastification.dart';
-import 'package:t2mna/core/utils/app_toast.dart';
+import 'dart:typed_data';
 
-class TermsDownloadButton extends StatelessWidget {
-  const TermsDownloadButton({super.key});
+import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart';
+
+import 'terms_content_card.dart';
+
+class TermsDownloadButton extends StatefulWidget {
+  const TermsDownloadButton({super.key, required this.isPrivacy});
+  final bool isPrivacy;
 
   @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        AppToast.showToast(
-          context: context,
-          title: 'Not available yet',
-          description: 'PDF download is not connected yet.',
-          type: ToastificationType.info,
+  State<TermsDownloadButton> createState() => _TermsDownloadButtonState();
+}
+
+class _TermsDownloadButtonState extends State<TermsDownloadButton> {
+  bool _busy = false;
+
+  Future<void> _share() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final document = PdfDocument();
+    try {
+      final title = widget.isPrivacy ? 'Privacy policy' : 'Terms of service';
+      final sections = widget.isPrivacy
+          ? TermsContentCard.privacy
+          : TermsContentCard.terms;
+      for (final section in sections) {
+        final page = document.pages.add();
+        final size = page.getClientSize();
+        PdfTextElement(
+          text: 'Teamna — $title\n\n${section[0]}\n\n${section[1]}',
+          font: PdfStandardFont(PdfFontFamily.helvetica, 14),
+        ).draw(
+          page: page,
+          bounds: Rect.fromLTWH(0, 0, size.width, size.height),
         );
-      },
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        height: 52,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          border: Border.all(color: Theme.of(context).colorScheme.outline),
-          borderRadius: BorderRadius.circular(10),
+      }
+      final bytes = Uint8List.fromList(await document.save());
+      if (!mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              mimeType: 'application/pdf',
+              name: widget.isPrivacy
+                  ? 'teamna-privacy.pdf'
+                  : 'teamna-terms.pdf',
+            ),
+          ],
         ),
-        child: Text(
-          'Download as PDF',
-          style: TextStyle(
-            fontFamily: 'Poppins',
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-        ),
-      ),
-    );
+      );
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not share the PDF.')),
+        );
+    } finally {
+      document.dispose();
+      if (mounted) setState(() => _busy = false);
+    }
   }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: OutlinedButton.icon(
+      onPressed: _busy ? null : _share,
+      icon: const Icon(Icons.picture_as_pdf_outlined),
+      label: const Text('Share PDF'),
+    ),
+  );
 }

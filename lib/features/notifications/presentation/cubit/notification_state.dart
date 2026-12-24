@@ -32,16 +32,21 @@ class NotificationLoaded extends NotificationState {
   final bool isMarkingAll;
 
   List<AppNotificationEntity> get filteredNotifications {
+    final active = notifications.where((n) => n.deletedAt == null);
     switch (selectedFilter) {
       case NotificationCategory.all:
-        return notifications;
+        return active.where((n) => !n.isArchived).toList(growable: false);
       case NotificationCategory.unread:
-        return notifications.where((n) => !n.isRead).toList(growable: false);
+        return active
+            .where((n) => !n.isRead && !n.isArchived)
+            .toList(growable: false);
+      case NotificationCategory.archived:
+        return active.where((n) => n.isArchived).toList(growable: false);
       case NotificationCategory.projects:
       case NotificationCategory.tasks:
       case NotificationCategory.team:
-        return notifications
-            .where((n) => n.category == selectedFilter)
+        return active
+            .where((n) => !n.isArchived && n.category == selectedFilter)
             .toList(growable: false);
     }
   }

@@ -9,6 +9,7 @@ class _FakeInviteRepo implements WorkspaceManagementRepository {
   String? lastInviteType;
   String? lastRoleId;
   int? lastMaxUses;
+  String? lastIdempotencyKey;
   String? revokedInviteId;
 
   @override
@@ -20,10 +21,12 @@ class _FakeInviteRepo implements WorkspaceManagementRepository {
     String invitationType = 'general',
     int maxUses = 1,
     int expiresInDays = 7,
+    required String idempotencyKey,
   }) async {
     lastInviteType = invitationType;
     lastRoleId = roleId;
     lastMaxUses = maxUses;
+    lastIdempotencyKey = idempotencyKey;
     return 'https://t2mna.app/invite?projectId=$projectId&inviteId=secureToken123';
   }
 
@@ -57,7 +60,10 @@ void main() {
     });
     expect(generalMulti.invitationType, ProjectInvitationType.general);
     expect(generalMulti.remainingUses, 3);
-    expect(generalMulti.effectiveStatusAt(now), EffectiveInvitationStatus.active);
+    expect(
+      generalMulti.effectiveStatusAt(now),
+      EffectiveInvitationStatus.active,
+    );
 
     final exhausted = ProjectInvitationModel.fromMap('inv_2', {
       'projectId': 'p1',
@@ -68,7 +74,10 @@ void main() {
       'usedCount': 2,
       'expiresAt': future,
     });
-    expect(exhausted.effectiveStatusAt(now), EffectiveInvitationStatus.exhausted);
+    expect(
+      exhausted.effectiveStatusAt(now),
+      EffectiveInvitationStatus.exhausted,
+    );
 
     final expired = ProjectInvitationModel.fromMap('inv_3', {
       'projectId': 'p1',
@@ -104,11 +113,13 @@ void main() {
       roleId: 'role_flutter_dev',
       roleTitle: 'Flutter Developer',
       maxUses: 1,
+      idempotencyKey: 'request_key_12345678',
     );
     expect(link, contains('inviteId='));
     expect(repo.lastInviteType, 'roleSpecific');
     expect(repo.lastRoleId, 'role_flutter_dev');
     expect(repo.lastMaxUses, 1);
+    expect(repo.lastIdempotencyKey, 'request_key_12345678');
 
     await cubit.revokeProjectInvitation(
       projectId: 'p1',

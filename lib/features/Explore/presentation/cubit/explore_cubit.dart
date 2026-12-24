@@ -474,6 +474,7 @@ class ExploreCubit extends Cubit<ExploreState> {
 
   Future<void> submitApplication({
     required ExploreProjectEntity project,
+    String? roleId,
     required String roleTitle,
     required String pitch,
     required List<String> portfolioLinks,
@@ -481,7 +482,7 @@ class ExploreCubit extends Cubit<ExploreState> {
     required Set<String> availableDays,
   }) async {
     final current = state;
-    if (current is! ExploreLoaded) return;
+    if (current is! ExploreLoaded || current.isSubmittingApplication) return;
 
     emit(
       current.copyWith(
@@ -496,6 +497,7 @@ class ExploreCubit extends Cubit<ExploreState> {
         ApplicationEntity(
           projectId: project.id,
           projectName: project.title,
+          roleId: roleId,
           roleTitle: roleTitle,
           applicantId: '',
           pitch: pitch,

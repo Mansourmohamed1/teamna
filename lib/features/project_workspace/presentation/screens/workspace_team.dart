@@ -1,12 +1,17 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:t2mna/core/shared/widgets/form_controllers.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:t2mna/core/services/external_link_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_design.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/domain/workspace_permission_policy.dart';
@@ -42,12 +47,6 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
   String get _userId =>
       widget.currentUserId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
 
-  /// Backend transactions in WorkspaceManagementRemoteDataSourceImpl enforce
-  /// primary leader ownership for co-leader updates and member removal.
-  bool get _canManage =>
-      widget.showManagementActions &&
-      WorkspacePermissionPolicy.canManageLeadership(widget.project, _userId);
-
   @override
   void dispose() {
     _searchController.dispose();
@@ -62,6 +61,31 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
           oldState.successMessage != newState.successMessage,
       listener: _feedback,
       builder: (context, state) {
+        final actorMember = WorkspacePermissionPolicy.resolveMember(
+          widget.project,
+          state.members,
+          _userId,
+        );
+        final canManageLeadership =
+            widget.showManagementActions &&
+            WorkspacePermissionPolicy.canManageLeadership(
+              widget.project,
+              _userId,
+            );
+        final canManageMembers =
+            widget.showManagementActions &&
+            WorkspacePermissionPolicy.canManageMembers(
+              widget.project,
+              actorMember,
+              _userId,
+            );
+        final canInvite =
+            widget.showManagementActions &&
+            WorkspacePermissionPolicy.canInviteMembers(
+              widget.project,
+              actorMember,
+              _userId,
+            );
         final sortedMembers = [...state.members]
           ..sort((a, b) {
             final aRank =
@@ -128,17 +152,18 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
                     title: 'Team',
                     subtitle: subtitle,
                     count: sortedMembers.length,
-                    trailing: _canManage
+                    trailing: canInvite
                         ? Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               InkWell(
                                 borderRadius: BorderRadius.circular(12.r),
                                 onTap: () => _showInviteDialog(context),
-                                child: const WorkspaceStatusBadge(
+                                child: WorkspaceStatusBadge(
                                   label: 'Invite',
-                                  color: AppColors.primaryColor,
-                                  backgroundColor: AppColors.lightPurpleColor,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  backgroundColor:
+                                      context.appColors.selectedSurface,
                                   icon: Icons.person_add_alt_1_outlined,
                                   compact: true,
                                 ),
@@ -180,7 +205,15 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
                 ],
               ),
             ),
-            Expanded(child: _body(context, state, filteredMembers)),
+            Expanded(
+              child: _body(
+                context,
+                state,
+                filteredMembers,
+                canManageLeadership: canManageLeadership,
+                canManageMembers: canManageMembers,
+              ),
+            ),
           ],
         );
       },
@@ -190,8 +223,10 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
   Widget _body(
     BuildContext context,
     WorkspaceManagementState state,
-    List<ProjectMemberProfile> members,
-  ) {
+    List<ProjectMemberProfile> members, {
+    required bool canManageLeadership,
+    required bool canManageMembers,
+  }) {
     if (state.loading && state.members.isEmpty) {
       return WorkspaceLoadingSkeleton(
         padding: EdgeInsets.fromLTRB(
@@ -255,43 +290,70 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
       itemBuilder: (context, index) {
         final member = members[index];
         final isSelf = member.userId == _userId;
-        final canManageMember = _canManage && !isSelf;
+        final canManageMember =
+            canManageLeadership &&
+            !isSelf &&
+            member.userId != widget.project.createdByUserId;
+        final canRemoveMember =
+            canManageMembers &&
+            WorkspacePermissionPolicy.canRemoveMember(
+              project: widget.project,
+              actorMember: WorkspacePermissionPolicy.resolveMember(
+                widget.project,
+                state.members,
+                _userId,
+              ),
+              targetMember: member,
+              userId: _userId,
+            );
         return WorkspaceMemberCard(
           member: member,
           isCurrentUser: isSelf,
-          onTap: () => _openDetails(context, member),
-          trailing: canManageMember
+          onTap: () => _openDetails(
+            context,
+            member,
+            canManageLeadership: canManageLeadership,
+            canManageMembers: canManageMembers,
+          ),
+          trailing: canManageMember || canRemoveMember
               ? PopupMenuButton<String>(
                   icon: Icon(
                     Icons.more_vert_rounded,
                     size: 20.sp,
-                    color: AppColors.greyColor,
+                    color: context.appColors.textSecondary,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),
                   ),
                   onSelected: (action) {
                     if (action == 'profile') {
-                      _openDetails(context, member);
-                    } else if (action == 'access') {
+                      _openDetails(
+                        context,
+                        member,
+                        canManageLeadership: canManageLeadership,
+                        canManageMembers: canManageMembers,
+                      );
+                    } else if (action == 'access' && canManageMember) {
                       _showAccess(context, member);
-                    } else if (action == 'remove') {
+                    } else if (action == 'remove' && canRemoveMember) {
                       _confirmRemove(context, member);
                     }
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
                       value: 'profile',
                       child: Text('View profile'),
                     ),
-                    PopupMenuItem(
-                      value: 'access',
-                      child: Text('Co-leader access'),
-                    ),
-                    PopupMenuItem(
-                      value: 'remove',
-                      child: Text('Remove from project'),
-                    ),
+                    if (canManageMember)
+                      const PopupMenuItem(
+                        value: 'access',
+                        child: Text('Co-leader access'),
+                      ),
+                    if (canRemoveMember)
+                      const PopupMenuItem(
+                        value: 'remove',
+                        child: Text('Remove from project'),
+                      ),
                   ],
                 )
               : null,
@@ -300,7 +362,12 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
     );
   }
 
-  void _openDetails(BuildContext context, ProjectMemberProfile member) {
+  void _openDetails(
+    BuildContext context,
+    ProjectMemberProfile member, {
+    required bool canManageLeadership,
+    required bool canManageMembers,
+  }) {
     final cubit = context.read<WorkspaceManagementCubit>();
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -310,7 +377,8 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
             member: member,
             project: widget.project,
             actorId: _userId,
-            canManage: _canManage,
+            canManage: canManageLeadership,
+            canRemoveMembers: canManageMembers,
             projectTasks: widget.projectTasks,
           ),
         ),
@@ -357,123 +425,317 @@ class _WorkspaceTeamState extends State<WorkspaceTeam> {
   }
 
   Future<void> _showInviteDialog(BuildContext context) async {
-    final roleController = TextEditingController(text: 'Member');
     final cubit = context.read<WorkspaceManagementCubit>();
     String? inviteUrl;
     String? errorMsg;
+    String? idempotencyKey;
     bool generating = false;
 
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Invite Member'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: roleController,
-                decoration: const InputDecoration(
-                  labelText: 'Role title',
-                  hintText: 'e.g. Flutter Developer',
-                ),
-              ),
-              if (errorMsg != null) ...[
-                SizedBox(height: 8.h),
-                Text(
-                  errorMsg!,
-                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
-                ),
-              ],
-              if (inviteUrl != null) ...[
-                SizedBox(height: 12.h),
-                SelectableText(
-                  inviteUrl!,
-                  style: TextStyle(fontSize: 12.sp),
-                ),
-                SizedBox(height: 12.h),
-                Wrap(
-                  spacing: 8.w,
-                  children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.copy_outlined, size: 16),
-                      label: const Text('Copy Link'),
-                      onPressed: () async {
-                        await Clipboard.setData(ClipboardData(text: inviteUrl!));
-                        if (ctx.mounted) {
-                          AppToast.showToast(
-                            context: ctx,
-                            title: 'Copied',
-                            description: 'Invitation link copied to clipboard.',
-                            type: ToastificationType.success,
-                          );
-                        }
-                      },
+      barrierDismissible: false,
+      builder: (dialogContext) => FormControllers(
+        initialValues: ['Member'],
+        builder: (context, controllers) {
+          final roleController = controllers[0];
+          return StatefulBuilder(
+            builder: (ctx, setDialogState) {
+              final semantic = ctx.appColors;
+              final colors = Theme.of(ctx).colorScheme;
+              final isDark = Theme.of(ctx).brightness == Brightness.dark;
+              return PopScope(
+                canPop: !generating,
+                child: Dialog(
+                  backgroundColor: semantic.elevatedSurface,
+                  surfaceTintColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24.r),
+                    side: BorderSide(color: semantic.border),
+                  ),
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(22.w),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 42.w,
+                              height: 42.w,
+                              decoration: BoxDecoration(
+                                color: colors.primary.withValues(
+                                  alpha: isDark ? 0.22 : 0.12,
+                                ),
+                                borderRadius: BorderRadius.circular(13.r),
+                              ),
+                              child: Icon(
+                                Icons.person_add_alt_1_outlined,
+                                color: colors.primary,
+                                size: 20.sp,
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Invite Member',
+                                    style: WorkspaceTokens.headingStyle(
+                                      context: ctx,
+                                      fontSize: 16.5.sp,
+                                    ),
+                                  ),
+                                  SizedBox(height: 2.h),
+                                  Text(
+                                    'Create a shareable workspace invite link.',
+                                    style: WorkspaceTokens.captionStyle(
+                                      context: ctx,
+                                      fontSize: 11.5.sp,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 16.h),
+                        TextField(
+                          controller: roleController,
+                          // Once the link has been created its role metadata is
+                          // part of the persisted invitation. Keep the form
+                          // stable so the displayed selection cannot diverge
+                          // from the generated URL.
+                          enabled: !generating && inviteUrl == null,
+                          onChanged: (_) => idempotencyKey = null,
+                          decoration: const InputDecoration(
+                            labelText: 'Role title',
+                            hintText: 'e.g. Flutter Developer',
+                            prefixIcon: Icon(Icons.badge_outlined),
+                          ),
+                        ),
+                        if (errorMsg != null) ...[
+                          SizedBox(height: 10.h),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12.w,
+                              vertical: 9.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: semantic.error.withValues(
+                                alpha: isDark ? 0.20 : 0.10,
+                              ),
+                              borderRadius: BorderRadius.circular(12.r),
+                              border: Border.all(
+                                color: semantic.error.withValues(alpha: 0.30),
+                              ),
+                            ),
+                            child: Text(
+                              errorMsg!,
+                              style: WorkspaceTokens.captionStyle(
+                                context: ctx,
+                                color: semantic.error,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (inviteUrl != null) ...[
+                          SizedBox(height: 14.h),
+                          Container(
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: semantic.card,
+                              borderRadius: BorderRadius.circular(12.r),
+                              border: Border.all(color: semantic.border),
+                            ),
+                            child: SelectableText(
+                              inviteUrl!,
+                              style: WorkspaceTokens.captionStyle(
+                                context: ctx,
+                                color: semantic.textPrimary,
+                                fontSize: 11.5.sp,
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 12.h),
+                          Wrap(
+                            spacing: 8.w,
+                            runSpacing: 8.h,
+                            children: [
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.copy_outlined, size: 16),
+                                label: const Text('Copy Link'),
+                                onPressed: () async {
+                                  try {
+                                    await Clipboard.setData(
+                                      ClipboardData(text: inviteUrl!.trim()),
+                                    );
+                                    if (!ctx.mounted) return;
+                                    AppToast.showToast(
+                                      context: ctx,
+                                      title: 'Copied',
+                                      description:
+                                          'Invitation link copied to clipboard.',
+                                      type: ToastificationType.success,
+                                    );
+                                  } catch (_) {
+                                    if (!ctx.mounted) return;
+                                    AppToast.showToast(
+                                      context: ctx,
+                                      title: 'Could not copy link',
+                                      description: 'Please try again.',
+                                      type: ToastificationType.error,
+                                    );
+                                  }
+                                },
+                              ),
+                              OutlinedButton.icon(
+                                icon: const Icon(
+                                  Icons.ios_share_outlined,
+                                  size: 16,
+                                ),
+                                label: const Text('Share'),
+                                onPressed: () async {
+                                  final box =
+                                      ctx.findRenderObject() as RenderBox?;
+                                  final origin = box == null
+                                      ? null
+                                      : box.localToGlobal(Offset.zero) &
+                                            box.size;
+                                  try {
+                                    await SharePlus.instance.share(
+                                      ShareParams(
+                                        text:
+                                            'Join "${widget.project.projectName}" on T2MNA: ${inviteUrl!}',
+                                        sharePositionOrigin: origin,
+                                      ),
+                                    );
+                                  } catch (_) {
+                                    if (!ctx.mounted) return;
+                                    AppToast.showToast(
+                                      context: ctx,
+                                      title: 'Could not share invitation',
+                                      description: 'Please try again.',
+                                      type: ToastificationType.error,
+                                    );
+                                  }
+                                },
+                              ),
+                              ElevatedButton.icon(
+                                icon: const Icon(
+                                  Icons.share_outlined,
+                                  size: 16,
+                                ),
+                                label: const Text('WhatsApp'),
+                                onPressed: () {
+                                  final text =
+                                      'Join "${widget.project.projectName}" on T2MNA: $inviteUrl';
+                                  ExternalLinkService.openWithFeedback(
+                                    ctx,
+                                    'https://wa.me/?text=${Uri.encodeComponent(text)}',
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                        SizedBox(height: 18.h),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: WorkspaceSecondaryButton(
+                                label: 'Close',
+                                compact: true,
+                                onPressed: generating
+                                    ? null
+                                    : () => Navigator.of(dialogContext).pop(),
+                              ),
+                            ),
+                            if (inviteUrl == null) ...[
+                              SizedBox(width: 10.w),
+                              Expanded(
+                                child: WorkspacePrimaryButton(
+                                  label: generating
+                                      ? 'Generating...'
+                                      : 'Generate Link',
+                                  compact: true,
+                                  isLoading: generating,
+                                  onPressed: generating
+                                      ? null
+                                      : () async {
+                                          final requestKey = idempotencyKey ??=
+                                              base64UrlEncode(
+                                                List<int>.generate(
+                                                  24,
+                                                  (_) =>
+                                                      Random.secure().nextInt(
+                                                        256,
+                                                      ),
+                                                ),
+                                              ).replaceAll('=', '');
+                                          setDialogState(() {
+                                            generating = true;
+                                            errorMsg = null;
+                                          });
+                                          try {
+                                            final url = await cubit
+                                                .createProjectInvitation(
+                                                  projectId: widget.project.id,
+                                                  actorId: _userId,
+                                                  roleTitle:
+                                                      roleController.text
+                                                          .trim()
+                                                          .isEmpty
+                                                      ? 'Member'
+                                                      : roleController.text
+                                                            .trim(),
+                                                  idempotencyKey: requestKey,
+                                                );
+                                            if (!context.mounted) return;
+                                            setDialogState(() {
+                                              inviteUrl = url;
+                                              generating = false;
+                                            });
+                                          } catch (e) {
+                                            if (!context.mounted) return;
+                                            final message = e
+                                                .toString()
+                                                .replaceFirst(
+                                                  'Exception: ',
+                                                  '',
+                                                );
+                                            setDialogState(() {
+                                              errorMsg = message;
+                                              if (message.contains(
+                                                'expired or is no longer active',
+                                              )) {
+                                                idempotencyKey = null;
+                                              }
+                                              generating = false;
+                                            });
+                                          }
+                                        },
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
                     ),
-                    ElevatedButton.icon(
-                      icon: const Icon(Icons.share_outlined, size: 16),
-                      label: const Text('WhatsApp'),
-                      onPressed: () {
-                        final text =
-                            'Join "${widget.project.projectName}" on T2MNA: $inviteUrl';
-                        ExternalLinkService.openWithFeedback(
-                          ctx,
-                          'https://wa.me/?text=${Uri.encodeComponent(text)}',
-                        );
-                      },
-                    ),
-                  ],
+                  ),
                 ),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Close'),
-            ),
-            if (inviteUrl == null)
-              ElevatedButton(
-                onPressed: generating
-                    ? null
-                    : () async {
-                        setDialogState(() {
-                          generating = true;
-                          errorMsg = null;
-                        });
-                        try {
-                          final url = await cubit.createProjectInvitation(
-                            projectId: widget.project.id,
-                            actorId: _userId,
-                            roleTitle: roleController.text.trim().isEmpty
-                                ? 'Member'
-                                : roleController.text.trim(),
-                          );
-                          setDialogState(() {
-                            inviteUrl = url;
-                            generating = false;
-                          });
-                        } catch (e) {
-                          setDialogState(() {
-                            errorMsg = e.toString().replaceFirst(
-                              'Exception: ',
-                              '',
-                            );
-                            generating = false;
-                          });
-                        }
-                      },
-                child: Text(generating ? 'Generating...' : 'Generate Link'),
-              ),
-          ],
-        ),
+              );
+            },
+          );
+        },
       ),
     );
-    roleController.dispose();
   }
 
   void _feedback(BuildContext context, WorkspaceManagementState state) {
+    if (ModalRoute.of(context)?.isCurrent == false) return;
     final message = state.error ?? state.successMessage;
     if (message != null) {
       AppToast.showToast(

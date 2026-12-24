@@ -12,13 +12,14 @@ import 'package:t2mna/features/notifications/domain/usecases/notification_usecas
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_avatar.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_tokens.dart';
 
-class HomeHeader extends StatelessWidget {
+class HomeHeader extends StatefulWidget {
   final String userName;
   final String initials;
   final String? photoUrl;
   final String contextualSubtitle;
   final int attentionCount;
   final VoidCallback? onNotificationTap;
+  final VoidCallback? onMessagesTap;
 
   const HomeHeader({
     super.key,
@@ -28,10 +29,31 @@ class HomeHeader extends StatelessWidget {
     this.contextualSubtitle = 'You are all caught up.',
     this.attentionCount = 0,
     this.onNotificationTap,
+    this.onMessagesTap,
   });
 
   @override
+  State<HomeHeader> createState() => _HomeHeaderState();
+}
+
+class _HomeHeaderState extends State<HomeHeader> {
+  late final Stream<int> _unreadStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _unreadStream = getIt<WatchUnreadNotificationCountUseCase>()();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final userName = widget.userName;
+    final initials = widget.initials;
+    final photoUrl = widget.photoUrl;
+    final contextualSubtitle = widget.contextualSubtitle;
+    final attentionCount = widget.attentionCount;
+    final onNotificationTap = widget.onNotificationTap;
+    final onMessagesTap = widget.onMessagesTap;
     final greeting = HomeSummaryEntity.greetingForHour(DateTime.now().hour);
 
     return Column(
@@ -112,8 +134,16 @@ class HomeHeader extends StatelessWidget {
               ),
             ),
             SizedBox(width: 10.w),
+            if (onMessagesTap != null)
+              IconButton(
+                tooltip: Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'الرسائل'
+                    : 'Messages',
+                onPressed: onMessagesTap,
+                icon: const Icon(Icons.forum_outlined),
+              ),
             StreamBuilder<int>(
-              stream: getIt<WatchUnreadNotificationCountUseCase>()(),
+              stream: _unreadStream,
               builder: (context, snapshot) => _NotificationActionButton(
                 attentionCount: snapshot.data ?? 0,
                 onTap: onNotificationTap,
@@ -125,10 +155,16 @@ class HomeHeader extends StatelessWidget {
         Container(
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
           decoration: BoxDecoration(
-            color: AppColors.whiteColor.withValues(alpha: 0.78),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Theme.of(context).colorScheme.surface.withValues(alpha: 0.90)
+                : AppColors.whiteColor.withValues(alpha: 0.78),
             borderRadius: BorderRadius.circular(AppSizes.radiusRound),
             border: Border.all(
-              color: AppColors.primaryColor.withValues(alpha: 0.12),
+              color: Theme.of(context).colorScheme.primary.withValues(
+                alpha: Theme.of(context).brightness == Brightness.dark
+                    ? 0.24
+                    : 0.12,
+              ),
             ),
           ),
           child: Row(
@@ -174,11 +210,15 @@ class _NotificationActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
       label: 'Updates and notifications',
       child: Material(
-        color: AppColors.whiteColor.withValues(alpha: 0.88),
+        color: isDark
+            ? colors.surface.withValues(alpha: 0.92)
+            : AppColors.whiteColor.withValues(alpha: 0.88),
         shape: const CircleBorder(),
         child: InkWell(
           onTap: onTap,
@@ -189,7 +229,7 @@ class _NotificationActionButton extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: AppColors.primaryColor.withValues(alpha: 0.14),
+                color: colors.primary.withValues(alpha: isDark ? 0.26 : 0.14),
                 width: 1.2,
               ),
               boxShadow: [
@@ -205,7 +245,7 @@ class _NotificationActionButton extends StatelessWidget {
               children: [
                 Icon(
                   Icons.notifications_none_rounded,
-                  color: AppColors.primaryColor,
+                  color: colors.primary,
                   size: 22.sp,
                 ),
                 if (attentionCount > 0)

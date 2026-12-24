@@ -70,7 +70,10 @@ void main() {
     await tester.tap(find.text('Add Link'));
     await tester.pumpAndSettle();
 
-    final fields = find.byType(TextField);
+    final fields = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
     await tester.enterText(fields.at(0), 'Portfolio');
     await tester.enterText(fields.at(1), 'https://example.com');
     await tester.tap(find.text('Add'));

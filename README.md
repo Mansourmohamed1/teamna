@@ -1,357 +1,136 @@
 <div align="center">
 
-<img src="assets/readme/banner.png" alt="T2MNA – Achieve Together" width="100%"/>
+<img src="assets/readme/banner.png" alt="Teamna – Achieve Together" width="100%"/>
 
-<br/>
-
-# T2MNA
+# Teamna (`t2mna`)
 
 **Find teammates · Build real teams · Ship together**
 
-A Flutter app for developers from DEPI, NTI, ITI and universities to find each other, form project teams, and deliver work in one shared workspace.
+A bilingual (English / Arabic RTL) Flutter & Firebase platform for developers, designers, and creators from DEPI, NTI, ITI, and universities to discover projects, form balanced teams, and deliver work in one shared workspace.
 
-<br/>
+**Package:** `com.teamna.app` · **Version:** `1.0.0-beta.6.1+61` · **Firebase Project:** `t2mna-f4ab0`
 
-![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
-![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)
-![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
-![Cubit](https://img.shields.io/badge/State-Cubit-5B3AA8?style=for-the-badge)
-![Clean Architecture](https://img.shields.io/badge/Clean-Architecture-FF8A24?style=for-the-badge)
-![Light & Dark](https://img.shields.io/badge/Theme-Light%20%26%20Dark-2D1B55?style=for-the-badge)
-
-[Screenshots](#-screenshots) · [Features](#-features) · [Architecture](#-architecture) · [Tech Stack](#-tech-stack) · [Getting Started](#-getting-started)
+[Handover](docs/PROJECT_HANDOVER.md) · [Architecture](docs/ARCHITECTURE.md) · [Schema](docs/FIREBASE_SCHEMA.md) · [Security](docs/SECURITY_AND_PERMISSIONS.md) · [Invitations](docs/INVITATION_FLOW.md) · [QA Report](docs/QA_REPORT.md) · [Android Release](docs/ANDROID_RELEASE.md) · [Known Issues](docs/KNOWN_ISSUES.md)
 
 </div>
 
 ---
 
-## 📱 Screenshots
+## Core Features
 
-<div align="center">
-  <img src="assets/readme/screens-showcase.png" alt="T2MNA screens" width="100%"/>
-</div>
-
-<br/>
-
-<table align="center">
-  <tr>
-    <td align="center"><img src="assets/readme/home.png" width="230" alt="Home"/></td>
-    <td align="center"><img src="assets/readme/workspace.png" width="230" alt="Workspace"/></td>
-    <td align="center"><img src="assets/readme/project-overview.png" width="230" alt="Project Overview"/></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Home</b><br/><sub>Application pipeline & status cards</sub></td>
-    <td align="center"><b>Workspace</b><br/><sub>Leading / Member projects with progress</sub></td>
-    <td align="center"><b>Project Overview</b><br/><sub>Tabs, progress ring & health check</sub></td>
-  </tr>
-</table>
+- **Authentication & Onboarding**: Email/password, Google Sign-In, email verification, password reset, 3-screen onboarding, smart splash routing.
+- **Profile Wizard & Private CV System**: PDF CV import and profile management backed by `ProfileCvService` (`cvAccess/{uid}` + private `/profileCvs/{uid}/*.pdf` served via authenticated `getProfileCv` Cloud Function).
+- **Home**: Personal header, campaign banner, full-bleed glossy Featured Opportunities carousel (4s auto-play with interaction pause/resume), My Applications pipeline with unified project images, Continue Your Journey spotlight, People You Should Meet, and Discover Developers (`All`, `By Role`, `Top Skills`).
+- **Explore**: Project search, domain/role/skill/commitment filters, skill match %, reference `ExploreFeaturedCarousel`, public `ProjectDetailsScreen`, and guarded application flow.
+- **Create a Project**: 5-step wizard (Problem → Stack → Roles → Commitment → Publish) with Cloudinary cover upload and built-in domain artwork fallback.
+- **Project Invitations & Deep Links**: Android App Links (`/p/<projectId>`, `/invite?projectId=...&inviteId=...`). Opening an invitation displays the **same public project details experience** as ordinary visitors without exposing private workspace data; acceptance runs atomically via `acceptProjectInvitation`.
+- **Project Workspace**: Collapsing curved-cutout hero header, RTL/LTR pinned tabs (`Overview`, `Applications`, `Team`, `Tasks`, `Handoffs`), Kanban task board with submission reviews, team chat & direct 1:1 messaging, Google Calendar/Meet scheduling, and redesigned Project Settings (Info, Commitment, Recruitment, Team & Roles, Lifecycle, Co-leader permissions, Ownership transfer).
+- **Notifications**: Cloudflare Worker (`t2mna-fcm-notifications`) + durable `PushOutbox` + FCM HTTP v1 pushes + Notification Center with per-category preferences.
+- **Themes & Languages**: Light / Dark / System with `TeamnaHomeBackground`, Premium Purple semantic tokens (`AppSemanticColors`), English LTR & Arabic RTL.
 
 ---
 
-## 💡 Why T2MNA?
-
-> Finding teammates usually happens in scattered chat groups. Applicants don't know where their applications stand, and once a team forms, the work moves to separate tools.
-
-**T2MNA puts the whole path in one app:**
-
-```
-Verified profile  →  Skill-matched discovery  →  Guarded application  →  Shared workspace  →  Reviewed tasks  →  Structured handoff
-```
-
-| 👑 Project Leaders | 🧑‍💻 Contributors |
-|---|---|
-| Publish projects with roles, stack and commitment | Discover projects ranked by skill match |
-| Accept applicants into open seats | Apply with a pitch, availability and links |
-| Assign tasks and review submissions | Deliver tasks and submit them for review |
-
----
-
-## ✨ Features
-
-<details open>
-<summary><b>🔐 Authentication & Onboarding</b></summary>
-
-<br/>
-
-- Email & password sign-up and sign-in
-- Google Sign-In
-- Email verification with resend
-- Password reset by email
-- 3-screen onboarding: *Find Your People · Build Real Teams · From Ideas to Impact*
-- Smart splash routing based on session, email verification and profile status
-
-</details>
-
-<details open>
-<summary><b>🪪 Profile Wizard & Verification</b></summary>
-
-<br/>
-
-- **Autofill from CV**: upload a PDF and the app fills your initiative, track, round, status, skills and GitHub link
-- Or fill it in manually, step by step
-- Draft saved on the device, so you can finish later
-- Upload proof of enrollment to request the **Verified badge**
-
-</details>
-
-<details open>
-<summary><b>🏠 Home</b></summary>
-
-<br/>
-
-- Personal header with a notification bell and unread badge
-- Campaign carousel: *Dream Together · Build Together · Achieve Together*
-- **My Applications**: Total / Pending / Accepted / Rejected
-- Continue Your Journey · Featured Opportunities · People You Should Meet · Drafts
-
-</details>
-
-<details open>
-<summary><b>🧭 Explore</b></summary>
-
-<br/>
-
-- Search projects, domains, skills and stacks
-- Filters: domain, open positions, skills, weekly commitment, availability, stage
-- Sort by most relevant, latest or most open seats
-- **Skill match %** on every project
-- Apply with a role, pitch, weekly availability and portfolio links
-- Built-in checks block self-applications, closed projects and duplicate applications
-
-</details>
-
-<details open>
-<summary><b>🚀 Create a Project</b></summary>
-
-<br/>
-
-Five steps: **Problem → Stack → Roles → Commitment → Publish**
-
-- Domains: EdTech, Health, Transport, E-commerce, Social, FinTech
-- Roles with seat counters: Flutter, Back-End, UI/UX, QA
-- Weekly hours, duration and exit-handoff rule
-- Cover image upload (JPG, PNG, WebP, up to 5 MB)
-- Save as draft or publish instantly
-
-</details>
-
-<details open>
-<summary><b>🗂️ Workspace & Leader Tools</b></summary>
-
-<br/>
-
-- All / Leading / Member filters with live counts
-- Project tabs: **Overview · Applications · Team · Tasks · Handoffs**
-- Progress ring with overdue, blocked and due-soon alerts
-- Accept or reject applicants in a single atomic transaction
-- Roles: Leader, Co-leader (with permissions), Member
-- Transfer leadership, project settings and danger zone
-
-</details>
-
-<details open>
-<summary><b>✅ Tasks & Reviews</b></summary>
-
-<br/>
-
-- Board: **To Do · In Progress · In Review · Blocked · Done**
-- Types (Task, Bug, Feature, Subtask) and priorities (Low → Urgent)
-- Assignees, comments, attachments and an activity log
-- Submit work for review → **Approve** or **Request changes**
-- No self-review
-
-</details>
-
-<details open>
-<summary><b>🤝 Handoffs</b></summary>
-
-<br/>
-
-- Responsibility transfer and leave-project requests
-- Leave requests include the branch URL, completed tasks and blocker notes
-- Leaders must transfer leadership before leaving
-
-</details>
-
-<details open>
-<summary><b>🔔 Notifications</b></summary>
-
-<br/>
-
-- 20 event types across applications, team, tasks, handoffs and projects
-- Push notifications via Firebase Cloud Messaging
-- Tap a notification to jump to the right screen
-- Notification center: All · Unread · Projects · Tasks · Team
-
-</details>
-
-<details open>
-<summary><b>👤 Profile & Settings</b></summary>
-
-<br/>
-
-- Stats, verification, skills, links, availability, projects and activity timeline
-- Privacy toggles for links and statistics
-- **Light / Dark / System** theme
-
-</details>
-
----
-
-## 🔄 User Journey
+## Architecture
 
 ```mermaid
 flowchart LR
-    A([Splash]) --> B[Onboarding]
-    B --> C[Sign up / Sign in]
-    C --> D[Verify email]
-    D --> E[Profile wizard]
-    E --> F[Home]
-    F --> G[Explore & apply]
-    G --> H{Leader review}
-    H -- Accepted --> I[Workspace]
-    H -- Rejected --> F
-    I --> J[Tasks & reviews]
-    J --> K([Handoff])
+  UI["Flutter UI (16 features)"] --> Cubit["Cubits (flutter_bloc)"]
+  Cubit --> Domain["Use Cases & Policies"]
+  Domain --> Data["Repositories & Data Sources"]
+  Data --> FB["Firebase Auth · Firestore · Storage"]
+  Data --> CF["Cloud Functions v2 (us-central1)"]
+  Data --> Worker["Cloudflare Push Worker + FCM"]
+  Data --> Cloud["Cloudinary Media"]
+  Data --> GCal["Google Calendar API"]
 ```
+
+- **State & DI**: `flutter_bloc` (Cubit), `get_it` + `injectable` (`lib/core/di/`).
+- **Routing**: `lib/core/routes/routes_name.dart`, `app_routes.dart`, and `DeepLinkService`.
+- **Image Resolution**: Single source of truth in `ProjectImageResolver` + `ProjectCoverImage`: uploaded HTTP(S) cover → domain artwork (`assets/images/project_domains/*`) → default artwork → neutral fallback. Only real uploaded images open `TeamnaImageViewer`.
+- **Backend Components**:
+  - `functions/src/`: Privileged atomic transactions (`acceptProjectInvitation`, `transferProjectOwnership`, `removeProjectMember`, `upsertProjectRole`, `deleteProjectRole`, `getProfileCv`, `deleteMyAccount`, Google Calendar/Meet OAuth & meeting lifecycle).
+  - `cloudflare-worker/src/`: RS256 Firebase ID token verification, server-side recipient computation, idempotent notification claims, FCM HTTP v1 sending, `*/5` meeting reminders cron.
+  - `landing/public/`: Firebase Hosting landing page, `/privacy`, `/delete-account`, and `/.well-known/assetlinks.json`.
 
 ---
 
-## 🏗️ Architecture
+## Local Development & Setup
 
-Clean Architecture, organized **feature by feature**.
-
-```mermaid
-flowchart TB
-    subgraph P[Presentation]
-        UI[Screens & Widgets] --> CU[Cubits]
-    end
-    subgraph D[Domain]
-        UC[Use Cases] --> RC[Repository Contracts]
-    end
-    subgraph DA[Data]
-        RI[Repositories] --> DS[Data Sources]
-    end
-    CU --> UC
-    RC -.-> RI
-    DS --> FB[(Firebase)]
-    DS --> CL[(Cloudinary)]
-    DS --> SP[(Local Cache)]
-```
-
-<details>
-<summary><b>📁 Project structure</b></summary>
-
-<br/>
-
-```
-lib/
-├── core/
-│   ├── cache/  constants/  di/  Errors/  routes/
-│   ├── services/  shared/  theme/  utils/  validators/
-├── features/
-│   ├── auth/              ├── home/                 ├── task_management/
-│   ├── splash/            ├── Explore/              ├── notifications/
-│   ├── onboarding/        ├── create_team/          ├── profile/
-│   ├── profile_wizard/    ├── project_workspace/    ├── settings/
-│   ├── main/              ├── leader_workspace/     └── developer_workspace/
-├── main.dart
-└── teamna_app.dart
-```
-
-Each feature has its own `data/`, `domain/` and `presentation/` layers.
-
-</details>
-
-<details>
-<summary><b>🗄️ Firestore structure</b></summary>
-
-<br/>
-
-```
-users/{uid}
-├── notifications/{eventId}
-└── fcmTokens/{token}
-
-projects/{projectId}
-├── members/{uid}
-├── requiredRoles/{roleId}
-├── tasks/{taskId}
-│   ├── comments/
-│   ├── activity/
-│   └── submissions/
-├── handoffs/{handoffId}
-└── attachments/{attachmentId}
-
-applications/{applicationId}
-```
-
-</details>
-
----
-
-## 🧰 Tech Stack
-
-| Layer | Tools |
-|---|---|
-| **UI** | Flutter · flutter_screenutil · flutter_svg · cached_network_image |
-| **State & DI** | flutter_bloc (Cubit) · get_it · injectable · dartz · equatable |
-| **Backend** | Firebase Auth · Cloud Firestore · Firebase Storage · Google Sign-In · Cloudinary |
-| **Notifications** | Firebase Messaging · flutter_local_notifications |
-| **Files** | file_picker · image_picker · syncfusion_flutter_pdf · open_filex |
-| **Motion** | lottie · flutter_animate · skeletonizer · toastification |
-
----
-
-## 🎨 Design System
-
-| | Light | Dark |
-|---|:---:|:---:|
-| Primary | ![](https://img.shields.io/badge/-%235B3AA8-5B3AA8?style=flat-square) | ![](https://img.shields.io/badge/-%23A98AE8-A98AE8?style=flat-square) |
-| Background | ![](https://img.shields.io/badge/-%23FBF0E6-FBF0E6?style=flat-square) | ![](https://img.shields.io/badge/-%23171321-171321?style=flat-square) |
-| Surface | ![](https://img.shields.io/badge/-%23FFFFFF-FFFFFF?style=flat-square) | ![](https://img.shields.io/badge/-%23211B30-211B30?style=flat-square) |
-| Text | ![](https://img.shields.io/badge/-%232D1B55-2D1B55?style=flat-square) | ![](https://img.shields.io/badge/-%23F5F0FF-F5F0FF?style=flat-square) |
-| Accent | ![](https://img.shields.io/badge/-%23FF8A24-FF8A24?style=flat-square) | ![](https://img.shields.io/badge/-%23FF8A24-FF8A24?style=flat-square) |
-
-**Fonts:** Poppins · Montserrat
-
----
-
-## 🚀 Getting Started
-
-```bash
-# Clone
-git clone <your-repo-url>
-cd t2mna
-
-# Install packages
+```powershell
+# 1. Install Flutter dependencies
 flutter pub get
 
-# Generate dependency injection code
+# 2. Regenerate DI / JSON code if modified
 dart run build_runner build --delete-conflicting-outputs
 
-# Connect your Firebase project
-flutterfire configure
-
-# Run
+# 3. Run against live Firebase config (or pass emulator defines for local dev)
 flutter run
+
+# 4. Run against local Firebase Emulators
+flutter run --dart-define=USE_FIREBASE_EMULATORS=true
 ```
 
-> **Requirements:** Flutter (stable) · a Firebase project with Auth (Email + Google), Firestore, Storage and Cloud Messaging · a Cloudinary unsigned upload preset (set it in `lib/core/services/upload/cloudinary_upload_service.dart`).
+### Environment Variables / Defines
+- `USE_FIREBASE_EMULATORS` (`bool`): switches Functions/emulator endpoints to local emulator.
+- `FIREBASE_EMULATOR_HOST`, `FIREBASE_EMULATOR_PROJECT_ID` (default `demo-t2mna-local`).
+- `FUNCTIONS_BASE_URL` (default `https://us-central1-t2mna-f4ab0.cloudfunctions.net`).
+- `APP_LINK_HOST` (default `t2mna-f4ab0.web.app`).
+- Cloudflare Worker secrets (via `wrangler secret put`): `FIREBASE_SERVICE_ACCOUNT_JSON`.
+- Cloud Functions env: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`.
 
 ---
 
-## 🗺️ Roadmap
+## Testing & Verification Commands
 
-- [ ] Server-side push sender (Cloud Functions) for users with the app closed
-- [ ] Admin console for verification review
-- [ ] Arabic localization and saved notification preferences
-- [ ] Unit tests for transactions and the task review flow
+```powershell
+# Flutter static analysis
+flutter analyze
+
+# Flutter tests (sequential for stability)
+flutter test -j 1 test/features/home/ test/features/explore/ test/features/profile/ test/features/notifications/ test/features/project_workspace/
+
+# Cloudflare Worker typecheck + tests
+cd cloudflare-worker; npm run typecheck; npm test
+
+# Cloud Functions build + unit + Firestore Emulator tests
+cd functions; npm run build
+firebase emulators:exec --config ../firebase.json --only firestore --project demo-t2mna-rules "node --test test/*.test.mjs rules-tests/firestoreRules.test.mjs"
+```
 
 ---
 
-<div align="center">
+## Android Release Build
 
-**T2MNA · Achieve Together** 💜
+Requires local `android/key.properties` (never commit keystores or passwords).
 
-</div>
+```powershell
+flutter build appbundle --release
+# Output: build/app/outputs/bundle/release/app-release.aab
+```
+
+See [docs/ANDROID_RELEASE.md](docs/ANDROID_RELEASE.md) for full Google Play checklist and draft listing copy.
+
+---
+
+## Documentation Index
+
+| Document | Contents |
+|---|---|
+| [docs/PROJECT_HANDOVER.md](docs/PROJECT_HANDOVER.md) | Primary handover entry point |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Feature map, design system, DI, routing, backend architecture |
+| [docs/FIREBASE_SCHEMA.md](docs/FIREBASE_SCHEMA.md) | Firestore collections, relationships, Storage rules, indexes |
+| [docs/SECURITY_AND_PERMISSIONS.md](docs/SECURITY_AND_PERMISSIONS.md) | Role matrix, invitation privacy contract, verified security gaps |
+| [docs/INVITATION_FLOW.md](docs/INVITATION_FLOW.md) | Deep links, sequence diagram, handled states, web fallback |
+| [docs/QA_REPORT.md](docs/QA_REPORT.md) | Exact test commands, pass/fail counts, emulator defects |
+| [docs/ANDROID_RELEASE.md](docs/ANDROID_RELEASE.md) | Android config audit, Play checklist, draft store copy |
+| [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | Prioritized P0–P3 issue register |
+| [docs/visuals/INDEX.md](docs/visuals/INDEX.md) | Screenshots & contact sheets index |
+
+---
+
+## Troubleshooting
+
+- **Firestore Emulator port 8080 busy**: Pass an alternate config with `port: 8091` or stop the conflicting process.
+- **`firebase.json` index edits**: Always preserve `fieldOverrides` for `tasks.assigneeId`, `meetings.scheduledAt`, `members.userId`, and `members.uid`.
+- **Release build fails with missing `key.properties`**: Intentional guard in `android/app/build.gradle.kts` preventing debug-signed production releases.
+- **Arabic tofu boxes in headless widget tests**: `Cairo` is not bundled in `pubspec.yaml`; runtime OS font fallback handles Arabic on devices.

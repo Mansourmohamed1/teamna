@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:t2mna/core/shared/project_image_resolver.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 
 class HomeApplicationModel {
@@ -57,12 +58,7 @@ class HomeApplicationModel {
     String projectId,
     Map<String, dynamic> data,
   ) {
-    final rawImage =
-        data['projectImage'] ??
-        data['imageUrl'] ??
-        data['logoUrl'] ??
-        data['coverImage'];
-    final imageStr = rawImage?.toString().trim();
+    final imageUrl = ProjectImageResolver.fromProjectFields(data);
 
     return HomeProjectPreview(
       id: projectId,
@@ -75,7 +71,7 @@ class HomeApplicationModel {
       domainId: (data['domainId'] ?? data['domain'] ?? '').toString().trim(),
       status: (data['status'] ?? '').toString().trim(),
       techStack: _parseStringList(data['techStack']),
-      imageUrl: (imageStr != null && imageStr.isNotEmpty) ? imageStr : null,
+      imageUrl: imageUrl,
       projectUrl: data['projectUrl']?.toString().trim(),
     );
   }

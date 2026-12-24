@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 import '../widgets/about_teamna_widgets.dart';
 
@@ -8,9 +10,10 @@ class AboutTeamnaScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
+    return TeamnaHomeBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
         child: Column(
           children: [
             Padding(
@@ -45,6 +48,7 @@ class AboutTeamnaScreen extends StatelessWidget {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -65,25 +69,31 @@ class AboutTeamnaScreen extends StatelessWidget {
       child: Column(
         children: [
           AboutActionTile(
-            title: 'Rate Teamna',
-            icon: Icons.star_outline,
-            iconColor: context.appColors.warning,
-            iconBackground: context.appColors.warning.withValues(alpha: 0.14),
-            onTap: () {},
-          ),
-          AboutActionTile(
             title: 'Open-source licenses',
             icon: Icons.description_outlined,
             iconColor: context.appColors.selected,
             iconBackground: context.appColors.selectedSurface,
-            onTap: () {},
+            onTap: () =>
+                showLicensePage(context: context, applicationName: 'Teamna'),
           ),
           AboutActionTile(
-            title: 'Visit teamna.app',
+            title: 'Visit Teamna website',
             icon: Icons.language,
             iconColor: context.appColors.info,
             iconBackground: context.appColors.info.withValues(alpha: 0.14),
-            onTap: () {},
+            onTap: () async {
+              bool opened = false;
+              try {
+                opened = await launchUrl(
+                  Uri.parse('https://t2mna-f4ab0.web.app'),
+                  mode: LaunchMode.externalApplication,
+                );
+              } catch (_) {}
+              if (!opened && context.mounted)
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Could not open the website.')),
+                );
+            },
             isLast: true,
           ),
         ],

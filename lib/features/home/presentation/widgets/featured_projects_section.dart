@@ -34,14 +34,28 @@ class FeaturedProjectsSection extends StatefulWidget {
 class _FeaturedProjectsSectionState extends State<FeaturedProjectsSection> {
   late final PageController _pageController;
   Timer? _autoPlayTimer;
+  Timer? _resumeTimer;
   int _currentPage = 0;
   bool _userInteracting = false;
+  bool _disableAnimations = false;
+  bool _initialized = false;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController(viewportFraction: 0.88);
-    _restartAutoPlay();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (!_initialized || _disableAnimations != disableAnimations) {
+      _initialized = true;
+      _disableAnimations = disableAnimations;
+      _restartAutoPlay();
+    }
   }
 
   @override
@@ -60,13 +74,14 @@ class _FeaturedProjectsSectionState extends State<FeaturedProjectsSection> {
 
   void _restartAutoPlay() {
     _autoPlayTimer?.cancel();
-    if (widget.projects.length <= 1) return;
+    _autoPlayTimer = null;
+    if (!mounted || widget.projects.length <= 1 || _disableAnimations) return;
     _autoPlayTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted || _userInteracting || !_pageController.hasClients) return;
       final nextPage = (_currentPage + 1) % widget.projects.length;
       _pageController.animateToPage(
         nextPage,
-        duration: const Duration(milliseconds: 500),
+        duration: const Duration(milliseconds: 520),
         curve: Curves.easeOutCubic,
       );
     });
@@ -74,15 +89,22 @@ class _FeaturedProjectsSectionState extends State<FeaturedProjectsSection> {
 
   void _pauseAutoPlay() {
     _userInteracting = true;
+    _resumeTimer?.cancel();
+    _resumeTimer = null;
   }
 
   void _resumeAutoPlay() {
-    _userInteracting = false;
+    _resumeTimer?.cancel();
+    _resumeTimer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      _userInteracting = false;
+    });
   }
 
   @override
   void dispose() {
     _autoPlayTimer?.cancel();
+    _resumeTimer?.cancel();
     _pageController.dispose();
     super.dispose();
   }
@@ -90,6 +112,8 @@ class _FeaturedProjectsSectionState extends State<FeaturedProjectsSection> {
   @override
   Widget build(BuildContext context) {
     final horizontalPad = AppDesign.padding;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final cardHeight = 248.h.clamp(246.0, 320.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,10 +121,14 @@ class _FeaturedProjectsSectionState extends State<FeaturedProjectsSection> {
         Padding(
           padding: EdgeInsets.symmetric(horizontal: horizontalPad),
           child: HomeSectionHeader(
-            eyebrow: 'Dream to build',
-            title: 'Featured Opportunities',
-            subtitle: 'Handpicked open projects you can apply to',
-            actionLabel: widget.onExploreAll != null ? 'Explore all' : null,
+            eyebrow: ar ? 'احلم لتبني' : 'Dream to build',
+            title: ar ? 'فرص مميزة' : 'Featured Opportunities',
+            subtitle: ar
+                ? 'مشاريع مفتوحة مختارة لك'
+                : 'Handpicked open projects for you',
+            actionLabel: widget.onExploreAll != null
+                ? (ar ? 'استكشف الكل' : 'Explore all')
+                : null,
             onActionTap: widget.onExploreAll,
           ),
         ),
@@ -109,7 +137,9 @@ class _FeaturedProjectsSectionState extends State<FeaturedProjectsSection> {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: horizontalPad),
             child: WorkspaceErrorState(
-              title: 'Featured Projects Unavailable',
+              title: ar
+                  ? 'المشاريع المميزة غير متاحة'
+                  : 'Featured Projects Unavailable',
               message: widget.errorMessage!,
               onRetry: widget.onRetry,
             ),
@@ -120,9 +150,15 @@ class _FeaturedProjectsSectionState extends State<FeaturedProjectsSection> {
             child: WorkspaceEmptyState(
               icon: Icons.rocket_launch_outlined,
               iconColor: AppColors.primaryColor,
-              title: 'No new recommendations right now',
-              subtitle: 'You have explored or joined the currently eligible projects. Check Explore for newly published teams.',
-              actionLabel: widget.onExploreAll != null ? 'Open Explore' : null,
+              title: ar
+                  ? 'لا توجد توصيات جديدة حالياً'
+                  : 'No new recommendations right now',
+              subtitle: ar
+                  ? 'لقد استكشفت أو انضممت إلى المشاريع المتاحة حالياً. تفقد استكشاف لمتابعة الفرق المنشورة حديثاً.'
+                  : 'You have explored or joined the currently eligible projects. Check Explore for newly published teams.',
+              actionLabel: widget.onExploreAll != null
+                  ? (ar ? 'افتح استكشاف' : 'Open Explore')
+                  : null,
               onAction: widget.onExploreAll,
             ),
           )
@@ -130,7 +166,7 @@ class _FeaturedProjectsSectionState extends State<FeaturedProjectsSection> {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: horizontalPad),
             child: SizedBox(
-              height: 228.h.clamp(216.0, 268.0),
+              height: cardHeight,
               child: HomeFeaturedCard(
                 project: widget.projects.first,
                 onViewProject: () =>
@@ -140,7 +176,7 @@ class _FeaturedProjectsSectionState extends State<FeaturedProjectsSection> {
           )
         else ...[
           SizedBox(
-            height: 228.h.clamp(216.0, 268.0),
+            height: cardHeight,
             child: Listener(
               onPointerDown: (_) => _pauseAutoPlay(),
               onPointerUp: (_) => _resumeAutoPlay(),
@@ -163,11 +199,19 @@ class _FeaturedProjectsSectionState extends State<FeaturedProjectsSection> {
                   },
                   itemBuilder: (context, index) {
                     final project = widget.projects[index];
+                    final isActive = index == _currentPage;
                     return Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 6.w),
-                      child: HomeFeaturedCard(
-                        project: project,
-                        onViewProject: () => widget.onViewProject(project),
+                      padding: EdgeInsetsDirectional.only(end: 10.w),
+                      child: AnimatedScale(
+                        scale: _disableAnimations || isActive ? 1.0 : 0.96,
+                        duration: _disableAnimations
+                            ? Duration.zero
+                            : const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        child: HomeFeaturedCard(
+                          project: project,
+                          onViewProject: () => widget.onViewProject(project),
+                        ),
                       ),
                     );
                   },
@@ -181,11 +225,15 @@ class _FeaturedProjectsSectionState extends State<FeaturedProjectsSection> {
             currentIndex: _currentPage,
             onDotTap: (index) {
               if (!_pageController.hasClients) return;
+              _pauseAutoPlay();
               _pageController.animateToPage(
                 index,
-                duration: const Duration(milliseconds: 350),
+                duration: _disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 350),
                 curve: Curves.easeOutCubic,
               );
+              _resumeAutoPlay();
             },
           ),
         ],

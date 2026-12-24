@@ -181,9 +181,19 @@ class GoogleCalendarDataSource {
       final project = projectSnap.data() ?? const <String, dynamic>{};
       final ownerId = (project['createdByUserId'] ?? '').toString();
       if (ownerId != actorId) {
-        throw StateError(
-          'Only the project creator can schedule a Google Meet in this workspace.',
+        final actorMemberSnap = await tx.get(
+          projectRef.collection('members').doc(actorId),
         );
+        final actorMember = actorMemberSnap.data();
+        final actorPermissions = Map<String, dynamic>.from(
+          actorMember?['permissions'] as Map? ?? const <String, dynamic>{},
+        );
+        if (actorMember?['leadershipRole'] != 'coLeader' ||
+            actorPermissions['createMeetings'] != true) {
+          throw StateError(
+            'Only the project leader or an authorized co-leader can schedule a Google Meet.',
+          );
+        }
       }
       for (final uid in members.where(
         (uid) => uid != actorId && uid != ownerId,
@@ -194,8 +204,10 @@ class GoogleCalendarDataSource {
       }
       if (meetingSnap.exists) {
         final old = meetingSnap.data()!;
-        final previousGoogleEmail =
-            (old['organizerGoogleEmail'] ?? '').toString().trim().toLowerCase();
+        final previousGoogleEmail = (old['organizerGoogleEmail'] ?? '')
+            .toString()
+            .trim()
+            .toLowerCase();
         if (previousGoogleEmail.isNotEmpty &&
             activeGoogleEmail.isNotEmpty &&
             previousGoogleEmail != activeGoogleEmail) {
@@ -423,7 +435,7 @@ class GoogleCalendarDataSource {
     }
   }
 
-  Future<void> updateMeeting({
+  Future<String> updateMeeting({
     required String projectId,
     required String meetingId,
     required String actorId,
@@ -433,6 +445,7 @@ class GoogleCalendarDataSource {
     int? durationMinutes,
   }) async {
     final ref = _meeting(projectId, meetingId);
+    final operationId = ref.collection('updates').doc().id;
     final snap = await ref.get();
     if (!snap.exists) throw StateError('Meeting not found.');
     final data = snap.data()!;
@@ -481,6 +494,7 @@ class GoogleCalendarDataSource {
       'calendarSyncStatus': 'created',
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    return operationId;
   }
 
   Future<void> cancelMeeting({

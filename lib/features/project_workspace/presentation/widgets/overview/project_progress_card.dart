@@ -19,14 +19,16 @@ class ProjectProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final semantic = context.appColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    String label(String english, String arabic) => isArabic ? arabic : english;
     final pct = summary.completionPercentage.clamp(0.0, 100.0);
     final progressRatio = pct / 100.0;
     final isComplete =
         summary.totalActiveTasks > 0 &&
         summary.completedActiveTasks == summary.totalActiveTasks;
     final ringColor = isComplete
-        ? AppColors.greenColor
-        : AppColors.primaryColor;
+        ? (isDark ? semantic.success : AppColors.greenColor)
+        : (isDark ? semantic.selected : AppColors.primaryColor);
 
     return Container(
       padding: EdgeInsets.all(18.w),
@@ -42,8 +44,8 @@ class ProjectProgressCard extends StatelessWidget {
                   children: [
                     Text(
                       summary.isLeader
-                          ? 'Project Progress'
-                          : 'Your Task Progress',
+                          ? label('Project Progress', 'تقدم المشروع')
+                          : label('Your Task Progress', 'تقدم مهامك'),
                       style: TextStyles.body.copyWith(
                         fontFamily: AppFonts.Poppins,
                         color: Theme.of(context).colorScheme.onSurface,
@@ -54,8 +56,14 @@ class ProjectProgressCard extends StatelessWidget {
                     SizedBox(height: 2.h),
                     Text(
                       summary.isLeader
-                          ? 'Active persisted project tasks'
-                          : 'Tasks assigned to you',
+                          ? label(
+                              'Active persisted project tasks',
+                              'مهام المشروع النشطة',
+                            )
+                          : label(
+                              'Tasks assigned to you',
+                              'المهام المسندة إليك',
+                            ),
                       style: TextStyles.caption2.copyWith(
                         fontFamily: AppFonts.Poppins,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -82,8 +90,8 @@ class ProjectProgressCard extends StatelessWidget {
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
                     color: isComplete
-                        ? AppColors.greenColor
-                        : AppColors.primaryColor,
+                        ? (isDark ? semantic.success : AppColors.greenColor)
+                        : (isDark ? semantic.selected : AppColors.primaryColor),
                     fontWeight: FontWeight.w700,
                     fontSize: 12.sp,
                   ),
@@ -125,7 +133,7 @@ class ProjectProgressCard extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'done',
+                              label('done', 'مكتمل'),
                               style: TextStyles.caption2.copyWith(
                                 fontFamily: AppFonts.Poppins,
                                 color: Theme.of(context)
@@ -147,19 +155,19 @@ class ProjectProgressCard extends StatelessWidget {
                   children: [
                     _MetricRow(
                       dotColor: AppColors.greenColor,
-                      label: 'Completed',
+                      label: label('Completed', 'المكتملة'),
                       value: '${summary.completedActiveTasks}',
                     ),
                     SizedBox(height: 8.h),
                     _MetricRow(
                       dotColor: AppColors.orangeColor,
-                      label: 'Remaining',
+                      label: label('Remaining', 'المتبقية'),
                       value: '${summary.remainingActiveTasks}',
                     ),
                     SizedBox(height: 8.h),
                     _MetricRow(
                       dotColor: AppColors.primaryColor,
-                      label: 'Total active',
+                      label: label('Total active', 'إجمالي النشطة'),
                       value: '${summary.totalActiveTasks}',
                     ),
                   ],
@@ -195,7 +203,7 @@ class ProjectProgressCard extends StatelessWidget {
                       SizedBox(width: 6.w),
                       Expanded(
                         child: Text(
-                          'Project Contribution',
+                          label('Project Contribution', 'المساهمة في المشروع'),
                           style: TextStyles.caption2.copyWith(
                             fontFamily: AppFonts.Poppins,
                             color: Theme.of(context).colorScheme.onSurface,
@@ -231,8 +239,10 @@ class ProjectProgressCard extends StatelessWidget {
                   ),
                   SizedBox(height: 5.h),
                   Text(
-                    'You completed ${summary.completedActiveTasks} of '
-                    '${summary.projectTotalActiveTasksForContribution} active project tasks.',
+                    isArabic
+                        ? 'أكملت ${summary.completedActiveTasks} من ${summary.projectTotalActiveTasksForContribution} مهام نشطة في المشروع.'
+                        : 'You completed ${summary.completedActiveTasks} of '
+                              '${summary.projectTotalActiveTasksForContribution} active project tasks.',
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -273,7 +283,9 @@ class ProjectProgressCard extends StatelessWidget {
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Text(
-                    summary.contextualProgressMessage,
+                    isArabic
+                        ? _arabicProgressMessage(summary)
+                        : summary.contextualProgressMessage,
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -289,6 +301,26 @@ class ProjectProgressCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _arabicProgressMessage(WorkspaceOverviewSummary summary) {
+  if (summary.totalActiveTasks == 0) {
+    return summary.isLeader
+        ? 'لا توجد مهام نشطة بعد.'
+        : 'لا توجد مهام مسندة إليك بعد.';
+  }
+  if (summary.completedActiveTasks == summary.totalActiveTasks) {
+    return summary.isLeader
+        ? 'اكتملت جميع مهام المشروع النشطة.'
+        : 'اكتملت جميع مهامك المسندة.';
+  }
+  if (summary.blockedCount > 0) {
+    return 'عدد المهام المتوقفة التي تحتاج إلى مراجعة ${summary.blockedCount}.';
+  }
+  if (summary.overdueTasks.isNotEmpty) {
+    return 'عدد المهام المتأخرة ${summary.overdueTasks.length}.';
+  }
+  return 'عدد المهام النشطة المتبقية ${summary.remainingActiveTasks}.';
 }
 
 class _MetricRow extends StatelessWidget {

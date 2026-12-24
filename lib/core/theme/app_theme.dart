@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/core/constants/app_design.dart';
 
 @immutable
 class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
@@ -153,28 +154,44 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
 }
 
 extension AppSemanticColorsContext on BuildContext {
-  AppSemanticColors get appColors =>
-      Theme.of(this).extension<AppSemanticColors>()!;
+  AppSemanticColors get appColors {
+    final theme = Theme.of(this);
+    return theme.extension<AppSemanticColors>() ??
+        (theme.brightness == Brightness.dark
+            ? AppTheme.dark.extension<AppSemanticColors>()!
+            : AppTheme.light.extension<AppSemanticColors>()!);
+  }
 }
 
 class AppTheme {
   AppTheme._();
 
-  static const lightScaffold = Color(0xFFFBF0E6);
-  static const darkScaffold = Color(0xFF171321);
+  static const lightScaffold = Color(0xFFF7F5FC);
+  static const darkScaffold = Color(0xFF120E1F);
+  static const darkSurface = Color(0xFF1B1530);
+  static const darkSurfaceHigh = Color(0xFF251D40);
+  static const darkOutline = Color(0xFF3A2F5C);
+  static const darkText = Color(0xFFF3EEFF);
+  static const darkMuted = Color(0xFFB7ABD3);
+  static const darkPrimary = Color(0xFF9A7BFF);
+  static const darkOnPrimary = Color(0xFF1A0F3D);
+  static const darkPrimaryContainer = Color(0xFF3B2A78);
+  static const darkAccent = Color(0xFFFF9A3D);
+  static const darkSuccess = Color(0xFF3CCBA6);
+  static const darkError = Color(0xFFFF6B7A);
 
   static const _lightSemantic = AppSemanticColors(
     background: lightScaffold,
     surface: Color(0xFFFFFFFF),
-    elevatedSurface: Color(0xFFFFFCF8),
+    elevatedSurface: Color(0xFFFCFAFF),
     card: Color(0xFFFFFFFF),
     textPrimary: Color(0xFF2D1B55),
     textSecondary: Color(0xFF6E6584),
     mutedText: Color(0xFF8A8493),
     icon: Color(0xFF66707A),
     disabled: Color(0xFFA7AEC1),
-    border: Color(0xFFE9EBED),
-    divider: Color(0xFFE9EBED),
+    border: Color(0xFFE5E0EF),
+    divider: Color(0xFFE5E0EF),
     inputBackground: Color(0xFFFFFFFF),
     inputBorder: Color(0xFFDDE0E4),
     hint: Color(0xFF8A8493),
@@ -193,34 +210,48 @@ class AppTheme {
 
   static const _darkSemantic = AppSemanticColors(
     background: darkScaffold,
-    surface: Color(0xFF211B30),
-    elevatedSurface: Color(0xFF2B2340),
-    card: Color(0xFF211B30),
-    textPrimary: Color(0xFFF5F0FF),
-    textSecondary: Color(0xFFB9ADC9),
-    mutedText: Color(0xFF857895),
-    icon: Color(0xFFC5AEF3),
-    disabled: Color(0xFF71677F),
-    border: Color(0xFF382D50),
-    divider: Color(0xFF382D50),
-    inputBackground: Color(0xFF211B30),
-    inputBorder: Color(0xFF382D50),
-    inputSurface: Color(0xFF211B30),
-    hint: Color(0xFF857895),
-    selected: Color(0xFFA98AE8),
-    selectedSurface: Color(0xFF382D50),
-    unselected: Color(0xFFB5ADBF),
-    success: Color(0xFF66C3AA),
-    warning: Color(0xFFFFA95C),
-    error: Color(0xFFFF8580),
+    surface: darkSurface,
+    elevatedSurface: darkSurfaceHigh,
+    card: darkSurface,
+    textPrimary: darkText,
+    textSecondary: darkMuted,
+    mutedText: Color(0xFFB7ABD3),
+    icon: Color(0xFFD0C4F0),
+    disabled: Color(0xFF968BAF),
+    border: darkOutline,
+    divider: darkOutline,
+    inputBackground: darkSurface,
+    inputBorder: darkOutline,
+    inputSurface: darkSurface,
+    hint: darkMuted,
+    selected: darkPrimary,
+    selectedSurface: darkPrimaryContainer,
+    unselected: darkMuted,
+    success: darkSuccess,
+    warning: darkAccent,
+    error: darkError,
     info: Color(0xFF91ADFF),
     overlay: Color(0x99000000),
-    shimmerBase: Color(0xFF211B30),
-    shimmerHighlight: Color(0xFF382D50),
+    shimmerBase: darkSurface,
+    shimmerHighlight: darkSurfaceHigh,
   );
 
   static ThemeData get light => _buildTheme(Brightness.light, _lightSemantic);
   static ThemeData get dark => _buildTheme(Brightness.dark, _darkSemantic);
+
+  static final Map<(Brightness, bool), ThemeData> _themeCache = {};
+
+  static ThemeData forBrightness(Brightness brightness, String languageCode) {
+    final arabic = languageCode == 'ar';
+    return _themeCache.putIfAbsent(
+      (brightness, arabic),
+      () => _buildTheme(
+        brightness,
+        brightness == Brightness.dark ? _darkSemantic : _lightSemantic,
+        fontFamily: arabic ? 'Cairo' : 'Poppins',
+      ),
+    );
+  }
 
   static ShimmerEffect shimmerEffect(BuildContext context) {
     final semantic = context.appColors;
@@ -232,15 +263,20 @@ class AppTheme {
 
   static ThemeData _buildTheme(
     Brightness brightness,
-    AppSemanticColors semantic,
-  ) {
+    AppSemanticColors semantic, {
+    String fontFamily = 'Poppins',
+  }) {
     final isDark = brightness == Brightness.dark;
     final colorScheme = ColorScheme(
       brightness: brightness,
-      primary: isDark ? const Color(0xFF5B3AA8) : AppColors.primaryColor,
-      onPrimary: Colors.white,
-      secondary: isDark ? const Color(0xFFA98AE8) : AppColors.purple500,
-      onSecondary: Colors.white,
+      primary: isDark ? darkPrimary : AppColors.primaryColor,
+      onPrimary: isDark ? darkOnPrimary : Colors.white,
+      primaryContainer: isDark
+          ? darkPrimaryContainer
+          : AppColors.lightPurpleColor,
+      onPrimaryContainer: isDark ? darkText : AppColors.textColor,
+      secondary: isDark ? darkAccent : AppColors.purple500,
+      onSecondary: isDark ? darkOnPrimary : Colors.white,
       error: semantic.error,
       onError: Colors.white,
       surface: semantic.surface,
@@ -251,7 +287,7 @@ class AppTheme {
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      fontFamily: 'Poppins',
+      fontFamily: fontFamily,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: semantic.background,
       canvasColor: semantic.surface,
@@ -264,6 +300,7 @@ class AppTheme {
 
     return base.copyWith(
       textTheme: base.textTheme.apply(
+        fontFamily: fontFamily,
         bodyColor: semantic.textPrimary,
         displayColor: semantic.textPrimary,
       ),
@@ -274,7 +311,7 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         titleTextStyle: TextStyle(
-          fontFamily: 'Poppins',
+          fontFamily: fontFamily,
           fontSize: 16,
           fontWeight: FontWeight.w600,
           color: semantic.textPrimary,
@@ -285,7 +322,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppDesign.surfaceRadius),
           side: BorderSide(color: semantic.border),
         ),
       ),
@@ -327,7 +364,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: colorScheme.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: colorScheme.onPrimary,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -345,6 +382,14 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(foregroundColor: colorScheme.primary),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDesign.controlRadius),
+          ),
+        ),
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: semantic.surface,

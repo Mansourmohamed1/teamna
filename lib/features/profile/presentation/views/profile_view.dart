@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/di/service_locator.dart';
+import 'package:t2mna/core/services/external_link_service.dart';
 import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/features/profile/data/models/user_profile_model.dart';
 import 'package:t2mna/features/profile/data/datasources/profile_firebase_datasource.dart';
@@ -12,7 +13,11 @@ import 'package:t2mna/features/profile/presentation/cubit/profile_projects_cubit
 import 'package:t2mna/features/profile/presentation/cubit/profile_projects_state.dart';
 import 'package:t2mna/features/profile/presentation/views/edit_profile_view.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_header_bar.dart';
-import 'package:t2mna/features/profile/presentation/widgets/profile_info_card.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:t2mna/features/profile/presentation/widgets/unified/profile_hero_section.dart';
+import 'package:t2mna/features/profile/presentation/widgets/unified/profile_content_tabs.dart';
+import 'package:t2mna/features/profile/presentation/widgets/profile_cv_panel.dart';
+import 'package:t2mna/features/notifications/presentation/pages/notification_center_screen.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_activity_timeline.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_projects_section.dart';
 import 'package:t2mna/features/profile/presentation/widgets/profile_skills_card.dart';
@@ -69,178 +74,33 @@ class _ProfileViewState extends State<ProfileView> {
     );
   }
 
-  String _getInitials(String name) {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .toList();
-
-    if (parts.isEmpty) return 'U';
-
-    if (parts.length == 1) {
-      return parts.first[0].toUpperCase();
-    }
-
-    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-  }
-
-  int _getIntValue(dynamic value) {
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    return int.tryParse(value?.toString() ?? '') ?? 0;
-  }
-
-  String _getStringValue(dynamic value, {String fallback = ''}) {
-    if (value == null) return fallback;
-
-    final result = value.toString().trim();
-    return result.isEmpty ? fallback : result;
-  }
-
-  List<String> _getStringList(dynamic value) {
-    if (value is! List) return [];
-
-    return value
-        .map((item) => item.toString().trim())
-        .where((item) => item.isNotEmpty)
-        .toList();
-  }
-
   Future<void> _loadProfile() async {
     try {
       final data = await _dataSource.getProfileData();
-
       if (!mounted) return;
-
+      final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
       if (data == null) {
-        setState(() {
-          _profile = _defaultProfile();
-        });
+        setState(() => _profile = _defaultProfile().copyWith(uid: uid));
         return;
       }
-
-      // Basic user information
-      final loadedName = _getStringValue(
-        data['fullName'] ?? data['name'],
-        fallback: 'User',
+      final parsed = UserProfileModel.fromJson({...data, 'uid': uid});
+      final verified = parsed.isVerified || data['isVerified'] == true;
+      final pending = data['verificationStatus'] == 'pending';
+      setState(
+        () => _profile = parsed.copyWith(
+          isVerified: verified,
+          verificationTitle: verified
+              ? 'Verified'
+              : (pending ? 'Verification pending' : 'Not verified'),
+          verificationDate: verified
+              ? 'Your profile is verified'
+              : (pending
+                    ? 'Your verification document is under review'
+                    : 'Complete verification to display your badge'),
+        ),
       );
-
-      final savedRoleAndCity = _getStringValue(data['roleAndCity']);
-
-      final role = _getStringValue(
-        data['role'] ?? data['discipline'],
-        fallback: 'Add your role',
-      );
-
-      final city = _getStringValue(
-        data['city'] ?? data['location'],
-        fallback: 'Add your city',
-      );
-
-      final loadedRoleAndCity = savedRoleAndCity.isNotEmpty
-          ? savedRoleAndCity
-          : '$role · $city';
-
-      // Profile Wizard information
-      final initiative = _getStringValue(
-        data['initiative'],
-        fallback: 'Not added yet',
-      );
-
-      final round = _getStringValue(data['round'], fallback: 'Not added yet');
-
-      final track = _getStringValue(data['track'], fallback: 'Not added yet');
-
-      final status = _getStringValue(data['status'], fallback: 'Not added yet');
-
-      final level = _getStringValue(data['level'], fallback: 'Not added yet');
-
-      // Skills
-      final loadedSkills = _getStringList(data['skills']);
-
-      final primarySkill = _getStringValue(
-        data['primarySkill'],
-        fallback: loadedSkills.isNotEmpty ? loadedSkills.first : '',
-      );
-
-      // Profile image
-      final loadedPhotoUrl = _getStringValue(
-        data['photoUrl'] ?? data['profileImage'],
-      );
-
-      // Verification status
-      final verificationStatus = _getStringValue(
-        data['verificationStatus'],
-        fallback: '',
-      ).toLowerCase();
-
-      final isVerified =
-          data['isVerified'] == true || verificationStatus == 'verified';
-
-      String defaultVerificationTitle;
-
-      if (isVerified) {
-        defaultVerificationTitle = 'Verified';
-      } else if (verificationStatus == 'pending') {
-        defaultVerificationTitle = 'Verification pending';
-      } else {
-        defaultVerificationTitle = 'Not verified';
-      }
-
-      String defaultVerificationDate;
-
-      if (isVerified) {
-        defaultVerificationDate = 'Your profile is verified';
-      } else if (verificationStatus == 'pending') {
-        defaultVerificationDate = 'Your verification document is under review';
-      } else {
-        defaultVerificationDate = 'Complete verification to display your badge';
-      }
-
-      final verificationTitle = _getStringValue(
-        data['verificationTitle'],
-        fallback: defaultVerificationTitle,
-      );
-
-      final verificationDate = _getStringValue(
-        data['verificationDate'],
-        fallback: defaultVerificationDate,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        _profile = UserProfileModel(
-          initials: _getInitials(loadedName),
-          fullName: loadedName,
-          roleAndCity: loadedRoleAndCity,
-
-          // Profile Wizard fields
-          initiative: initiative,
-          batchTag: round,
-          trackTag: track,
-          status: status,
-          level: level,
-
-          // Other profile fields
-          bio: _getStringValue(data['bio']),
-          isVerified: isVerified,
-          verificationTitle: verificationTitle,
-          verificationDate: verificationDate,
-          projectsCount: _getIntValue(data['projectsCount']),
-          applicationsCount: _getIntValue(data['applicationsCount']),
-          avgMatchPercentage: _getIntValue(data['avgMatchPercentage']),
-          skills: loadedSkills,
-          primarySkill: primarySkill,
-          recentActivities: [],
-          photoUrl: loadedPhotoUrl.isEmpty ? null : loadedPhotoUrl,
-          githubUrl: _getStringValue(data['githubUrl']),
-        );
-      });
     } catch (e) {
       debugPrint('Profile loading error: $e');
-
       if (mounted) {
         AppToast.showToast(
           context: context,
@@ -250,11 +110,7 @@ class _ProfileViewState extends State<ProfileView> {
         );
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -288,20 +144,20 @@ class _ProfileViewState extends State<ProfileView> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: TeamnaHomeBackground(
-          child: const Center(child: const AppLoadingIndicator()),
+      return TeamnaHomeBackground(
+        child: const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Center(child: AppLoadingIndicator()),
         ),
       );
     }
 
     return BlocProvider<ProfileProjectsCubit>(
       create: (_) => sl<ProfileProjectsCubit>()..loadProjects(),
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: TeamnaHomeBackground(
-          child: SafeArea(
+      child: TeamnaHomeBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
             bottom: false,
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
@@ -313,23 +169,65 @@ class _ProfileViewState extends State<ProfileView> {
               child: Column(
                 children: [
                   ProfileHeaderBar(
-                    onNotificationsTap: () {},
+                    onNotificationsTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const NotificationCenterScreen(),
+                      ),
+                    ),
                     onSettingsTap: _openSettings,
                   ),
-                  SizedBox(height: AppSizes.lg.h),
+                  SizedBox(height: 12.h),
 
-                  ProfileInfoCard(
+                  ProfileHeroSection(
                     profile: _profile,
-                    onEditTap: _openEditProfile,
+                    onOpenUrl: (url) =>
+                        ExternalLinkService.openWithFeedback(context, url),
+                    trailingAction: IconButton(
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
+                      padding: EdgeInsets.zero,
+                      tooltip:
+                          Localizations.localeOf(context).languageCode == 'ar'
+                          ? 'تعديل الملف الشخصي'
+                          : 'Edit profile',
+                      onPressed: _openEditProfile,
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        size: 19,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
                   ),
-                  SizedBox(height: AppSizes.md.h),
+                  if (_profile.uid.isNotEmpty) ...[
+                    SizedBox(height: 11.h),
+                    ProfileCvPanel(uid: _profile.uid, isOwner: true),
+                  ],
+                  SizedBox(height: 11.h),
 
                   ProfileVerifiedBanner(
-                    title: _profile.verificationTitle,
-                    subtitle: _profile.verificationDate,
+                    title: Localizations.localeOf(context).languageCode == 'ar'
+                        ? (_profile.isVerified
+                              ? 'موثّق'
+                              : _profile.verificationTitle ==
+                                    'Verification pending'
+                              ? 'التوثيق قيد المراجعة'
+                              : 'غير موثّق')
+                        : _profile.verificationTitle,
+                    subtitle:
+                        Localizations.localeOf(context).languageCode == 'ar'
+                        ? (_profile.isVerified
+                              ? 'تم توثيق ملفك الشخصي'
+                              : _profile.verificationTitle ==
+                                    'Verification pending'
+                              ? 'مستند التوثيق قيد المراجعة'
+                              : 'أكمل التوثيق لإظهار شارتك')
+                        : _profile.verificationDate,
                     onTap: _openVerification,
                   ),
-                  SizedBox(height: AppSizes.md.h),
+                  SizedBox(height: 11.h),
 
                   BlocBuilder<ProfileProjectsCubit, ProfileProjectsState>(
                     builder: (_, state) {
@@ -343,16 +241,16 @@ class _ProfileViewState extends State<ProfileView> {
                       );
                     },
                   ),
-                  SizedBox(height: AppSizes.md.h),
+                  SizedBox(height: 11.h),
 
-                  const ProfileProjectsSection(),
-                  SizedBox(height: AppSizes.md.h),
-
-                  ProfileSkillsCard(
-                    skills: _profile.skills,
-                    primarySkill: _profile.primarySkill,
+                  ProfileContentTabs(
+                    projects: const ProfileProjectsSection(),
+                    skills: ProfileSkillsCard(
+                      skills: _profile.skills,
+                      primarySkill: _profile.primarySkill,
+                    ),
                   ),
-                  SizedBox(height: AppSizes.md.h),
+                  SizedBox(height: 11.h),
 
                   BlocBuilder<HomeCubit, HomeState>(
                     builder: (_, state) => ProfileActivityTimeline(

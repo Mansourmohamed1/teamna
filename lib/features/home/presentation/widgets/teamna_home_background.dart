@@ -26,19 +26,56 @@ class TeamnaHomeBackground extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         Positioned.fill(
-          child: ColoredBox(color: Theme.of(context).scaffoldBackgroundColor),
-        ),
-        if (!isDark)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Image.asset(
-                AppAssets.homeBackground,
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
-                excludeFromSemantics: true,
-              ),
+          child: RepaintBoundary(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(color: Theme.of(context).scaffoldBackgroundColor),
+                IgnorePointer(
+                  child: isDark
+                      ? Opacity(
+                          opacity: 0.14,
+                          child: ColorFiltered(
+                            colorFilter: ColorFilter.mode(
+                              Theme.of(context).colorScheme.primary,
+                              BlendMode.srcATop,
+                            ),
+                            child: Image.asset(
+                              AppAssets.homeBackground,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                              excludeFromSemantics: true,
+                            ),
+                          ),
+                        )
+                      : Image.asset(
+                          AppAssets.homeBackground,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          excludeFromSemantics: true,
+                        ),
+                ),
+                if (isDark)
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: const Alignment(0.85, -0.92),
+                          radius: 0.95,
+                          colors: [
+                            Theme.of(
+                              context,
+                            ).colorScheme.primary.withValues(alpha: 0.18),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
+        ),
         child,
       ],
     );
@@ -206,7 +243,9 @@ class HomeSectionHeader extends StatelessWidget {
                   eyebrow!.toUpperCase(),
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Montserrat,
-                    color: AppColors.primaryColor.withValues(alpha: 0.78),
+                    color: Theme.of(context).colorScheme.primary.withValues(
+                      alpha: 0.88,
+                    ),
                     fontWeight: FontWeight.w700,
                     fontSize: 10.sp,
                     letterSpacing: 1.1,
@@ -288,7 +327,7 @@ class HomeSectionHeader extends StatelessWidget {
                   actionLabel!,
                   style: TextStyles.caption2.copyWith(
                     fontFamily: AppFonts.Poppins,
-                    color: AppColors.primaryColor,
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w600,
                     fontSize: 11.5.sp,
                   ),
@@ -297,7 +336,7 @@ class HomeSectionHeader extends StatelessWidget {
                 Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 10.5.sp,
-                  color: AppColors.primaryColor,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ],
             ),

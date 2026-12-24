@@ -4,15 +4,139 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function project(projectId) { return get(/databases/$(database)/documents/projects/$(projectId)); }
     function member(projectId, uid) { return get(/databases/$(database)/documents/projects/$(projectId)/members/$(uid)); }
-    function isMember(projectId) { return signedIn() && exists(/databases/$(database)/documents/projects/$(projectId)/members/$(request.auth.uid)); }
+    function activeMembership(data) {
+      return data.get('isActive', true) != false &&
+        !(data.get('status', 'active') in ['removed', 'left', 'inactive']);
+    }
+    function isMember(projectId) {
+      let membershipPath = /databases/$(database)/documents/projects/$(projectId)/members/$(request.auth.uid);
+      return signedIn() && exists(membershipPath) && activeMembership(get(membershipPath).data);
+    }
     function isPrimaryLeader(projectId) { return isMember(projectId) && project(projectId).data.createdByUserId == request.auth.uid; }
     function isCoLeader(projectId) { return isMember(projectId) && member(projectId, request.auth.uid).data.leadershipRole == 'coLeader'; }
     function hasPermission(projectId, permission) { return isPrimaryLeader(projectId) || (isCoLeader(projectId) && member(projectId, request.auth.uid).data.permissions[permission] == true); }
+    function hasPermissionOrLegacy(projectId, permission, legacyPermission) {
+      return isPrimaryLeader(projectId) ||
+        (isCoLeader(projectId) &&
+         member(projectId, request.auth.uid).data.keys().hasAny(['permissions']) &&
+         (member(projectId, request.auth.uid).data.permissions.keys().hasAny([permission])
+           ? member(projectId, request.auth.uid).data.permissions[permission] == true
+           : member(projectId, request.auth.uid).data.permissions.get(legacyPermission, false) == true));
+    }
+    function canManageRoles(projectId) { return hasPermissionOrLegacy(projectId, 'manageRoles', 'editProject'); }
+    function canManageRecruitment(projectId) { return hasPermissionOrLegacy(projectId, 'manageRecruitment', 'editProject'); }
+    function canInviteMembers(projectId) { return hasPermissionOrLegacy(projectId, 'inviteMembers', 'manageApplications'); }
+    // Lifecycle closure is part of the same project write as the status
+    // change. Requiring both fields in the resulting document prevents a
+    // direct client write from marking a project completed/archived while the
+    // legacy application flag or recruitment status still permits applications.
+    function preservesClosedRecruitmentForTerminalLifecycle() {
+      let lifecycleFields = [
+        'status', 'recruitmentStatus', 'acceptingApplications',
+        'recruitmentOpensAt', 'recruitmentDeadline'
+      ];
+      let currentStatus = resource.data.get('status', 'published');
+      let targetStatus = request.resource.data.get('status', resource.data.get('status', 'published'));
+      return (currentStatus != 'completed' || targetStatus in ['completed', 'archived']) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(lifecycleFields) ||
+         !(targetStatus in ['completed', 'archived']) ||
+         (request.resource.data.keys().hasAll(['recruitmentStatus', 'acceptingApplications']) &&
+          request.resource.data.recruitmentStatus == 'closed' &&
+          request.resource.data.acceptingApplications == false));
+    }
+    // Initial project creation writes the project, owner membership, and role
+    // documents in one batch. Later role creation must use the trusted role
+    // transaction so project seat totals cannot be bypassed by a direct write.
+    function isInitialProjectRoleCreate(projectId) {
+      let projectPath = /databases/$(database)/documents/projects/$(projectId);
+      let ownerMemberPath = /databases/$(database)/documents/projects/$(projectId)/members/$(request.auth.uid);
+      return signedIn() && !exists(projectPath) &&
+        existsAfter(projectPath) &&
+        getAfter(projectPath).data.createdByUserId == request.auth.uid &&
+        existsAfter(ownerMemberPath) &&
+        getAfter(ownerMemberPath).data.userId == request.auth.uid &&
+        getAfter(ownerMemberPath).data.leadershipRole == 'leader';
+    }
+    // Application eligibility is checked by Firestore itself for both a new
+    // document and a rejected/cancelled application being resubmitted. This
+    // keeps the schedule boundary authoritative even for direct SDK clients.
+    function canSubmitApplication(projectId) {
+      return exists(/databases/$(database)/documents/projects/$(projectId)) &&
+        !isMember(projectId) &&
+        project(projectId).data.status in ['published', 'active'] &&
+        project(projectId).data.totalOpenSeats > 0 &&
+        (!project(projectId).data.keys().hasAny(['recruitmentStatus']) ||
+         project(projectId).data.recruitmentStatus in ['open', 'reopened']) &&
+        (!project(projectId).data.keys().hasAny(['acceptingApplications']) ||
+         project(projectId).data.acceptingApplications != false) &&
+        (!project(projectId).data.keys().hasAny(['recruitmentOpensAt']) ||
+         project(projectId).data.recruitmentOpensAt == null ||
+         request.time >= project(projectId).data.recruitmentOpensAt) &&
+        (!project(projectId).data.keys().hasAny(['recruitmentDeadline']) ||
+         project(projectId).data.recruitmentDeadline == null ||
+         request.time < project(projectId).data.recruitmentDeadline) &&
+        (!project(projectId).data.keys().hasAny(['applicationDeadline']) ||
+         project(projectId).data.applicationDeadline == null ||
+         request.time < project(projectId).data.applicationDeadline);
+    }
+    // New application flows preserve the selected role document ID. Validate
+    // that it still exists, still names the submitted role, and has capacity.
+    // Applications created before role IDs were persisted remain readable and
+    // can still be resubmitted through the legacy title-based flow.
+    function validApplicationRole(projectId) {
+      return !request.resource.data.keys().hasAny(['roleId']) ||
+        (request.resource.data.roleId is string &&
+         request.resource.data.roleId.size() > 0 &&
+         exists(/databases/$(database)/documents/projects/$(projectId)/requiredRoles/$(request.resource.data.roleId)) &&
+         get(/databases/$(database)/documents/projects/$(projectId)/requiredRoles/$(request.resource.data.roleId)).data.get('title', get(/databases/$(database)/documents/projects/$(projectId)/requiredRoles/$(request.resource.data.roleId)).data.get('roleName', '')) == request.resource.data.roleTitle &&
+         (get(/databases/$(database)/documents/projects/$(projectId)/requiredRoles/$(request.resource.data.roleId)).data.get('totalSeats', get(/databases/$(database)/documents/projects/$(projectId)/requiredRoles/$(request.resource.data.roleId)).data.get('count', 1)) <= 0 ||
+          get(/databases/$(database)/documents/projects/$(projectId)/requiredRoles/$(request.resource.data.roleId)).data.get('filledSeats', 0) < get(/databases/$(database)/documents/projects/$(projectId)/requiredRoles/$(request.resource.data.roleId)).data.get('totalSeats', get(/databases/$(database)/documents/projects/$(projectId)/requiredRoles/$(request.resource.data.roleId)).data.get('count', 1))));
+    }
+    function validAcceptedApplication() {
+      let projectId = resource.data.projectId;
+      let applicantId = resource.data.applicantId;
+      let projectPath = /databases/$(database)/documents/projects/$(projectId);
+      let memberPath = /databases/$(database)/documents/projects/$(projectId)/members/$(applicantId);
+      let roleId = resource.data.get('roleId', '');
+      let rolePath = /databases/$(database)/documents/projects/$(projectId)/requiredRoles/$(roleId);
+      return !exists(memberPath) && existsAfter(memberPath) &&
+        (roleId != '' ||
+         !get(projectPath).data.keys().hasAny(['totalOpenSeats']) ||
+         get(projectPath).data.totalOpenSeats > 0) &&
+        getAfter(memberPath).data.get('userId', applicantId) == applicantId &&
+        getAfter(memberPath).data.get('role', '') == resource.data.get('roleTitle', '') &&
+        getAfter(projectPath).data.get('activeMembers', 1) ==
+          get(projectPath).data.get('activeMembers', 1) + 1 &&
+        (!get(projectPath).data.keys().hasAny(['totalOpenSeats']) ||
+         getAfter(projectPath).data.totalOpenSeats ==
+           (get(projectPath).data.totalOpenSeats > 0
+             ? get(projectPath).data.totalOpenSeats - 1
+             : 0)) &&
+        (roleId == '' ||
+         (exists(rolePath) && existsAfter(rolePath) &&
+          (get(rolePath).data.get('totalSeats', get(rolePath).data.get('count', 1)) <= 0 ||
+           get(rolePath).data.get('filledSeats', 0) <
+             get(rolePath).data.get('totalSeats', get(rolePath).data.get('count', 1))) &&
+          getAfter(rolePath).data.get('totalSeats', getAfter(rolePath).data.get('count', 1)) ==
+            get(rolePath).data.get('totalSeats', get(rolePath).data.get('count', 1)) &&
+          getAfter(rolePath).data.get('filledSeats', 0) ==
+            get(rolePath).data.get('filledSeats', 0) + 1 &&
+          getAfter(memberPath).data.get('roleId', '') == roleId));
+    }
+    function validApplicationReview() {
+      return resource.data.status == 'pending' &&
+        request.resource.data.status in ['accepted', 'rejected'] &&
+        request.resource.data.reviewedAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt']) &&
+        (request.resource.data.status != 'accepted' || validAcceptedApplication());
+    }
     function taskManager(projectId) { return hasPermission(projectId, 'manageTasks'); }
     function taskCreator(projectId) { return taskManager(projectId) || hasPermission(projectId, 'createTasks'); }
     function validTaskAssignee(projectId, assigneeId) {
       return assigneeId == null ||
-        (assigneeId is string && exists(/databases/$(database)/documents/projects/$(projectId)/members/$(assigneeId)));
+        (assigneeId is string &&
+         exists(/databases/$(database)/documents/projects/$(projectId)/members/$(assigneeId)) &&
+         activeMembership(get(/databases/$(database)/documents/projects/$(projectId)/members/$(assigneeId)).data));
     }
     function validTaskStatus(status) {
       return status in ['todo', 'inProgress', 'inReview', 'blocked', 'done'];
@@ -21,6 +145,32 @@ service cloud.firestore {
       return status in ['pending', 'accepted', 'rejected', 'cancelled', 'completed'];
     }
 
+    match /notificationPreferences/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly([
+          'pushEnabled', 'applicants', 'tasks', 'meetings', 'team', 'updatedAt'
+        ]) &&
+        request.resource.data.pushEnabled is bool &&
+        request.resource.data.applicants is bool &&
+        request.resource.data.tasks is bool &&
+        request.resource.data.meetings is bool &&
+        request.resource.data.team is bool &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+    match /cvAccess/{uid} {
+      allow read: if signedIn() &&
+        (request.auth.uid == uid || resource.data.visibility == 'members');
+      allow create, update: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['fileId', 'name', 'visibility', 'updatedAt']) &&
+        request.resource.data.fileId is string &&
+        request.resource.data.fileId.matches('[A-Za-z0-9_-]+') &&
+        request.resource.data.name is string && request.resource.data.name.size() <= 200 &&
+        request.resource.data.visibility in ['private', 'members'] &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
     match /users/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == uid;
@@ -64,20 +214,53 @@ service cloud.firestore {
       // Owner access makes the `createdByUserId == uid` workspace query
       // provably safe, including when it returns zero documents.
       allow read: if signedIn() &&
-        (resource.data.status == 'published' ||
+        (resource.data.status in ['published', 'active'] ||
          resource.data.createdByUserId == request.auth.uid ||
          isMember(projectId));
       allow create: if signedIn() && request.resource.data.createdByUserId == request.auth.uid;
       // Leadership transfer is deliberately denied: it needs a trusted backend transaction.
-      allow update: if isPrimaryLeader(projectId) && request.resource.data.createdByUserId == resource.data.createdByUserId;
-      // Co-leaders with editProject may update non-archived project metadata without altering ownership or counters.
+      allow update: if isPrimaryLeader(projectId) &&
+        request.resource.data.createdByUserId == resource.data.createdByUserId &&
+        preservesClosedRecruitmentForTerminalLifecycle();
+      // Co-leaders with editProject may update project information. Lifecycle
+      // and recruitment are guarded separately below.
       allow update: if hasPermission(projectId, 'editProject') &&
         request.resource.data.createdByUserId == resource.data.createdByUserId &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['projectName', 'problemStatement', 'domainId', 'projectUrl', 'coverImage', 'projectImage', 'imageUrl', 'status', 'recruitmentStatus', 'recruitmentOpensAt', 'recruitmentDeadline', 'allowFriendInvites', 'selectedTrackIds', 'customTracks', 'totalOpenSeats', 'techStack', 'commitment', 'updatedAt']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['projectName', 'problemStatement', 'domainId', 'projectUrl', 'coverImage', 'projectImage', 'imageUrl', 'techStack', 'commitment', 'updatedAt']) &&
         resource.data.status != 'archived' &&
-        request.resource.data.status != 'archived' &&
-        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) || request.resource.data.status in ['draft', 'published', 'active', 'completed']) &&
-        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['recruitmentStatus']) || request.resource.data.recruitmentStatus in ['open', 'paused', 'closed', 'reopened']);
+        request.resource.data.status == resource.data.status;
+      // Recruitment permissions are independent of general project editing.
+      // Legacy Co-leaders without a stored manageRecruitment key inherit their
+      // former editProject grant; an explicit false is respected.
+      allow update: if canManageRecruitment(projectId) &&
+        request.resource.data.createdByUserId == resource.data.createdByUserId &&
+        request.resource.data.status == resource.data.status &&
+        resource.data.status != 'archived' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'recruitmentStatus', 'recruitmentOpensAt', 'recruitmentDeadline',
+          'acceptingApplications', 'allowFriendInvites', 'updatedAt'
+        ]) &&
+        request.resource.data.get('recruitmentStatus', 'open') in ['open', 'paused', 'closed', 'reopened'] &&
+        request.resource.data.get('acceptingApplications', true) is bool &&
+        (resource.data.status != 'completed' ||
+         (request.resource.data.get('recruitmentStatus', 'closed') == 'closed' &&
+          request.resource.data.get('acceptingApplications', false) == false)) &&
+        ((request.resource.data.get('recruitmentStatus', 'open') in ['open', 'reopened'] &&
+          request.resource.data.get('acceptingApplications', true) == true) ||
+         (request.resource.data.get('recruitmentStatus', 'open') in ['paused', 'closed'] &&
+          request.resource.data.get('acceptingApplications', true) == false)) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['recruitmentOpensAt']) ||
+         request.resource.data.recruitmentOpensAt == null || request.resource.data.recruitmentOpensAt is timestamp) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['recruitmentDeadline']) ||
+         request.resource.data.recruitmentDeadline == null || request.resource.data.recruitmentDeadline is timestamp);
+      // Track catalog selections are client-managed. Role mirrors and derived
+      // seat totals are written only by trusted role transactions.
+      allow update: if canManageRoles(projectId) &&
+        request.resource.data.createdByUserId == resource.data.createdByUserId &&
+        request.resource.data.status == resource.data.status &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'selectedTrackIds', 'customTracks', 'updatedAt'
+        ]);
       // Co-leaders with manageApplications may atomically increment activeMembers and update seat counters.
       allow update: if hasPermission(projectId, 'manageApplications') &&
         request.resource.data.createdByUserId == resource.data.createdByUserId &&
@@ -101,13 +284,16 @@ service cloud.firestore {
         allow update, delete: if isPrimaryLeader(projectId) && uid != project(projectId).data.createdByUserId;
       }
       match /requiredRoles/{roleId} {
-        allow read: if signedIn() && (project(projectId).data.status == 'published' || isMember(projectId));
-        allow create, delete: if hasPermission(projectId, 'editProject');
-        allow update: if hasPermission(projectId, 'editProject') &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'templateId', 'title', 'subtitle', 'category', 'totalSeats', 'count',
-            'sourceSpecializationIds', 'isManuallyModified', 'skills'
-          ]);
+        allow read: if signedIn() && (project(projectId).data.status in ['published', 'active'] || isMember(projectId));
+        allow create: if isInitialProjectRoleCreate(projectId);
+        // Role deletion also checks application and active-member references
+        // atomically, so the destructive operation must use the authenticated
+        // deleteProjectRole Function rather than a client SDK delete.
+        allow delete: if false;
+        // Capacity, title, and skill edits must use upsertProjectRole so the
+        // trusted transaction can account for active members and pending
+        // applications together. Application acceptance alone may update the
+        // derived filled-seat fields below.
         allow update: if hasPermission(projectId, 'manageApplications') &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['filledSeats', 'filled']);
       }
@@ -131,10 +317,22 @@ service cloud.firestore {
               'title', 'description', 'type', 'priority', 'assigneeId', 'dueDate',
               'status', 'archivedAt', 'updatedAt'
             ])) ||
-          (isMember(projectId) && resource.data.assigneeId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) && request.resource.data.status in ['todo', 'inProgress']) ||
+          (resource.data.assigneeId != request.auth.uid &&
+           hasPermission(projectId, 'assignTasks') &&
+           resource.data.status != 'done' &&
+           resource.data.archivedAt == null &&
+           validTaskAssignee(projectId, request.resource.data.assigneeId) &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['assigneeId', 'updatedAt'])) ||
+          (isMember(projectId) && resource.data.assigneeId == request.auth.uid && resource.data.status != 'done' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) && request.resource.data.status in ['todo', 'inProgress']) ||
           (isMember(projectId) && resource.data.assigneeId == request.auth.uid &&
-           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
-           resource.data.status in ['todo', 'inProgress', 'blocked'] && request.resource.data.status == 'inReview') ||
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'latestSubmissionId']) &&
+           resource.data.status in ['todo', 'inProgress', 'blocked'] &&
+           request.resource.data.status == 'inReview' &&
+           request.resource.data.latestSubmissionId is string &&
+           request.resource.data.latestSubmissionId.size() > 0 &&
+           existsAfter(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)/submissions/$(request.resource.data.latestSubmissionId)) &&
+           getAfter(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)/submissions/$(request.resource.data.latestSubmissionId)).data.submittedBy == request.auth.uid &&
+           getAfter(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)/submissions/$(request.resource.data.latestSubmissionId)).data.status == 'pending') ||
           // Adding a comment also refreshes the task timestamp in the same batch.
           (isMember(projectId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt']));
         allow delete: if false;
@@ -147,14 +345,26 @@ service cloud.firestore {
             get(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)).data.archivedAt == null &&
             get(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)).data.status != 'done' &&
             request.resource.data.submittedBy == request.auth.uid &&
-            request.resource.data.status == 'pending';
+            request.resource.data.status == 'pending' &&
+            request.resource.data.get('notes', '') is string &&
+            (request.resource.data.get('notes', '').size() > 0 ||
+             (request.resource.data.get('attachments', []) is list &&
+              request.resource.data.get('attachments', []).size() > 0)) &&
+            getAfter(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)).data.status == 'inReview' &&
+            getAfter(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)).data.latestSubmissionId == submissionId;
           allow update: if taskManager(projectId) &&
             resource.data.status == 'pending' &&
             resource.data.submittedBy != request.auth.uid &&
             request.resource.data.submittedBy == resource.data.submittedBy &&
             request.resource.data.reviewedBy == request.auth.uid &&
             request.resource.data.status in ['approved', 'changesRequested'] &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt', 'reviewComment']);
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt', 'reviewComment']) &&
+            // Review results and the task lifecycle must commit together. A
+            // reviewer cannot mark evidence approved while leaving the task
+            // in review, or request changes without returning it to progress.
+            getAfter(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)).data.latestSubmissionId == submissionId &&
+            getAfter(/databases/$(database)/documents/projects/$(projectId)/tasks/$(taskId)).data.status ==
+              (request.resource.data.status == 'approved' ? 'done' : 'inProgress');
           allow delete: if false;
         }
       }
@@ -181,13 +391,13 @@ service cloud.firestore {
       }
       match /invitations/{invitationId} {
         allow get: if signedIn();
-        allow list: if isPrimaryLeader(projectId) || hasPermission(projectId, 'manageApplications');
-        allow create: if (isPrimaryLeader(projectId) || hasPermission(projectId, 'manageApplications')) &&
+        allow list: if canInviteMembers(projectId) || hasPermission(projectId, 'manageApplications');
+        allow create: if canInviteMembers(projectId) &&
           request.resource.data.projectId == projectId &&
           request.resource.data.createdBy == request.auth.uid &&
           request.resource.data.status == 'pending' &&
           (!(request.resource.data.keys().hasAny(['usedCount'])) || request.resource.data.usedCount == 0);
-        allow update: if ((isPrimaryLeader(projectId) || hasPermission(projectId, 'manageApplications')) &&
+        allow update: if (canInviteMembers(projectId) &&
             request.resource.data.status == 'revoked' &&
             request.resource.data.revokedBy == request.auth.uid &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revokedAt', 'revokedBy'])) ||
@@ -215,7 +425,8 @@ service cloud.firestore {
           request.resource.data.projectId == projectId &&
           request.resource.data.id == meetingId &&
           request.resource.data.organizerId == request.auth.uid &&
-          (project(projectId).data.createdByUserId == request.auth.uid || isPrimaryLeader(projectId)) &&
+          (project(projectId).data.createdByUserId == request.auth.uid ||
+           hasPermission(projectId, 'createMeetings')) &&
           request.resource.data.title is string && request.resource.data.title.size() > 0 &&
           request.resource.data.durationMinutes is int &&
           request.resource.data.durationMinutes > 0 && request.resource.data.durationMinutes <= 480 &&
@@ -235,16 +446,20 @@ service cloud.firestore {
             'conferenceStatus', 'calendarSyncStatus', 'operationLeaseOwner',
             'operationLeaseUntil', 'createdAt', 'updatedAt'
           ]);
-        allow update: if signedIn() && resource.data.organizerId == request.auth.uid &&
+        allow update: if signedIn() &&
+          ((resource.data.organizerId == request.auth.uid &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'title', 'agenda', 'scheduledAt', 'durationMinutes', 'meetingUrl',
+              'participantIds', 'status', 'conferenceStatus', 'calendarSyncStatus',
+              'operationLeaseOwner', 'operationLeaseUntil', 'updatedAt'
+            ])) ||
+           ((project(projectId).data.createdByUserId == request.auth.uid ||
+             hasPermission(projectId, 'manageMeetings')) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))) &&
           request.resource.data.projectId == resource.data.projectId &&
           request.resource.data.organizerId == resource.data.organizerId &&
           request.resource.data.durationMinutes is int &&
           request.resource.data.durationMinutes > 0 && request.resource.data.durationMinutes <= 480 &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'title', 'agenda', 'scheduledAt', 'durationMinutes', 'meetingUrl',
-            'participantIds', 'status', 'conferenceStatus', 'calendarSyncStatus',
-            'operationLeaseOwner', 'operationLeaseUntil', 'updatedAt'
-          ]) &&
           request.resource.data.participantIds is list &&
           request.resource.data.participantIds.size() <= 50 &&
           ((resource.data.status == 'scheduled' && request.resource.data.status in ['scheduled', 'ongoing', 'completed', 'cancelled']) ||
@@ -288,31 +503,154 @@ service cloud.firestore {
         allow delete: if false;
       }
     }
+    function validDirectConversation(data, conversationId) {
+      return data.id == conversationId && data.type == 'direct' &&
+        data.participantIds is list && data.participantIds.size() == 2 &&
+        data.participantIds[0] is string && data.participantIds[1] is string &&
+        data.participantIds[0] < data.participantIds[1] &&
+        conversationId == 'dm_' + data.participantIds[0] + '_' + data.participantIds[1];
+    }
+    function directUnreadCounts(data) {
+      return data.unreadCounts is map &&
+        data.unreadCounts.keys().hasAll(data.participantIds) &&
+        data.unreadCounts.keys().hasOnly(data.participantIds) &&
+        data.unreadCounts[data.participantIds[0]] is int &&
+        data.unreadCounts[data.participantIds[0]] >= 0 &&
+        data.unreadCounts[data.participantIds[1]] is int &&
+        data.unreadCounts[data.participantIds[1]] >= 0;
+    }
+    function isDirectParticipant(conversationId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds is list &&
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds.size() == 2 &&
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds.hasAny([request.auth.uid]);
+    }
+    match /conversations/{conversationId} {
+      allow get: if signedIn() && validDirectConversation(resource.data, conversationId) &&
+        resource.data.participantIds.hasAny([request.auth.uid]);
+      // Collection queries cannot prove equality between a stored id field and
+      // each document path, so list access checks the complete participant
+      // membership directly. Conversation creation still enforces the exact
+      // two-user shape and deterministic path/id relationship.
+      allow list: if signedIn() && request.auth.uid in resource.data.participantIds;
+      allow create: if signedIn() &&
+        validDirectConversation(request.resource.data, conversationId) &&
+        request.resource.data.participantIds.hasAny([request.auth.uid]) &&
+        request.resource.data.keys().hasAll([
+          'id', 'type', 'participantIds', 'participantNames', 'participantPhotos',
+          'lastMessage', 'lastMessageSenderId', 'unreadCounts', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'id', 'type', 'participantIds', 'participantNames', 'participantPhotos',
+          'lastMessage', 'lastMessageSenderId', 'unreadCounts', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.participantNames is map &&
+        request.resource.data.participantNames.keys().hasAll(request.resource.data.participantIds) &&
+        request.resource.data.participantNames.keys().hasOnly(request.resource.data.participantIds) &&
+        request.resource.data.participantPhotos is map &&
+        request.resource.data.participantPhotos.keys().hasOnly(request.resource.data.participantIds) &&
+        request.resource.data.lastMessage == '' &&
+        request.resource.data.lastMessageSenderId == '' &&
+        directUnreadCounts(request.resource.data) &&
+        request.resource.data.unreadCounts[request.resource.data.participantIds[0]] == 0 &&
+        request.resource.data.unreadCounts[request.resource.data.participantIds[1]] == 0 &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if signedIn() &&
+        validDirectConversation(resource.data, conversationId) &&
+        validDirectConversation(request.resource.data, conversationId) &&
+        resource.data.participantIds == request.resource.data.participantIds &&
+        resource.data.type == request.resource.data.type &&
+        resource.data.createdAt == request.resource.data.createdAt &&
+        resource.data.participantIds.hasAny([request.auth.uid]) &&
+        (
+          // Each participant can refresh only their own display metadata.
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'participantNames', 'participantPhotos'
+           ]) &&
+           request.resource.data.participantNames is map &&
+           request.resource.data.participantNames.keys().hasAll(resource.data.participantIds) &&
+           request.resource.data.participantNames.keys().hasOnly(resource.data.participantIds) &&
+           request.resource.data.participantNames[request.auth.uid] is string &&
+           request.resource.data.participantNames[resource.data.participantIds[0] == request.auth.uid ? resource.data.participantIds[1] : resource.data.participantIds[0]] ==
+             resource.data.participantNames[resource.data.participantIds[0] == request.auth.uid ? resource.data.participantIds[1] : resource.data.participantIds[0]] &&
+           request.resource.data.participantPhotos is map &&
+           request.resource.data.participantPhotos.keys().hasOnly(resource.data.participantIds) &&
+           request.resource.data.participantPhotos.get(
+             resource.data.participantIds[0] == request.auth.uid ? resource.data.participantIds[1] : resource.data.participantIds[0], ''
+           ) == resource.data.participantPhotos.get(
+             resource.data.participantIds[0] == request.auth.uid ? resource.data.participantIds[1] : resource.data.participantIds[0], ''
+           )) ||
+          // A sender advances the conversation summary and increments only the
+          // other participant's unread count in the same atomic write.
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'lastMessage', 'lastMessageSenderId', 'lastMessageAt', 'updatedAt', 'unreadCounts'
+           ]) &&
+           request.resource.data.lastMessage is string &&
+           request.resource.data.lastMessage.size() > 0 &&
+           request.resource.data.lastMessage.size() <= 2000 &&
+           request.resource.data.lastMessageSenderId == request.auth.uid &&
+           request.resource.data.lastMessageAt == request.time &&
+           request.resource.data.updatedAt == request.time &&
+           directUnreadCounts(request.resource.data) &&
+           request.resource.data.unreadCounts[request.auth.uid] == resource.data.unreadCounts[request.auth.uid] &&
+           request.resource.data.unreadCounts[resource.data.participantIds[0] == request.auth.uid ? resource.data.participantIds[1] : resource.data.participantIds[0]] ==
+             resource.data.unreadCounts[resource.data.participantIds[0] == request.auth.uid ? resource.data.participantIds[1] : resource.data.participantIds[0]] + 1) ||
+          // A participant can clear only their own unread count.
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unreadCounts']) &&
+           directUnreadCounts(request.resource.data) &&
+           request.resource.data.unreadCounts[request.auth.uid] == 0 &&
+           request.resource.data.unreadCounts[resource.data.participantIds[0] == request.auth.uid ? resource.data.participantIds[1] : resource.data.participantIds[0]] ==
+             resource.data.unreadCounts[resource.data.participantIds[0] == request.auth.uid ? resource.data.participantIds[1] : resource.data.participantIds[0]])
+        );
+      allow delete: if false;
+      match /messages/{messageId} {
+        allow read: if isDirectParticipant(conversationId);
+        allow create: if isDirectParticipant(conversationId) &&
+          request.resource.data.id == messageId &&
+          request.resource.data.conversationId == conversationId &&
+          request.resource.data.senderId == request.auth.uid &&
+          request.resource.data.senderName is string &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 2000 &&
+          request.resource.data.messageType == 'text' &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.keys().hasOnly([
+            'id', 'conversationId', 'senderId', 'senderName', 'text', 'messageType', 'createdAt'
+          ]);
+        allow update, delete: if false;
+      }
+      match /participants/{uid} {
+        allow read: if isDirectParticipant(conversationId) && uid == request.auth.uid;
+        allow create, update: if isDirectParticipant(conversationId) &&
+          uid == request.auth.uid &&
+          request.resource.data.keys().hasOnly(['unreadCount', 'lastReadAt']) &&
+          request.resource.data.unreadCount == 0 &&
+          request.resource.data.lastReadAt == request.time;
+        allow delete: if false;
+      }
+    }
     match /applications/{applicationId} {
       allow create: if signedIn() &&
+        applicationId == request.resource.data.projectId + '_' + request.auth.uid &&
         request.resource.data.applicantId == request.auth.uid &&
         request.resource.data.status == 'pending' &&
-        exists(/databases/$(database)/documents/projects/$(request.resource.data.projectId)) &&
-        !isMember(request.resource.data.projectId) &&
-        project(request.resource.data.projectId).data.status in ['published', 'active'] &&
-        project(request.resource.data.projectId).data.totalOpenSeats > 0 &&
-        (!(project(request.resource.data.projectId).data.keys().hasAny(['recruitmentStatus'])) ||
-         project(request.resource.data.projectId).data.recruitmentStatus in ['open', 'reopened']) &&
-        (!(project(request.resource.data.projectId).data.keys().hasAny(['acceptingApplications'])) ||
-         project(request.resource.data.projectId).data.acceptingApplications != false) &&
-        (!(project(request.resource.data.projectId).data.keys().hasAny(['recruitmentOpensAt'])) ||
-         project(request.resource.data.projectId).data.recruitmentOpensAt == null ||
-         request.time >= project(request.resource.data.projectId).data.recruitmentOpensAt) &&
-        (!(project(request.resource.data.projectId).data.keys().hasAny(['recruitmentDeadline'])) ||
-         project(request.resource.data.projectId).data.recruitmentDeadline == null ||
-         request.time < project(request.resource.data.projectId).data.recruitmentDeadline) &&
-        (!(project(request.resource.data.projectId).data.keys().hasAny(['applicationDeadline'])) ||
-         project(request.resource.data.projectId).data.applicationDeadline == null ||
-         request.time < project(request.resource.data.projectId).data.applicationDeadline);
+        validApplicationRole(request.resource.data.projectId) &&
+        canSubmitApplication(request.resource.data.projectId);
       allow read: if signedIn() && (resource.data.applicantId == request.auth.uid || hasPermission(resource.data.projectId, 'manageApplications'));
-      allow update: if (hasPermission(resource.data.projectId, 'manageApplications') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt'])) ||
+      allow update: if (hasPermission(resource.data.projectId, 'manageApplications') && validApplicationReview()) ||
         (signedIn() && resource.data.applicantId == request.auth.uid && resource.data.status == 'pending' && request.resource.data.status == 'cancelled' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
-        (signedIn() && resource.data.applicantId == request.auth.uid && resource.data.status in ['rejected', 'cancelled'] && request.resource.data.status == 'pending' && request.resource.data.applicantId == resource.data.applicantId && request.resource.data.projectId == resource.data.projectId);
+        (signedIn() &&
+         applicationId == resource.data.projectId + '_' + request.auth.uid &&
+         resource.data.applicantId == request.auth.uid &&
+         resource.data.status in ['rejected', 'cancelled'] &&
+         request.resource.data.status == 'pending' &&
+         request.resource.data.applicantId == resource.data.applicantId &&
+         request.resource.data.projectId == resource.data.projectId &&
+         validApplicationRole(resource.data.projectId) &&
+         canSubmitApplication(resource.data.projectId));
       allow delete: if false;
     }
     match /google_oauth_tokens/{userId} {

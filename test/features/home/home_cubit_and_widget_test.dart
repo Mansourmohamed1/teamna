@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:t2mna/core/di/injection.dart';
+import 'package:t2mna/features/notifications/domain/usecases/notification_usecases.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -17,9 +20,16 @@ import 'package:t2mna/features/home/presentation/cubit/home_cubit.dart';
 import 'package:t2mna/features/home/presentation/cubit/home_state.dart';
 import 'package:t2mna/features/home/presentation/views/application_details_screen.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_skeleton.dart';
+import 'package:t2mna/features/home/presentation/widgets/home_application_card.dart';
 import 'package:t2mna/features/home/presentation/widgets/home_view.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
+
+class _FakeUnreadCount extends Fake
+    implements WatchUnreadNotificationCountUseCase {
+  @override
+  Stream<int> call() => Stream.value(0);
+}
 
 class _FakeHomeRepository implements HomeRepositoryInterface {
   StreamController<HomeSummaryEntity> homeController =
@@ -310,6 +320,14 @@ void main() {
   });
 
   group('HomeView & ApplicationDetailsScreen widget tests', () {
+    setUp(() {
+      getIt.registerSingleton<WatchUnreadNotificationCountUseCase>(
+        _FakeUnreadCount(),
+      );
+    });
+    tearDown(() {
+      getIt.unregister<WatchUnreadNotificationCountUseCase>();
+    });
     late _FakeHomeRepository repo;
     late HomeCubit homeCubit;
     late ApplicationDetailCubit detailCubit;
@@ -368,7 +386,6 @@ void main() {
       expect(find.text('Your journey starts here.'), findsOneWidget);
       expect(find.text('Explore Projects'), findsWidgets);
       expect(find.text('No active workspaces yet'), findsOneWidget);
-      expect(find.text('All caught up!'), findsOneWidget);
       expect(find.text('Recommended for you'), findsNothing);
     });
 
@@ -412,6 +429,8 @@ void main() {
         expect(find.text('AI Study Planner'), findsOneWidget);
         expect(find.text('3 seats open'), findsOneWidget);
 
+        await tester.ensureVisible(find.text('View Project'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('View Project'));
         await tester.pump();
         expect(openedFeatured?.id, 'feat_1');
@@ -471,9 +490,9 @@ void main() {
         repo.homeController.add(_sampleSummary());
         await tester.pumpAndSettle();
 
-        await tester.ensureVisible(find.text('View details').first);
+        await tester.ensureVisible(find.byType(HomeApplicationCard).first);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('View details').first);
+        await tester.tap(find.byType(HomeApplicationCard).first);
         await tester.pumpAndSettle();
 
         expect(find.text('Application Details'), findsOneWidget);

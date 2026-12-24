@@ -50,6 +50,16 @@ class WorkspaceManagementRepositoryImpl
     memberId: memberId,
   );
   @override
+  Future<void> transferProjectOwnership({
+    required String projectId,
+    required String targetUid,
+    required String idempotencyKey,
+  }) => _remote.transferProjectOwnership(
+    projectId: projectId,
+    targetUid: targetUid,
+    idempotencyKey: idempotencyKey,
+  );
+  @override
   Future<String> createHandoff(WorkspaceHandoff handoff) =>
       _remote.createHandoff(handoff);
   @override
@@ -85,6 +95,7 @@ class WorkspaceManagementRepositoryImpl
     String invitationType = 'general',
     int maxUses = 1,
     int expiresInDays = 7,
+    required String idempotencyKey,
   }) => _remote.createProjectInvitation(
     projectId: projectId,
     actorId: actorId,
@@ -93,6 +104,7 @@ class WorkspaceManagementRepositoryImpl
     invitationType: invitationType,
     maxUses: maxUses,
     expiresInDays: expiresInDays,
+    idempotencyKey: idempotencyKey,
   );
 
   @override
@@ -127,6 +139,7 @@ class WorkspaceManagementRepositoryImpl
     required int totalSeats,
     String? trackId,
     List<String> skills = const [],
+    List<Map<String, dynamic>>? skillRequirements,
   }) => _remote.upsertRequiredRole(
     projectId: projectId,
     actorId: actorId,
@@ -137,6 +150,7 @@ class WorkspaceManagementRepositoryImpl
     totalSeats: totalSeats,
     trackId: trackId,
     skills: skills,
+    skillRequirements: skillRequirements,
   );
 
   @override

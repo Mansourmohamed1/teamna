@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
+/// Organized project overview summary card covering description, recruitment,
+/// timeline/commitment, and technology stack using real project data only.
 class WorkspaceProjectHero extends StatefulWidget {
-  final ProjectWorkspaceModel project;
-  final String currentUserRoleLabel;
-  final bool isLeader;
-
   const WorkspaceProjectHero({
     super.key,
     required this.project,
@@ -18,414 +17,268 @@ class WorkspaceProjectHero extends StatefulWidget {
     required this.isLeader,
   });
 
+  final ProjectWorkspaceModel project;
+  final String currentUserRoleLabel;
+  final bool isLeader;
+
   @override
   State<WorkspaceProjectHero> createState() => _WorkspaceProjectHeroState();
 }
 
 class _WorkspaceProjectHeroState extends State<WorkspaceProjectHero> {
-  bool _expandedDescription = false;
-
-  String _projectMonogram(String name) {
-    final cleaned = name.trim();
-    if (cleaned.isEmpty) return 'P';
-    final parts = cleaned
-        .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
-  }
-
-  String _formatDomain(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return '';
-    return trimmed
-        .split(RegExp(r'[\s_-]+'))
-        .where((e) => e.isNotEmpty)
-        .map((e) => '${e[0].toUpperCase()}${e.substring(1).toLowerCase()}')
-        .join(' ');
-  }
-
-  _ProjectStatusStyle _statusStyle(String rawStatus) {
-    final normalized = rawStatus.trim().toLowerCase();
-    switch (normalized) {
-      case 'published':
-      case 'active':
-        return _ProjectStatusStyle(
-          label: normalized == 'active' ? 'Active' : 'Published',
-          dotColor: AppColors.greenColor,
-          backgroundColor: AppColors.whiteColor.withValues(alpha: 0.16),
-          textColor: AppColors.whiteColor,
-        );
-      case 'completed':
-        return _ProjectStatusStyle(
-          label: 'Completed',
-          dotColor: const Color(0xFF93C5FD),
-          backgroundColor: AppColors.whiteColor.withValues(alpha: 0.16),
-          textColor: AppColors.whiteColor,
-        );
-      case 'draft':
-        return _ProjectStatusStyle(
-          label: 'Draft',
-          dotColor: AppColors.orangeColor,
-          backgroundColor: AppColors.whiteColor.withValues(alpha: 0.16),
-          textColor: AppColors.whiteColor,
-        );
-      case 'archived':
-        return _ProjectStatusStyle(
-          label: 'Archived',
-          dotColor: AppColors.blurcl,
-          backgroundColor: AppColors.whiteColor.withValues(alpha: 0.16),
-          textColor: AppColors.whiteColor,
-        );
-      default:
-        return _ProjectStatusStyle(
-          label: rawStatus.trim().isEmpty ? 'Workspace' : rawStatus.trim(),
-          dotColor: AppColors.orangeColor,
-          backgroundColor: AppColors.whiteColor.withValues(alpha: 0.16),
-          textColor: AppColors.whiteColor,
-        );
-    }
-  }
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final project = widget.project;
-    final projectName = project.projectName.trim().isNotEmpty
-        ? project.projectName.trim()
-        : 'Untitled Project';
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantic = context.appColors;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final description = project.problemStatement.trim();
-    final domain = _formatDomain(project.domainId);
-    final statusStyle = _statusStyle(project.status);
-    final hasCommitment =
-        project.commitment.durationWeeks > 0 ||
-        project.commitment.weeklyHours > 0;
-    final techItems = project.techStack
+    final domain = WorkspaceTokens.formatLabel(project.domainId);
+    final term = WorkspaceTokens.formatLabel(project.commitment.term);
+    final weeks = project.commitment.durationWeeks;
+    final hours = project.commitment.weeklyHours;
+    final openSeats = project.totalOpenSeats;
+    final recruitment = project.effectiveRecruitmentStateAt(
+      DateTime.now().toUtc(),
+    );
+    final deadline = project.recruitmentDeadline;
+    final tech = project.techStack
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
-        .toList();
+        .toSet();
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.primaryColor,
-        borderRadius: BorderRadius.circular(AppSizes.radiusXxl),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryColor.withValues(alpha: 0.22),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
+    final (recLabel, recColor) = switch (recruitment) {
+      EffectiveRecruitmentState.open => (
+        ar ? 'التقديم مفتوح' : 'Recruiting',
+        semantic.success,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppSizes.radiusXxl),
-        child: Stack(
-          children: [
-            PositionedDirectional(
-              end: -34.w,
-              top: -42.h,
-              child: Container(
-                width: 140.w,
-                height: 140.w,
+      EffectiveRecruitmentState.scheduled => (
+        ar ? 'التقديم مجدول' : 'Scheduled',
+        colors.primary,
+      ),
+      EffectiveRecruitmentState.paused => (
+        ar ? 'التقديم متوقف' : 'Paused',
+        semantic.warning,
+      ),
+      EffectiveRecruitmentState.closed => (
+        ar ? 'التقديم مغلق' : 'Closed',
+        semantic.textSecondary,
+      ),
+    };
+
+    return WorkspaceSurface(
+      elevated: true,
+      padding: EdgeInsets.all(16.w),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34.w,
+                height: 34.w,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.purple500.withValues(alpha: 0.34),
+                  color: semantic.selectedSurface,
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Icon(
+                  Icons.subject_rounded,
+                  color: colors.primary,
+                  size: 19.sp,
                 ),
               ),
-            ),
-            PositionedDirectional(
-              end: 36.w,
-              bottom: -56.h,
-              child: Container(
-                width: 105.w,
-                height: 105.w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.whiteColor.withValues(alpha: 0.06),
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(18.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 44.w,
-                        height: 44.w,
-                        decoration: BoxDecoration(
-                          color: AppColors.whiteColor.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(14.r),
-                          border: Border.all(
-                            color: AppColors.whiteColor.withValues(alpha: 0.22),
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            _projectMonogram(projectName),
-                            style: TextStyles.body.copyWith(
-                              fontFamily: AppFonts.Poppins,
-                              color: AppColors.whiteColor,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15.sp,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: Wrap(
-                          spacing: 8.w,
-                          runSpacing: 6.h,
-                          alignment: WrapAlignment.end,
-                          children: [
-                            _HeroBadge(
-                              dotColor: statusStyle.dotColor,
-                              label: statusStyle.label,
-                              backgroundColor: statusStyle.backgroundColor,
-                              textColor: statusStyle.textColor,
-                            ),
-                            _HeroRoleBadge(
-                              label: widget.currentUserRoleLabel,
-                              isLeader: widget.isLeader,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Text(
+                  ar ? 'عن المشروع' : 'About the project',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: semantic.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15.5.sp,
                   ),
-                  SizedBox(height: 14.h),
-                  Text(
-                    projectName,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyles.title1.copyWith(
-                      fontFamily: AppFonts.Poppins,
-                      color: AppColors.whiteColor,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 20.sp,
-                      height: 1.25,
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
+                decoration: BoxDecoration(
+                  color: recColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppSizes.radiusRound),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: recColor,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  if (description.isNotEmpty) ...[
-                    SizedBox(height: 6.h),
+                    const SizedBox(width: 5),
                     Text(
-                      description,
-                      maxLines: _expandedDescription ? 12 : 2,
-                      overflow: TextOverflow.ellipsis,
+                      recLabel,
                       style: TextStyles.caption2.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.whiteColor.withValues(alpha: 0.86),
-                        fontSize: 12.5.sp,
-                        height: 1.45,
+                        color: recColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 10.5.sp,
                       ),
                     ),
-                    if (description.length > 95)
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _expandedDescription = !_expandedDescription;
-                          });
-                        },
-                        child: Padding(
-                          padding: EdgeInsets.only(top: 4.h),
-                          child: Text(
-                            _expandedDescription ? 'Show less' : 'Read more',
-                            style: TextStyles.caption2.copyWith(
-                              fontFamily: AppFonts.Poppins,
-                              color: AppColors.orangeColor,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 11.5.sp,
-                            ),
-                          ),
-                        ),
-                      ),
                   ],
-                  if (domain.isNotEmpty ||
-                      hasCommitment ||
-                      techItems.isNotEmpty) ...[
-                    SizedBox(height: 14.h),
-                    Wrap(
-                      spacing: 6.w,
-                      runSpacing: 6.h,
-                      children: [
-                        if (domain.isNotEmpty)
-                          _HeroMetaPill(
-                            icon: Icons.category_outlined,
-                            label: domain,
-                            highlighted: true,
-                          ),
-                        if (hasCommitment)
-                          _HeroMetaPill(
-                            icon: Icons.schedule_rounded,
-                            label: [
-                              if (project.commitment.durationWeeks > 0)
-                                '${project.commitment.durationWeeks}w',
-                              if (project.commitment.weeklyHours > 0)
-                                '${project.commitment.weeklyHours}h/w',
-                            ].join(' · '),
-                          ),
-                        ...techItems
-                            .take(3)
-                            .map((tech) => _HeroMetaPill(label: tech)),
-                        if (techItems.length > 3)
-                          _HeroMetaPill(label: '+${techItems.length - 3}'),
-                      ],
-                    ),
-                  ],
-                ],
+                ),
               ),
+            ],
+          ),
+          if (description.isNotEmpty) ...[
+            SizedBox(height: 10.h),
+            Text(
+              description,
+              maxLines: _expanded ? null : 3,
+              overflow: _expanded
+                  ? TextOverflow.visible
+                  : TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: semantic.textSecondary,
+                height: 1.48,
+                fontSize: 13.sp,
+              ),
+            ),
+            if (description.length > 120)
+              TextButton(
+                onPressed: () => setState(() => _expanded = !_expanded),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  _expanded
+                      ? (ar ? 'عرض أقل' : 'Show less')
+                      : (ar ? 'قراءة المزيد' : 'Read more'),
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.sp,
+                  ),
+                ),
+              ),
+          ],
+          if (domain.isNotEmpty ||
+              term.isNotEmpty ||
+              weeks > 0 ||
+              hours > 0 ||
+              openSeats > 0 ||
+              deadline != null ||
+              project.commitment.requireExitHandoff) ...[
+            SizedBox(height: 12.h),
+            Wrap(
+              spacing: 7.w,
+              runSpacing: 7.h,
+              children: [
+                if (domain.isNotEmpty)
+                  _ProjectFact(icon: Icons.category_outlined, text: domain),
+                if (term.isNotEmpty)
+                  _ProjectFact(icon: Icons.school_outlined, text: term),
+                if (weeks > 0)
+                  _ProjectFact(
+                    icon: Icons.date_range_outlined,
+                    text: ar ? '$weeks أسبوع' : '$weeks weeks',
+                  ),
+                if (hours > 0)
+                  _ProjectFact(
+                    icon: Icons.schedule_outlined,
+                    text: ar ? '$hours ساعة/أسبوع' : '$hours h/week',
+                  ),
+                if (openSeats > 0)
+                  _ProjectFact(
+                    icon: Icons.event_seat_outlined,
+                    text: ar
+                        ? '$openSeats مقاعد متاحة'
+                        : '$openSeats open seats',
+                  ),
+                if (deadline != null)
+                  _ProjectFact(
+                    icon: Icons.event_outlined,
+                    text: ar
+                        ? 'ينتهي ${WorkspaceTokens.formatShortDate(deadline.toLocal())}'
+                        : 'Closes ${WorkspaceTokens.formatShortDate(deadline.toLocal())}',
+                  ),
+                if (project.commitment.requireExitHandoff)
+                  _ProjectFact(
+                    icon: Icons.swap_horiz_rounded,
+                    text: ar ? 'تسليم عند المغادرة' : 'Exit handoff',
+                  ),
+              ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ProjectStatusStyle {
-  final String label;
-  final Color dotColor;
-  final Color backgroundColor;
-  final Color textColor;
-
-  const _ProjectStatusStyle({
-    required this.label,
-    required this.dotColor,
-    required this.backgroundColor,
-    required this.textColor,
-  });
-}
-
-class _HeroBadge extends StatelessWidget {
-  final Color dotColor;
-  final String label;
-  final Color backgroundColor;
-  final Color textColor;
-
-  const _HeroBadge({
-    required this.dotColor,
-    required this.label,
-    required this.backgroundColor,
-    required this.textColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(AppSizes.radiusRound),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7.w,
-            height: 7.w,
-            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-          ),
-          SizedBox(width: 6.w),
-          Text(
-            label,
-            style: TextStyles.caption2.copyWith(
-              fontFamily: AppFonts.Poppins,
-              color: textColor,
-              fontWeight: FontWeight.w600,
-              fontSize: 11.sp,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroRoleBadge extends StatelessWidget {
-  final String label;
-  final bool isLeader;
-
-  const _HeroRoleBadge({required this.label, required this.isLeader});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
-      decoration: BoxDecoration(
-        color: isLeader
-            ? AppColors.orangeColor
-            : AppColors.whiteColor.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(AppSizes.radiusRound),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isLeader ? Icons.workspace_premium_rounded : Icons.code_rounded,
-            size: 13.sp,
-            color: AppColors.whiteColor,
-          ),
-          SizedBox(width: 5.w),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: 130.w),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyles.caption2.copyWith(
-                fontFamily: AppFonts.Poppins,
-                color: AppColors.whiteColor,
+          if (tech.isNotEmpty) ...[
+            SizedBox(height: 13.h),
+            Divider(height: 1, color: semantic.divider),
+            SizedBox(height: 10.h),
+            Text(
+              ar ? 'التقنيات المستخدمة' : 'Technology stack',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: semantic.textPrimary,
                 fontWeight: FontWeight.w700,
-                fontSize: 11.sp,
+                fontSize: 12.5.sp,
               ),
             ),
-          ),
+            SizedBox(height: 8.h),
+            Wrap(
+              spacing: 6.w,
+              runSpacing: 6.h,
+              children: [
+                for (final item in tech)
+                  _ProjectFact(text: item, tinted: true),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _HeroMetaPill extends StatelessWidget {
+class _ProjectFact extends StatelessWidget {
+  const _ProjectFact({required this.text, this.icon, this.tinted = false});
+  final String text;
   final IconData? icon;
-  final String label;
-  final bool highlighted;
-
-  const _HeroMetaPill({
-    this.icon,
-    required this.label,
-    this.highlighted = false,
-  });
+  final bool tinted;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantic = context.appColors;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+      padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: highlighted
-            ? AppColors.whiteColor.withValues(alpha: 0.22)
-            : AppColors.whiteColor.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppSizes.radiusRound),
+        color: tinted ? semantic.selectedSurface : semantic.elevatedSurface,
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(
+          color: tinted
+              ? colors.primary.withValues(alpha: 0.14)
+              : semantic.border,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12.sp, color: AppColors.whiteColor),
-            SizedBox(width: 4.w),
+            Icon(icon, size: 14.sp, color: colors.primary),
+            SizedBox(width: 5.w),
           ],
-          Text(
-            label,
-            style: TextStyles.caption2.copyWith(
-              fontFamily: AppFonts.Poppins,
-              color: AppColors.whiteColor,
-              fontWeight: FontWeight.w500,
-              fontSize: 11.sp,
+          Flexible(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: tinted ? colors.primary : semantic.textSecondary,
+                fontWeight: FontWeight.w600,
+                fontSize: 11.sp,
+              ),
             ),
           ),
         ],

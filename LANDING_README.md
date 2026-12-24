@@ -44,3 +44,16 @@ Link host (default site of your Firebase project): https://t2mna-f4ab0.web.app
 - config.js playUrl (Play listing / closed-test opt-in link) wins over apkUrl.
 - Do not host the APK on Firebase Hosting (free plan: ~360 MB/day transfer).
   Use GitHub Releases or similar for apkUrl.
+
+
+## Download button and GitHub Releases
+
+The landing page links itself to the latest GitHub Release of `config.js -> githubRepo`.
+
+1. Create a release (tag like `v1.1.0`) in the repository and upload the APK named exactly `teamna.apk`
+   (extra files such as `teamna-universal.apk` are fine; `teamna.apk` is preferred, then any `arm64` APK, then `universal`).
+2. Open the landing page: the button shows "Download APK - v1.1.0 - NN MB" by itself. No Hosting redeploy is needed for new versions.
+3. No release yet (HTTP 404 from GitHub) -> the button stays "soon". GitHub API unreachable or rate-limited -> it falls back to
+   `https://github.com/<repo>/releases/latest/download/teamna.apk`.
+4. The repository must be PUBLIC (or use a separate public releases-only repo), otherwise visitors cannot download the asset.
+5. When the app is on Google Play, set `playUrl` in `config.js` and redeploy Hosting; both buttons will show.

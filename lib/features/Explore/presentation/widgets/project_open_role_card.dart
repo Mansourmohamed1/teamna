@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
@@ -7,6 +8,8 @@ import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 
 import '../../domain/entities/explore_project_entity.dart';
+
+import 'package:t2mna/features/create_team/domain/entities/tech_catalog_entity.dart';
 
 class ProjectOpenRoleCard extends StatelessWidget {
   final ExploreRoleEntity role;
@@ -85,7 +88,7 @@ class ProjectOpenRoleCard extends StatelessWidget {
                   SizedBox(height: 1.h),
                   Text(
                     role.subtitle.trim(),
-                    maxLines: 1,
+                    maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
@@ -94,6 +97,18 @@ class ProjectOpenRoleCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                for (final priority in SkillPriority.values)
+                  if (role.skills.any((skill) => skill.priority == priority))
+                    Padding(
+                      padding: EdgeInsets.only(top: 4.h),
+                      child: Text(
+                        '${(priority == SkillPriority.mustHave ? 'role_requirements.must_have' : 'role_requirements.nice_to_have').tr()}: ${role.skills.where((skill) => skill.priority == priority).map((skill) => skill.name).join(', ')}',
+                        style: TextStyles.caption2.copyWith(
+                          color: semantic.textSecondary,
+                          fontSize: 11.sp,
+                        ),
+                      ),
+                    ),
                 SizedBox(height: 2.h),
                 Text(
                   '${role.commitment} · $seatLabel',

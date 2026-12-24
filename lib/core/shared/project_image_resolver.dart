@@ -77,6 +77,22 @@ abstract final class ProjectImageResolver {
     );
   }
 
+  /// Selects the first usable cover from current and legacy project fields.
+  static String? fromProjectFields(Map<String, dynamic> data) {
+    for (final key in const [
+      'coverImage',
+      'projectImage',
+      'imageUrl',
+      'logoUrl',
+    ]) {
+      final value = data[key];
+      if (value is! String) continue;
+      final url = sanitizeNetworkUrl(value);
+      if (url != null) return url;
+    }
+    return null;
+  }
+
   /// Validates and normalizes an external image URL.
   /// Returns `null` for empty, malformed, or non-HTTP(S) URLs so UI never
   /// attempts to render a broken network image.

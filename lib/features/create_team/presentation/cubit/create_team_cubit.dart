@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/core/shared/models/project_attachment_model.dart';
+import 'package:t2mna/core/shared/recruitment_window.dart';
 import 'package:t2mna/features/Explore/domain/repositories/project_attachments_repository.dart';
 import 'package:t2mna/features/create_team/domain/entities/project_entity.dart';
 import 'package:t2mna/features/create_team/domain/entities/role_suggestion_engine.dart';
@@ -18,7 +19,16 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
   final GetTeamOptionsUseCase getTeamOptionsUseCase;
   final SaveProjectUseCase saveProjectUseCase;
 
-  CreateTeamLoaded formData = CreateTeamLoaded();
+  CreateTeamLoaded formData = _initialForm();
+
+  static CreateTeamLoaded _initialForm() {
+    final now = DateTime.now().toUtc();
+    return CreateTeamLoaded(
+      recruitmentOpensAt: now,
+      recruitmentDeadline: now.add(const Duration(days: 7)),
+    );
+  }
+
   bool isEditingDraft = false;
   List<TeamRoleEntity> pendingDraftRoles = const [];
   String? pendingDraftHours;
@@ -266,6 +276,8 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
   void updateRoleDetails({
     required int index,
     String? title,
+    String? subtitle,
+    int? count,
     List<ProjectSkillRequirement>? skills,
   }) {
     if (index < 0 || index >= formData.roles.length) return;
@@ -273,6 +285,8 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     final current = updatedRoles[index];
     updatedRoles[index] = current.copyWith(
       title: title?.trim().isNotEmpty == true ? title!.trim() : current.title,
+      subtitle: subtitle ?? current.subtitle,
+      count: count ?? current.count,
       skills: skills ?? current.skills,
       isManuallyModified: true,
     );
@@ -455,8 +469,25 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
     );
   }
 
+  void updateRecruitmentSchedule({DateTime? opensAt, DateTime? deadline}) {
+    emitForm(
+      formData.copyWith(
+        recruitmentOpensAt: opensAt?.toUtc(),
+        recruitmentDeadline: deadline?.toUtc(),
+      ),
+    );
+  }
+
   Future<void> submitProject({required bool isDraft}) async {
     if (_isSubmitting || isClosed) return;
+    final window = RecruitmentWindow(
+      opensAt: formData.recruitmentOpensAt,
+      closesAt: formData.recruitmentDeadline,
+    );
+    if (!isDraft && !window.isValid) {
+      emit(CreateTeamError('The closing time must be after the opening time.'));
+      return;
+    }
     _isSubmitting = true;
     emit(CreateTeamLoading());
     try {
@@ -481,6 +512,8 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
         duration: formData.selectedDuration,
         terms: formData.selectedTerm,
         requireExitHandoff: formData.requireExitHandoff,
+        recruitmentOpensAt: formData.recruitmentOpensAt,
+        recruitmentDeadline: formData.recruitmentDeadline,
         status: isDraft ? 'draft' : 'published',
         projectUrl: formData.savedProject?.projectUrl,
         coverImageUrl: formData.effectiveCoverImageUrl,
@@ -601,6 +634,8 @@ class CreateTeamCubit extends Cubit<CreateTeamState> {
             ? normalizeTermOption(pendingDraftTerm!)
             : formData.selectedTerm,
         requireExitHandoff: draft.requireExitHandoff,
+        recruitmentOpensAt: draft.recruitmentOpensAt,
+        recruitmentDeadline: draft.recruitmentDeadline,
         savedProject: draft,
         coverImageUrl: draft.coverImageUrl,
         clearCoverImageUrl: draft.coverImageUrl == null,

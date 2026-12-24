@@ -51,6 +51,30 @@ void main() {
     },
   );
 
+  test(
+    'legacy acceptingApplications false closes an otherwise open project',
+    () {
+      final model = ProjectWorkspaceModel.fromMap({
+        'id': 'p_legacy_closed',
+        'projectName': 'Legacy closed',
+        'status': 'published',
+        'recruitmentStatus': 'open',
+        'acceptingApplications': false,
+        'totalOpenSeats': 2,
+      });
+
+      expect(
+        model.effectiveRecruitmentStateAt(DateTime.utc(2026)),
+        EffectiveRecruitmentState.closed,
+      );
+      expect(
+        model.isAcceptingPublicApplicationsAt(DateTime.utc(2026)),
+        isFalse,
+      );
+      expect(model.toMap()['acceptingApplications'], isFalse);
+    },
+  );
+
   test('effective recruitment states: scheduled, open, paused, closed, and boundaries', () {
     final now = DateTime.utc(2026, 6, 10, 12, 0);
     final opens = DateTime.utc(2026, 6, 11, 12, 0);
@@ -149,6 +173,10 @@ void main() {
   testWidgets(
     'ProjectSettingsScreen renders Public Recruitment controls and pauses recruitment',
     (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final repo = _FakeRepo();
       final cubit = WorkspaceManagementCubit(WorkspaceManagementUseCases(repo));
 
@@ -172,7 +200,15 @@ void main() {
           weeklyHours: 5,
         ),
         members: const {},
-        requiredRoles: const {},
+        requiredRoles: const {
+          'backend': ProjectRequiredRoleModel(
+            category: 'engineering',
+            filledSeats: 0,
+            subtitle: 'Backend services',
+            title: 'Backend Developer',
+            totalSeats: 2,
+          ),
+        },
       );
 
       await tester.pumpWidget(
@@ -195,28 +231,28 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
+      expect(find.text('Recruitment open'), findsOneWidget);
+      final recruitmentSettings = find.text('Recruitment settings');
       await tester.scrollUntilVisible(
-        find.text('Recruitment Settings'),
-        300,
+        recruitmentSettings,
+        250,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.pump();
-
-      expect(find.text('Recruitment Settings'), findsOneWidget);
-      expect(find.text('Open'), findsOneWidget);
-      expect(find.text('Allowed'), findsOneWidget);
-
-      final editButtons = find.text('Edit');
-      await tester.ensureVisible(editButtons.last);
-      await tester.pump();
-      await tester.tap(editButtons.last);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 250));
+      expect(recruitmentSettings, findsOneWidget);
+      await tester.tap(recruitmentSettings);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Recruitment Settings'), findsOneWidget);
 
       await tester.tap(find.text('Paused'));
       await tester.pump();
       await tester.tap(find.text('Save'));
-      await tester.pump();
+      // The screen owns an active workspace stream and may keep a frame
+      // scheduled. Pump the dialog transition instead of waiting for global
+      // animation quiescence.
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Save recruitment settings?'), findsOneWidget);
+      await tester.tap(find.text('Save changes'));
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.pump(const Duration(seconds: 3));
 
       expect(repo.lastProjectId, 'proj_rec');

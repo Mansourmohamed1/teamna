@@ -1,3 +1,4 @@
+import { pushAllowed } from './notificationPreferences';
 /**
  * T2MNA push worker (Cloudflare Free plan).
  *
@@ -409,11 +410,13 @@ async function deliver(ctx: Ctx, plan: Plan): Promise<DeliveryStats> {
   };
 
   for (const recipientId of plan.recipients) {
-    if (ctx.budget.left() < 3) {
+    if (ctx.budget.left() < 4) {
       stats.skippedForBudget++;
       continue;
     }
     const userPath = `${ctx.base}/users/${seg(recipientId)}`;
+
+    const preferences = await getDoc(ctx, `notificationPreferences/${seg(recipientId)}`);
 
     // 1) In-app notification doc (also the idempotency claim).
     const fields: Json = {
@@ -446,9 +449,14 @@ async function deliver(ctx: Ctx, plan: Plan): Promise<DeliveryStats> {
       continue;
     }
     if (!claim.ok) {
-      console.log(JSON.stringify({ warn: 'CLAIM_FAILED', status: claim.status, body: (await claim.text()).slice(0, 300) }));
+      throw new HttpError(500, `NOTIFICATION_CLAIM_${claim.status}`);
     } else {
       await claim.body?.cancel();
+    }
+
+    if (!pushAllowed(preferences, plan.type)) {
+      stats.notified++;
+      continue;
     }
 
     // 2) Push to every device of this member.
@@ -711,7 +719,8 @@ async function runReminders(env: Env): Promise<Json> {
     console.log(JSON.stringify({ cron: 'reminders', error: `RUN_QUERY_${res.status}`, text }));
     return { error: res.status };
   }
-  const rows: any[] = await res.json();
+  const rows = await res.json();
+  if (!Array.isArray(rows)) throw new Error('Invalid meeting query response');
   const summary: Json[] = [];
   for (const row of rows) {
     if (!row.document) continue;

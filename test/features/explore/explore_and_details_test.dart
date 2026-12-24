@@ -4,7 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/routes/routes_name.dart';
+import 'package:t2mna/core/di/service_locator.dart';
+import 'package:t2mna/core/shared/models/project_attachment_model.dart';
+import 'package:t2mna/features/Explore/data/datasources/project_attachments_datasource.dart';
+import 'package:t2mna/features/Explore/domain/repositories/project_attachments_repository.dart';
+import 'package:t2mna/features/Explore/presentation/cubit/project_attachments_cubit.dart';
 import 'package:t2mna/core/shared/widgets/project_shared_components.dart';
 import 'package:t2mna/features/Explore/domain/entities/explore_project_entity.dart';
 import 'package:t2mna/features/Explore/domain/entities/pplication_entity.dart';
@@ -17,9 +23,29 @@ import 'package:t2mna/features/Explore/presentation/cubit/explore_cubit.dart';
 import 'package:t2mna/features/Explore/presentation/cubit/explore_state.dart';
 import 'package:t2mna/features/Explore/presentation/pages/project_details_screen.dart';
 import 'package:t2mna/features/Explore/presentation/pages/project_screen.dart';
+import 'package:t2mna/features/Explore/presentation/widgets/explore_header_and_filters.dart';
 import 'package:t2mna/features/home/domain/entities/home_summary_entity.dart';
 import 'package:t2mna/features/home/presentation/views/application_details_screen.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
+
+class _EmptyAttachmentsRepository implements ProjectAttachmentsRepository {
+  @override
+  Stream<List<ProjectAttachmentModel>> watchAttachments(String projectId) =>
+      Stream.value(const []);
+
+  @override
+  Future<void> deleteAttachment({
+    required String projectId,
+    required ProjectAttachmentModel attachment,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<AttachmentUploadResult> uploadAttachments({
+    required String projectId,
+    required List<PendingAttachmentFile> files,
+    void Function(double progress)? onProgress,
+  }) => throw UnimplementedError();
+}
 
 class _FakeExploreRepository implements ExploreRepositoryInterface {
   StreamController<List<ExploreProjectEntity>> listCtrl =
@@ -28,6 +54,8 @@ class _FakeExploreRepository implements ExploreRepositoryInterface {
 
   ApplicationEntity? lastSubmittedApplication;
   Object? submitError;
+  Completer<void>? submitCompleter;
+  int submitCalls = 0;
   ApplicationWorkspaceResolution workspaceResolution =
       const ApplicationWorkspaceResolution(
         status: WorkspaceAccessStatus.membershipMissing,
@@ -67,6 +95,8 @@ class _FakeExploreRepository implements ExploreRepositoryInterface {
 
   @override
   Future<void> submitApplication(ApplicationEntity application) async {
+    submitCalls++;
+    await submitCompleter?.future;
     if (submitError != null) {
       throw submitError!;
     }
@@ -201,10 +231,12 @@ Widget _wrapApp({
       data: MediaQueryData(size: size, disableAnimations: true),
       child: Directionality(
         textDirection: textDirection,
-        child: MaterialApp(
-          key: appKey,
-          onGenerateRoute: onGenerateRoute,
-          home: home,
+        child: ToastificationWrapper(
+          child: MaterialApp(
+            key: appKey,
+            onGenerateRoute: onGenerateRoute,
+            home: home,
+          ),
         ),
       ),
     ),
@@ -212,6 +244,37 @@ Widget _wrapApp({
 }
 
 void main() {
+  group('Explore recruitment lifecycle eligibility', () {
+    test('published and active projects can accept applications', () {
+      expect(_makeProject(id: 'published').isOpenForApplications, isTrue);
+      expect(
+        _makeProject(id: 'active', status: 'active').isOpenForApplications,
+        isTrue,
+      );
+      expect(
+        _makeProject(
+          id: 'active-uppercase',
+          status: ' ACTIVE ',
+        ).isOpenForApplications,
+        isTrue,
+      );
+    });
+
+    test('completed and archived projects cannot accept applications', () {
+      expect(
+        _makeProject(
+          id: 'completed',
+          status: 'completed',
+        ).isOpenForApplications,
+        isFalse,
+      );
+      expect(
+        _makeProject(id: 'archived', status: 'archived').isOpenForApplications,
+        isFalse,
+      );
+    });
+  });
+
   group('ExploreCubit logic: listing, search, domain filter, sorting, featured', () {
     late _FakeExploreRepository repo;
     late ExploreCubit cubit;
@@ -284,6 +347,41 @@ void main() {
       expect(loaded.allProjects.length, 5);
       expect(loaded.featuredProjects.map((p) => p.id), ['p_eligible']);
     });
+
+    test(
+      'ignores concurrent application submissions while the first is pending',
+      () async {
+        cubit.startWatchingProjects();
+        repo.listCtrl.add([_makeProject(id: 'p1')]);
+        await Future<void>.delayed(Duration.zero);
+
+        repo.submitCompleter = Completer<void>();
+        final first = cubit.submitApplication(
+          project: _makeProject(id: 'p1'),
+          roleId: 'role-flutter',
+          roleTitle: 'Flutter Developer',
+          pitch: 'I can help.',
+          portfolioLinks: const [],
+          weeklyHours: '10h',
+          availableDays: const {'Sat'},
+        );
+        final second = cubit.submitApplication(
+          project: _makeProject(id: 'p1'),
+          roleId: 'role-flutter',
+          roleTitle: 'Flutter Developer',
+          pitch: 'I can help.',
+          portfolioLinks: const [],
+          weeklyHours: '10h',
+          availableDays: const {'Sat'},
+        );
+
+        expect(repo.submitCalls, 1);
+        repo.submitCompleter!.complete();
+        await Future.wait([first, second]);
+        expect(repo.submitCalls, 1);
+        expect(repo.lastSubmittedApplication?.roleId, 'role-flutter');
+      },
+    );
 
     test(
       'filters by search query, domain chip, and sorts accurately',
@@ -445,7 +543,14 @@ void main() {
         expect(find.text('Campus Carpool'), findsWidgets);
 
         // Filter to empty domain -> empty state + reset
-        await tester.ensureVisible(find.text('FinTech'));
+        await tester.scrollUntilVisible(
+          find.text('FinTech'),
+          180,
+          scrollable: find.descendant(
+            of: find.byType(ExploreDomainFilters),
+            matching: find.byType(Scrollable),
+          ),
+        );
         await tester.tap(find.text('FinTech'));
         await tester.pumpAndSettle();
         expect(find.byType(ProjectEmptyState), findsOneWidget);
@@ -497,6 +602,9 @@ void main() {
     late ExploreCubit cubit;
 
     setUp(() {
+      sl.registerFactory<ProjectAttachmentsCubit>(
+        () => ProjectAttachmentsCubit(_EmptyAttachmentsRepository()),
+      );
       repo = _FakeExploreRepository();
       cubit = ExploreCubit(
         getExploreProjectsUseCase: GetExploreProjectsUseCase(repo),
@@ -508,6 +616,7 @@ void main() {
     });
 
     tearDown(() async {
+      await sl.unregister<ProjectAttachmentsCubit>();
       await cubit.close();
       await repo.dispose();
     });
@@ -540,6 +649,13 @@ void main() {
       expect(find.text('Apply Now'), findsOneWidget);
 
       await tester.tap(find.text('Apply Now'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Choose a role to apply for'), findsOneWidget);
+      expect(find.text('Apply to join'), findsNothing);
+      await tester.tap(
+        find.byKey(const ValueKey('apply-role-Flutter Developer')),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Apply to join'), findsOneWidget);
@@ -585,10 +701,17 @@ void main() {
         await tester.tap(find.text('Apply Now'));
         await tester.pumpAndSettle();
 
+        expect(find.text('Choose a role to apply for'), findsOneWidget);
+        await tester.tap(
+          find.byKey(const ValueKey('apply-role-Flutter Developer')),
+        );
+        await tester.pumpAndSettle();
+
         await tester.enterText(find.byType(TextField).first, 'My pitch');
         await tester.ensureVisible(find.text('Send Application'));
-      await tester.tap(find.text('Send Application'));
-        await tester.pumpAndSettle();
+        await tester.tap(find.text('Send Application'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
 
         expect(
           find.text('You already have an active application for this project.'),
@@ -596,6 +719,40 @@ void main() {
         );
       },
     );
+
+    testWidgets('canceling role selection does not open an application form', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: BlocProvider.value(
+            value: cubit,
+            child: ProjectDetailsScreen(
+              projectId: 'p_cancel',
+              cubit: cubit,
+              currentUserIdOverride: 'user_1',
+            ),
+          ),
+        ),
+      );
+      repo.controllerFor('p_cancel').add(_makeProject(id: 'p_cancel'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Apply Now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a role to apply for'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Apply to join'), findsNothing);
+      expect(find.text('Apply Now'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets(
       'maps all remaining CTA conditions and verified workspace routing',
@@ -738,6 +895,11 @@ void main() {
             );
         await tester.pumpAndSettle();
         expect(find.text('Open Workspace'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Maya Ali'),
+          400,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text('Maya Ali'), findsOneWidget);
       },
     );

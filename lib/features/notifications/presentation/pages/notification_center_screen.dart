@@ -178,6 +178,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                           final label = switch (cat) {
                             NotificationCategory.all => 'All',
                             NotificationCategory.unread => 'Unread',
+                            NotificationCategory.archived => 'Archived',
                             NotificationCategory.projects => 'Projects',
                             NotificationCategory.tasks => 'Tasks',
                             NotificationCategory.team => 'Team',
@@ -237,27 +238,106 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                   );
                                 }
                                 final item = items[index];
-                                return _NotificationTile(
-                                  notification: item,
-                                  icon: _iconForType(item.type),
-                                  timeLabel: _relativeTime(item.createdAt),
-                                  onTap: () async {
-                                    if (!item.isRead) {
-                                      await _cubit.markAsRead(item.id);
-                                    }
-                                    if (widget.navigationHandler != null) {
-                                      await widget.navigationHandler!
-                                          .handleNotificationTap(item);
-                                    } else if (getIt
-                                        .isRegistered<
-                                          NotificationNavigationHandler
-                                        >()) {
-                                      await getIt<
-                                            NotificationNavigationHandler
-                                          >()
-                                          .handleNotificationTap(item);
+                                return Dismissible(
+                                  key: ValueKey('notif_${item.id}'),
+                                  background: Container(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 18.w,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primaryColor,
+                                      borderRadius: BorderRadius.circular(14.r),
+                                    ),
+                                    child: Icon(
+                                      item.isArchived
+                                          ? Icons.unarchive_outlined
+                                          : Icons.archive_outlined,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  secondaryBackground: Container(
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 18.w,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red.shade600,
+                                      borderRadius: BorderRadius.circular(14.r),
+                                    ),
+                                    child: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  onDismissed: (direction) async {
+                                    final messenger = ScaffoldMessenger.of(
+                                      context,
+                                    );
+                                    messenger.hideCurrentSnackBar();
+                                    if (direction ==
+                                        DismissDirection.startToEnd) {
+                                      if (item.isArchived) {
+                                        await _cubit.unarchiveNotification(
+                                          item.id,
+                                        );
+                                      } else {
+                                        await _cubit.archiveNotification(
+                                          item.id,
+                                        );
+                                        messenger.showSnackBar(
+                                          SnackBar(
+                                            content: const Text(
+                                              'Notification archived',
+                                            ),
+                                            action: SnackBarAction(
+                                              label: 'Undo',
+                                              onPressed: () =>
+                                                  _cubit.unarchiveNotification(
+                                                    item.id,
+                                                  ),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    } else {
+                                      await _cubit.deleteNotification(item.id);
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: const Text(
+                                            'Notification deleted',
+                                          ),
+                                          action: SnackBarAction(
+                                            label: 'Undo',
+                                            onPressed: () => _cubit
+                                                .restoreNotification(item.id),
+                                          ),
+                                        ),
+                                      );
                                     }
                                   },
+                                  child: _NotificationTile(
+                                    notification: item,
+                                    icon: _iconForType(item.type),
+                                    timeLabel: _relativeTime(item.createdAt),
+                                    onTap: () async {
+                                      if (!item.isRead) {
+                                        await _cubit.markAsRead(item.id);
+                                      }
+                                      if (widget.navigationHandler != null) {
+                                        await widget.navigationHandler!
+                                            .handleNotificationTap(item);
+                                      } else if (getIt
+                                          .isRegistered<
+                                            NotificationNavigationHandler
+                                          >()) {
+                                        await getIt<
+                                              NotificationNavigationHandler
+                                            >()
+                                            .handleNotificationTap(item);
+                                      }
+                                    },
+                                  ),
                                 );
                               },
                             ),

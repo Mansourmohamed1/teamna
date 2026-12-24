@@ -101,7 +101,7 @@ class ProjectStatusBadge extends StatelessWidget {
     bool isAccepting = true,
   }) {
     final normalized = rawStatus.trim().toLowerCase();
-    if (normalized == 'published' && isAccepting) {
+    if ((normalized == 'published' || normalized == 'active') && isAccepting) {
       return ProjectStatusBadge(
         label: 'Active · Recruiting',
         foregroundColor: AppColors.greenColor,
@@ -295,15 +295,17 @@ class _MetadataChip extends StatelessWidget {
       children: [
         Icon(icon, size: 13.5.sp, color: AppColors.lightPrimaryColor),
         SizedBox(width: 4.w),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyles.caption2.copyWith(
-            fontFamily: AppFonts.Poppins,
-            color: AppColors.greyColor,
-            fontSize: 11.sp,
-            fontWeight: FontWeight.w500,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyles.caption2.copyWith(
+              fontFamily: AppFonts.Poppins,
+              color: AppColors.greyColor,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       ],

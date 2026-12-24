@@ -61,6 +61,13 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ExploreCubit, ExploreState>(
+      listenWhen: (previous, current) {
+        if (previous is! ExploreLoaded || current is! ExploreLoaded) {
+          return false;
+        }
+        return previous.applicationSuccessMessage == null &&
+            current.applicationSuccessMessage != null;
+      },
       listener: (context, state) {
         if (state is ExploreLoaded) {
           if (state.applicationSuccessMessage != null) {
@@ -82,13 +89,6 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
                   ),
                 ],
               ),
-            );
-          } else if (state.errorMessage != null) {
-            AppToast.showToast(
-              context: context,
-              title: 'Something went wrong',
-              description: state.errorMessage!,
-              type: ToastificationType.error,
             );
           }
         }
@@ -118,6 +118,16 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
                       subtitle: 'Introduce yourself and explain how you can contribute.',
                       icon: Icons.edit_note_rounded,
                     ),
+                    if (state is ExploreLoaded && state.errorMessage != null)
+                      Padding(
+                        padding: EdgeInsets.only(top: 10.h),
+                        child: Text(
+                          state.errorMessage!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
                     SizedBox(height: 10.h),
                     TextField(
                       controller: pitchController,
@@ -259,6 +269,7 @@ class _ApplyProjectScreenState extends State<ApplyProjectScreen> {
 
     context.read<ExploreCubit>().submitApplication(
       project: widget.project,
+      roleId: widget.role.hasPersistedDocument ? widget.role.id : null,
       roleTitle: widget.role.title,
       pitch: pitchController.text,
       portfolioLinks: links,

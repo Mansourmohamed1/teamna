@@ -1,150 +1,127 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:toastification/toastification.dart';
-import 'package:t2mna/core/utils/app_toast.dart';
-
-import '../widgets/privacy_header.dart';
-import '../widgets/profile_visibility_selector.dart';
-import '../widgets/privacy_settings_card.dart';
-import '../widgets/privacy_toggle_tile.dart';
-import '../widgets/active_sessions_card.dart';
-import '../widgets/privacy_tip_card.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
+import 'package:t2mna/features/profile/presentation/widgets/profile_cv_panel.dart';
 
 class PrivacySecurityScreen extends StatefulWidget {
   const PrivacySecurityScreen({super.key});
-
   @override
   State<PrivacySecurityScreen> createState() => _PrivacySecurityScreenState();
 }
 
 class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
-  String visibility = 'Everyone';
+  bool _saving = false;
+  bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
+  String _t(String en, String ar) => _ar ? ar : en;
 
-  bool showVerifiedBadge = true;
-  bool showGithubLink = true;
-  bool twoStepVerification = true;
-  bool newLoginAlerts = false;
+  Future<void> _save(String uid, String key, bool value) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).update({
+        'visibility.$key': value,
+      });
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _t(
+                'Could not save privacy settings.',
+                'تعذر حفظ إعدادات الخصوصية.',
+              ),
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const PrivacyHeader(),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 7, 20, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    return TeamnaHomeBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: Text(_t('Privacy and security', 'الخصوصية والأمان')),
+        ),
+        body: uid == null
+          ? Center(child: Text(_t('Sign in required.', 'يلزم تسجيل الدخول.')))
+          : StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(uid)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError)
+                  return Center(
+                    child: Text(
+                      _t('Could not load settings.', 'تعذر تحميل الإعدادات.'),
+                    ),
+                  );
+                if (!snapshot.hasData)
+                  return const Center(child: CircularProgressIndicator());
+                final data = snapshot.data!.data() ?? {};
+                final visibility = data['visibility'] is Map
+                    ? data['visibility'] as Map
+                    : const {};
+                final labels = {
+                  'showLinks': _t(
+                    'Show social links',
+                    'إظهار الروابط الاجتماعية',
+                  ),
+                  'showStats': _t(
+                    'Show profile statistics',
+                    'إظهار إحصاءات الملف',
+                  ),
+                  'showTraining': _t(
+                    'Show training information',
+                    'إظهار معلومات التدريب',
+                  ),
+                };
+                return ListView(
+                  padding: const EdgeInsets.all(20),
                   children: [
                     Text(
-                      'Who can see your profile',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                      _t('Profile display', 'عرض الملف الشخصي'),
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 8),
-                    ProfileVisibilitySelector(
-                      selectedValue: visibility,
-                      onChanged: (value) {
-                        setState(() => visibility = value);
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    PrivacySettingsCard(
-                      children: [
-                        PrivacyToggleTile(
-                          icon: Icons.verified_user_outlined,
-                          iconBackground: const Color(0xFFD9F2EA),
-                          iconColor: const Color(0xFF1B7A65),
-                          title: 'Show verified badge',
-                          subtitle: 'On your profile and join requests',
-                          value: showVerifiedBadge,
-                          onChanged: (v) {
-                            setState(() => showVerifiedBadge = v);
-                          },
-                        ),
-                        PrivacyToggleTile(
-                          icon: Icons.code,
-                          iconBackground: const Color(0xFFEEE7FB),
-                          iconColor: const Color(0xFF5B3AA8),
-                          title: 'Show GitHub link',
-                          subtitle: 'Visible to team leaders',
-                          value: showGithubLink,
-                          onChanged: (v) {
-                            setState(() => showGithubLink = v);
-                          },
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    PrivacySettingsCard(
-                      children: [
-                        PrivacyToggleTile(
-                          icon: Icons.security,
-                          iconBackground: const Color(0xFFFDE3CC),
-                          iconColor: const Color(0xFFA8530A),
-                          title: 'Two-step verification',
-                          subtitle: 'Code from your phone at login',
-                          value: twoStepVerification,
-                          onChanged: (v) {
-                            setState(() => twoStepVerification = v);
-                          },
-                        ),
-                        PrivacyToggleTile(
-                          icon: Icons.notifications_active_outlined,
-                          iconBackground: const Color(0xFFFBEEC8),
-                          iconColor: const Color(0xFF7A5410),
-                          title: 'New login alerts',
-                          subtitle: 'Email me about unknown devices',
-                          value: newLoginAlerts,
-                          onChanged: (v) {
-                            setState(() => newLoginAlerts = v);
-                          },
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 16),
-
                     Text(
-                      'Active sessions',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      _t(
+                        'These options control what is displayed on your profile.',
+                        'تتحكم هذه الخيارات فيما يظهر في ملفك الشخصي.',
                       ),
                     ),
-                    const SizedBox(height: 8),
-
-                    ActiveSessionsCard(
-                      onSignOut: () {
-                        AppToast.showToast(
-                          context: context,
-                          title: 'Not available yet',
-                          description:
-                              'Remote sign-out will be connected later.',
-                          type: ToastificationType.info,
-                        );
-                      },
+                    Card(
+                      child: Column(
+                        children: [
+                          for (final entry in labels.entries)
+                            SwitchListTile(
+                              title: Text(entry.value),
+                              value:
+                                  visibility[entry.key] as bool? ??
+                                  data['${entry.key}Publicly'] as bool? ??
+                                  true,
+                              onChanged: _saving
+                                  ? null
+                                  : (v) => _save(uid, entry.key, v),
+                            ),
+                        ],
+                      ),
                     ),
-
-                    const SizedBox(height: 28),
-                    const PrivacyTipCard(),
+                    const SizedBox(height: 16),
+                    ProfileCvPanel(key: ValueKey(uid), uid: uid, isOwner: true),
                   ],
-                ),
-              ),
+                );
+              },
             ),
-          ],
-        ),
       ),
     );
   }

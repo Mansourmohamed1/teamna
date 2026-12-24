@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/constants/app_sizes.dart';
 import 'package:t2mna/core/shared/project_image_resolver.dart';
+import 'package:t2mna/core/shared/widgets/profile_photo_preview.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 
@@ -68,22 +69,33 @@ class ProjectLeaderCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 46.w,
-                height: 46.w,
-                decoration: BoxDecoration(
-                  color: semantic.selectedSurface,
-                  shape: BoxShape.circle,
-                ),
-                clipBehavior: Clip.antiAlias,
-                alignment: Alignment.center,
-                child: validPhoto != null
-                    ? CachedNetworkImage(
-                        imageUrl: validPhoto,
-                        fit: BoxFit.cover,
-                        width: 46.w,
-                        height: 46.w,
-                        errorWidget: (_, _, _) => Text(
+              ProfilePhotoPreview(
+                photoUrl: validPhoto ?? '',
+                child: Container(
+                  width: 46.w,
+                  height: 46.w,
+                  decoration: BoxDecoration(
+                    color: semantic.selectedSurface,
+                    shape: BoxShape.circle,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  alignment: Alignment.center,
+                  child: validPhoto != null
+                      ? CachedNetworkImage(
+                          imageUrl: validPhoto,
+                          fit: BoxFit.cover,
+                          width: 46.w,
+                          height: 46.w,
+                          errorWidget: (_, _, _) => Text(
+                            initials,
+                            style: TextStyles.caption.copyWith(
+                              fontFamily: AppFonts.Poppins,
+                              color: semantic.selected,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        )
+                      : Text(
                           initials,
                           style: TextStyles.caption.copyWith(
                             fontFamily: AppFonts.Poppins,
@@ -91,15 +103,7 @@ class ProjectLeaderCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                      )
-                    : Text(
-                        initials,
-                        style: TextStyles.caption.copyWith(
-                          fontFamily: AppFonts.Poppins,
-                          color: semantic.selected,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                ),
               ),
               SizedBox(width: 12.w),
               Expanded(

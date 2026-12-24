@@ -110,7 +110,10 @@ class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
       _overviewCubit.start(
         initialProject: widget.project,
         currentUserId: userId,
-        isLeader: true,
+        // The overview loads pending applications only for reviewers. A
+        // co-leader can use this route without the application permission, so
+        // route membership must not be treated as review authorization.
+        isLeader: _canManageApplications(widget.project),
       );
     }
   }
@@ -147,6 +150,34 @@ class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
       _userId,
     );
     return WorkspacePermissionPolicy.canEditProject(project, member, _userId);
+  }
+
+  bool _canManageRoles(
+    ProjectWorkspaceModel project, [
+    List<ProjectMemberProfile> liveMembers = const [],
+  ]) {
+    final member = WorkspacePermissionPolicy.resolveMember(
+      project,
+      liveMembers,
+      _userId,
+    );
+    return WorkspacePermissionPolicy.canManageRoles(project, member, _userId);
+  }
+
+  bool _canManageRecruitment(
+    ProjectWorkspaceModel project, [
+    List<ProjectMemberProfile> liveMembers = const [],
+  ]) {
+    final member = WorkspacePermissionPolicy.resolveMember(
+      project,
+      liveMembers,
+      _userId,
+    );
+    return WorkspacePermissionPolicy.canManageRecruitment(
+      project,
+      member,
+      _userId,
+    );
   }
 
   String _roleLabel(
@@ -210,92 +241,120 @@ class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
                   .where((h) => h.status == WorkspaceHandoffStatus.pending)
                   .length;
 
-              return Scaffold(
-                floatingActionButton: ProjectChatFab(
-                  project: activeProject,
-                  uid: _userId,
-                ),
-                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                body: TeamnaHomeBackground(
-                  child: Column(
-                    children: [
-                      WorkspaceShellHeader(
-                        project: activeProject,
-                        roleLabel: _roleLabel(activeProject, mgmtState.members),
-                        isLeaderRole: true,
-                        onSettingsTap: () =>
-                            _openSettings(activeProject, mgmtState.members),
+              return TeamnaHomeBackground(
+                child: Scaffold(
+                  floatingActionButton: ProjectChatFab(
+                    project: activeProject,
+                    uid: _userId,
+                  ),
+                  backgroundColor: Colors.transparent,
+                  body: NestedScrollView(
+                    headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: WorkspaceCollapsingHeroDelegate(
+                          project: activeProject,
+                          roleLabel: _roleLabel(
+                            activeProject,
+                            mgmtState.members,
+                          ),
+                          isLeaderRole: true,
+                          showShare: true,
+                          topPadding: MediaQuery.paddingOf(context).top,
+                          onSettingsTap: () =>
+                              _openSettings(activeProject, mgmtState.members),
+                        ),
                       ),
-                      WorkspaceTabs(
-                        selectedIndex: selectedTab,
-                        icons: const [
-                          Icons.dashboard_outlined,
-                          Icons.inbox_outlined,
-                          Icons.groups_outlined,
-                          Icons.view_kanban_outlined,
-                          Icons.swap_horiz_rounded,
-                        ],
-                        badgeCounts: {
-                          if (pendingAppsCount > 0) 1: pendingAppsCount,
-                          if (pendingHandoffsCount > 0) 4: pendingHandoffsCount,
-                        },
-                        onChanged: (index) {
-                          setState(() => selectedTab = index);
-                        },
-                      ),
-                      Expanded(
-                        child: IndexedStack(
-                          index: selectedTab,
-                          children: [
-                            WorkspaceOverview(
-                              project: activeProject,
-                              onOpenApplications: () =>
-                                  setState(() => selectedTab = 1),
-                              onOpenTeam: () => setState(() => selectedTab = 2),
-                              onOpenBoard: (filterIndex) => setState(() {
-                                selectedTab = 3;
-                                if (filterIndex != null) {
-                                  selectedBoardFilter = filterIndex;
-                                  _boardFilterTrigger++;
-                                }
-                              }),
-                            ),
-                            LeaderApplicantsView(
-                              project: activeProject,
-                              canManageApplications: _canManageApplications(
-                                activeProject,
-                                mgmtState.members,
-                              ),
-                              applicationCubit: widget.applicationCubit,
-                              profileCubitBuilder: widget.profileCubitBuilder,
-                            ),
-                            BlocBuilder<TaskCubit, TaskState>(
-                              bloc: _taskCubit,
-                              builder: (context, taskState) => WorkspaceTeam(
-                                project: activeProject,
-                                currentUserId: _userId,
-                                projectTasks: taskState.tasks,
-                              ),
-                            ),
-                            TaskBoardScreen(
-                              project: activeProject,
-                              cubit: _taskCubit,
-                              embedded: true,
-                              members: mgmtState.members,
-                              currentUserId: _userId,
-                              statusFilterIndex: selectedBoardFilter,
-                              statusFilterTrigger: _boardFilterTrigger,
-                            ),
-                            WorkspaceHandoffs(
-                              project: activeProject,
-                              taskCubit: _taskCubit,
-                              isLeader: true,
-                              currentUserId: _userId,
-                            ),
-                          ],
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: WorkspaceTabsSliverDelegate(
+                          height: 50,
+                          child: WorkspaceTabs(
+                            selectedIndex: selectedTab,
+                            icons: const [
+                              Icons.dashboard_outlined,
+                              Icons.inbox_outlined,
+                              Icons.groups_outlined,
+                              Icons.view_kanban_outlined,
+                              Icons.swap_horiz_rounded,
+                            ],
+                            badgeCounts: {
+                              if (pendingAppsCount > 0) 1: pendingAppsCount,
+                              if (pendingHandoffsCount > 0)
+                                4: pendingHandoffsCount,
+                            },
+                            onChanged: (index) {
+                              setState(() => selectedTab = index);
+                            },
+                          ),
                         ),
                       ),
                     ],
+                    body: IndexedStack(
+                      index: selectedTab,
+                      children: [
+                        _tabSlot(
+                          active: selectedTab == 0,
+                          child: WorkspaceOverview(
+                            project: activeProject,
+                            onOpenApplications: () =>
+                                setState(() => selectedTab = 1),
+                            onOpenTeam: () => setState(() => selectedTab = 2),
+                            onOpenBoard: (filterIndex) => setState(() {
+                              selectedTab = 3;
+                              if (filterIndex != null) {
+                                selectedBoardFilter = filterIndex;
+                                _boardFilterTrigger++;
+                              }
+                            }),
+                          ),
+                        ),
+                        _tabSlot(
+                          active: selectedTab == 1,
+                          child: LeaderApplicantsView(
+                            project: activeProject,
+                            canManageApplications: _canManageApplications(
+                              activeProject,
+                              mgmtState.members,
+                            ),
+                            applicationCubit: widget.applicationCubit,
+                            profileCubitBuilder: widget.profileCubitBuilder,
+                          ),
+                        ),
+                        _tabSlot(
+                          active: selectedTab == 2,
+                          child: BlocBuilder<TaskCubit, TaskState>(
+                            bloc: _taskCubit,
+                            builder: (context, taskState) => WorkspaceTeam(
+                              project: activeProject,
+                              currentUserId: _userId,
+                              projectTasks: taskState.tasks,
+                            ),
+                          ),
+                        ),
+                        _tabSlot(
+                          active: selectedTab == 3,
+                          child: TaskBoardScreen(
+                            project: activeProject,
+                            cubit: _taskCubit,
+                            embedded: true,
+                            members: mgmtState.members,
+                            currentUserId: _userId,
+                            statusFilterIndex: selectedBoardFilter,
+                            statusFilterTrigger: _boardFilterTrigger,
+                          ),
+                        ),
+                        _tabSlot(
+                          active: selectedTab == 4,
+                          child: WorkspaceHandoffs(
+                            project: activeProject,
+                            taskCubit: _taskCubit,
+                            isLeader: true,
+                            currentUserId: _userId,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -306,21 +365,52 @@ class _LeaderWorkspaceScreenState extends State<LeaderWorkspaceScreen> {
     );
   }
 
+  Widget _tabSlot({required bool active, required Widget child}) {
+    if (active) {
+      return TickerMode(enabled: true, child: child);
+    }
+    return PrimaryScrollController.none(
+      child: TickerMode(enabled: false, child: child),
+    );
+  }
+
   void _openSettings(
     ProjectWorkspaceModel activeProject, [
     List<ProjectMemberProfile> liveMembers = const [],
   ]) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => BlocProvider.value(
-          value: _workspaceCubit,
-          child: ProjectSettingsScreen(
-            project: activeProject,
-            isLeader: _canEditProject(activeProject, liveMembers),
-            currentUserId: _userId,
-            onOpenHandoffs: () {
-              setState(() => selectedTab = 4);
-            },
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: _workspaceCubit),
+            BlocProvider.value(value: _overviewCubit),
+          ],
+          child: BlocBuilder<WorkspaceOverviewCubit, WorkspaceOverviewState>(
+            builder: (context, overview) =>
+                BlocBuilder<WorkspaceManagementCubit, WorkspaceManagementState>(
+                  builder: (context, management) {
+                    final project = overview is WorkspaceOverviewLoaded
+                        ? overview.summary.project
+                        : activeProject;
+                    final members = management.loading
+                        ? liveMembers
+                        : management.members;
+                    return ProjectSettingsScreen(
+                      project: project,
+                      isLeader: _canEditProject(project, members),
+                      canManageRecruitment: _canManageRecruitment(
+                        project,
+                        members,
+                      ),
+                      canManageRoles: _canManageRoles(project, members),
+                      currentUserId: _userId,
+                      onOpenHandoffs: () {
+                        Navigator.of(context).pop();
+                        if (mounted) setState(() => selectedTab = 4);
+                      },
+                    );
+                  },
+                ),
           ),
         ),
       ),

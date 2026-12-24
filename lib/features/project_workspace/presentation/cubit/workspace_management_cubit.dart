@@ -91,6 +91,37 @@ class WorkspaceManagementCubit extends Cubit<WorkspaceManagementState> {
     ),
     'Member removed from project.',
   );
+  Future<bool> transferProjectOwnership({
+    required String projectId,
+    required String targetUid,
+    required String idempotencyKey,
+  }) async {
+    if (state.submitting) return false;
+    emit(
+      state.copyWith(submitting: true, clearError: true, clearSuccess: true),
+    );
+    try {
+      await _useCases.transferProjectOwnership(
+        projectId: projectId,
+        targetUid: targetUid,
+        idempotencyKey: idempotencyKey,
+      );
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            submitting: false,
+            successMessage: 'Project ownership transferred.',
+          ),
+        );
+      }
+      return true;
+    } catch (error) {
+      if (!isClosed) {
+        emit(state.copyWith(submitting: false, error: error.toString()));
+      }
+      return false;
+    }
+  }
 
   Future<void> upsertRequiredRole({
     required String projectId,
@@ -102,6 +133,7 @@ class WorkspaceManagementCubit extends Cubit<WorkspaceManagementState> {
     required int totalSeats,
     String? trackId,
     List<String> skills = const [],
+    List<Map<String, dynamic>>? skillRequirements,
   }) => _run(
     () => _useCases.upsertRequiredRole(
       projectId: projectId,
@@ -113,6 +145,7 @@ class WorkspaceManagementCubit extends Cubit<WorkspaceManagementState> {
       totalSeats: totalSeats,
       trackId: trackId,
       skills: skills,
+      skillRequirements: skillRequirements,
     ),
     roleId == null ? 'Role added.' : 'Role updated.',
   );
@@ -194,6 +227,7 @@ class WorkspaceManagementCubit extends Cubit<WorkspaceManagementState> {
     String invitationType = 'general',
     int maxUses = 1,
     int expiresInDays = 7,
+    required String idempotencyKey,
   }) => _useCases.createProjectInvitation(
     projectId: projectId,
     actorId: actorId,
@@ -202,6 +236,7 @@ class WorkspaceManagementCubit extends Cubit<WorkspaceManagementState> {
     invitationType: invitationType,
     maxUses: maxUses,
     expiresInDays: expiresInDays,
+    idempotencyKey: idempotencyKey,
   );
 
   Future<void> revokeProjectInvitation({

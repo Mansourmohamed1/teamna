@@ -39,6 +39,15 @@ class WorkspaceManagementUseCases {
     actorId: actorId,
     memberId: memberId,
   );
+  Future<void> transferProjectOwnership({
+    required String projectId,
+    required String targetUid,
+    required String idempotencyKey,
+  }) => _repository.transferProjectOwnership(
+    projectId: projectId,
+    targetUid: targetUid,
+    idempotencyKey: idempotencyKey,
+  );
   Future<String> createHandoff(WorkspaceHandoff handoff) =>
       _repository.createHandoff(handoff);
   Future<void> respondToHandoff({
@@ -71,6 +80,7 @@ class WorkspaceManagementUseCases {
     String invitationType = 'general',
     int maxUses = 1,
     int expiresInDays = 7,
+    required String idempotencyKey,
   }) => _repository.createProjectInvitation(
     projectId: projectId,
     actorId: actorId,
@@ -79,6 +89,7 @@ class WorkspaceManagementUseCases {
     invitationType: invitationType,
     maxUses: maxUses,
     expiresInDays: expiresInDays,
+    idempotencyKey: idempotencyKey,
   );
 
   Future<void> revokeProjectInvitation({
@@ -110,6 +121,7 @@ class WorkspaceManagementUseCases {
     required int totalSeats,
     String? trackId,
     List<String> skills = const [],
+    List<Map<String, dynamic>>? skillRequirements,
   }) => _repository.upsertRequiredRole(
     projectId: projectId,
     actorId: actorId,
@@ -120,6 +132,7 @@ class WorkspaceManagementUseCases {
     totalSeats: totalSeats,
     trackId: trackId,
     skills: skills,
+    skillRequirements: skillRequirements,
   );
 
   Future<void> deleteRequiredRole({

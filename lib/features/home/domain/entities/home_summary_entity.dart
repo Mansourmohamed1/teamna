@@ -194,7 +194,7 @@ class HomeApplicationItem extends Equatable {
       case HomeApplicationStatus.pending:
         return "Your application is waiting for the project leader's review.";
       case HomeApplicationStatus.accepted:
-        return 'Congratulations! Your application was accepted. Your workspace is ready.';
+        return 'Your application was accepted. Open your workspace.';
       case HomeApplicationStatus.rejected:
         return 'Your application was reviewed. Explore other opportunities that match your skills.';
       case HomeApplicationStatus.other:
@@ -1140,46 +1140,38 @@ class HomeSummaryEntity extends Equatable {
 
   /// Selects up to [limit] real, eligible projects to feature on Home.
   ///
-  /// Excludes projects created by [currentUserId], projects the user has
-  /// already joined, projects the user has already applied to, and projects
-  /// that are no longer accepting applications.
+  /// Excludes projects already owned, joined or applied to so the section
+  /// offers new opportunities from the wider community.
   static List<HomeProjectEntity> selectFeaturedProjects({
     required List<HomeProjectEntity> publishedProjects,
     required String currentUserId,
     required Set<String> memberProjectIds,
     required Set<String> appliedProjectIds,
     required List<String> userStack,
-    int limit = 3,
+    int limit = 4,
   }) {
-    final normalizedStack = userStack
-        .map((s) => s.trim().toLowerCase())
-        .where((s) => s.isNotEmpty)
-        .toSet();
-
+    final seenIds = <String>{};
     final eligible = publishedProjects.where((project) {
+      if (!seenIds.add(project.id)) return false;
       if (!project.isEligibleForRecommendation) return false;
-      if (currentUserId.isNotEmpty && project.ownerId == currentUserId) {
-        return false;
-      }
-      if (memberProjectIds.contains(project.id)) return false;
-      if (appliedProjectIds.contains(project.id)) return false;
+        if (currentUserId.isNotEmpty && project.ownerId == currentUserId) {
+          return false;
+        }
+        if (memberProjectIds.contains(project.id)) return false;
+        if (appliedProjectIds.contains(project.id)) return false;
       return true;
     }).toList();
 
     eligible.sort((a, b) {
-      final aMatches = normalizedStack.isEmpty
-          ? 0
-          : a.techStack
-                .where((t) => normalizedStack.contains(t.trim().toLowerCase()))
-                .length;
-      final bMatches = normalizedStack.isEmpty
-          ? 0
-          : b.techStack
-                .where((t) => normalizedStack.contains(t.trim().toLowerCase()))
-                .length;
-      if (aMatches != bMatches) return bMatches.compareTo(aMatches);
-      if (a.totalOpenSeats != b.totalOpenSeats) {
-        return b.totalOpenSeats.compareTo(a.totalOpenSeats);
+      final aTime = a.createdAt;
+      final bTime = b.createdAt;
+      if (aTime != null && bTime != null) {
+        final cmp = bTime.compareTo(aTime);
+        if (cmp != 0) return cmp;
+      } else if (aTime != null) {
+        return -1;
+      } else if (bTime != null) {
+        return 1;
       }
       return a.projectName.toLowerCase().compareTo(b.projectName.toLowerCase());
     });
@@ -1210,7 +1202,7 @@ class HomeSummaryEntity extends Equatable {
               now.difference(app.reviewedAt!).inDays <= 7),
     );
     if (hasRecentAcceptance) {
-      return 'Congratulations! Your workspace is ready.';
+      return 'Your application was recently accepted.';
     }
     final hasRecentDecision = applications.any(
       (app) =>

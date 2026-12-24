@@ -172,7 +172,7 @@ class _ProjectCoverUploadCardState extends State<ProjectCoverUploadCard> {
                 : 'No cover uploaded yet — your $domainLabel artwork is applied automatically.',
             style: TextStyles.caption2.copyWith(
               fontFamily: AppFonts.Poppins,
-              color: AppColors.lightPrimaryColor,
+              color: context.appColors.textSecondary,
               fontSize: 11.5.sp,
               height: 1.4,
             ),
@@ -303,9 +303,11 @@ class _ProjectCoverUploadCardState extends State<ProjectCoverUploadCard> {
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primaryColor,
+                    foregroundColor: Theme.of(context).colorScheme.primary,
                     side: BorderSide(
-                      color: AppColors.primaryColor.withValues(alpha: 0.28),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: 0.34),
                     ),
                     padding: EdgeInsets.symmetric(vertical: 11.h),
                     shape: RoundedRectangleBorder(
@@ -321,20 +323,22 @@ class _ProjectCoverUploadCardState extends State<ProjectCoverUploadCard> {
                   icon: Icon(
                     Icons.delete_outline_rounded,
                     size: 18.sp,
-                    color: AppColors.redColor,
+                    color: context.appColors.error,
                   ),
                   label: Text(
                     'Remove',
                     style: TextStyles.caption2.copyWith(
                       fontFamily: AppFonts.Poppins,
-                      color: AppColors.redColor,
+                      color: context.appColors.error,
                       fontWeight: FontWeight.w600,
                       fontSize: 12.sp,
                     ),
                   ),
                   style: TextButton.styleFrom(
-                    backgroundColor: AppColors.lighRedColor.withValues(
-                      alpha: 0.45,
+                    backgroundColor: context.appColors.error.withValues(
+                      alpha: Theme.of(context).brightness == Brightness.dark
+                          ? 0.20
+                          : 0.10,
                     ),
                     padding: EdgeInsets.symmetric(
                       horizontal: 14.w,

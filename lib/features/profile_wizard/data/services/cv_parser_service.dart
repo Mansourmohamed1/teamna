@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:t2mna/features/profile_wizard/data/model/profile_wizard_data.dart';
 
@@ -13,20 +12,14 @@ class CvParseResult {
 }
 
 class CvParserService {
-  static Future<CvParseResult?> pickAndFillProfile(
+  /// Parse the already selected file. Selection and storage belong to the
+  /// import flow so the original PDF remains available after extraction.
+  static Future<CvParseResult> fillProfile(
+    File file,
     ProfileWizardData data,
   ) async {
-    final result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf'],
-    );
-
-    if (result.isEmpty || result.single.path == null) {
-      return null;
-    }
-
     try {
-      final filePath = result.single.path!;
+      final filePath = file.path;
       final rawText = await Isolate.run(() {
         final bytes = File(filePath).readAsBytesSync();
         final document = PdfDocument(inputBytes: bytes);

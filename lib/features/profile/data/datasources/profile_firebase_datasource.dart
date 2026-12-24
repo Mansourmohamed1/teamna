@@ -1,3 +1,5 @@
+import 'package:t2mna/core/shared/project_image_resolver.dart';
+
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -6,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:t2mna/core/services/upload/cloudinary_upload_service.dart';
 import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/features/profile/domain/entities/profile_project_entity.dart';
+import 'package:t2mna/features/profile/domain/profile_membership_display.dart';
 
 import '../models/user_profile_model.dart';
 
@@ -160,25 +163,53 @@ class ProfileFirebaseDataSource {
       );
     }
 
-    // 2. Query projects where the user has a membership document.
+    // Some older projects record the current leader separately from the creator.
     try {
-      final memberSnap = await _firestore
-          .collectionGroup('members')
-          .where('uid', isEqualTo: targetUid)
+      final owned = await _firestore
+          .collection('projects')
+          .where('ownerId', isEqualTo: targetUid)
           .get();
-
-      for (final memberDoc in memberSnap.docs) {
-        final projectRef = memberDoc.reference.parent.parent;
-        if (projectRef == null) continue;
-        membershipByProjectId[projectRef.id] = memberDoc.data();
+      for (final doc in owned.docs) {
+        projectsById[doc.id] = _mapProjectDoc(
+          doc.id,
+          doc.data(),
+          targetUid: targetUid,
+        );
       }
     } catch (e) {
-      debugPrint('Profile members collectionGroup query failed: $e');
+      debugPrint('Profile owner query failed: $e');
+    }
+
+    // Query both membership schemas independently so a failed legacy query
+    // does not discard the results from the current schema.
+    for (final field in const ['uid', 'userId']) {
+      try {
+        final snapshot = await _firestore
+            .collectionGroup('members')
+            .where(field, isEqualTo: targetUid)
+            .get();
+        for (final doc in snapshot.docs) {
+          final data = doc.data();
+          final projectRef = doc.reference.parent.parent;
+          if (projectRef == null || projectRef.parent.path != 'projects') {
+            continue;
+          }
+          // Prefer the current uid record even when it is no longer active.
+          // A stale legacy record must not resurrect a removed membership.
+          membershipByProjectId.putIfAbsent(projectRef.id, () => data);
+        }
+      } catch (e) {
+        debugPrint('Profile membership query ($field) failed: $e');
+      }
     }
 
     // 3. Batch-fetch any member projects not already fetched in step 1.
     final missingIds = membershipByProjectId.keys
-        .where((id) => !projectsById.containsKey(id))
+        .where(
+          (id) =>
+              !projectsById.containsKey(id) &&
+              isProfileMembershipActive(membershipByProjectId[id]!),
+        )
         .toList();
 
     const chunkSize = 10;
@@ -226,18 +257,8 @@ class ProfileFirebaseDataSource {
       final existing = projectsById[entry.key];
       if (existing != null) {
         final mData = entry.value;
-        final memberStatus = (mData['status'] ?? 'active')
-            .toString()
-            .trim()
-            .toLowerCase();
-        final isActive =
-            memberStatus != 'inactive' &&
-            memberStatus != 'left' &&
-            memberStatus != 'removed';
-        final role =
-            (mData['leadershipRole'] ?? mData['role'] ?? existing.userRole)
-                .toString()
-                .trim();
+        final isActive = isProfileMembershipActive(mData);
+        final role = profileMembershipRole(mData, isOwner: existing.isOwner);
         projectsById[entry.key] = ProfileProjectEntity(
           id: existing.id,
           title: existing.title,
@@ -255,6 +276,13 @@ class ProfileFirebaseDataSource {
         );
       }
     }
+
+    // A former creator is only listed if they still have a membership.
+    projectsById.removeWhere(
+      (id, project) =>
+          !project.isActiveMember ||
+          (!project.isOwner && !membershipByProjectId.containsKey(id)),
+    );
 
     final projects = projectsById.values.toList()
       ..sort((a, b) {
@@ -285,30 +313,13 @@ class ProfileFirebaseDataSource {
     required String targetUid,
     Map<String, dynamic>? memberData,
   }) {
-    final ownerId = (data['createdByUserId'] ?? '').toString().trim();
+    final explicitOwner = (data['ownerId'] ?? '').toString().trim();
+    final ownerId = explicitOwner.isNotEmpty
+        ? explicitOwner
+        : (data['createdByUserId'] ?? '').toString().trim();
     final isOwner = ownerId == targetUid;
-    final memberStatus = (memberData?['status'] ?? 'active')
-        .toString()
-        .trim()
-        .toLowerCase();
-    final isActiveMember =
-        memberStatus != 'inactive' &&
-        memberStatus != 'left' &&
-        memberStatus != 'removed';
-    final leadershipRole = (memberData?['leadershipRole'] ?? '')
-        .toString()
-        .trim();
-    final specificRole = (memberData?['role'] ?? '').toString().trim();
-    final String role;
-    if (isOwner || leadershipRole == 'leader') {
-      role = 'Leader';
-    } else if (leadershipRole == 'coLeader') {
-      role = 'Co-Leader';
-    } else if (specificRole.isNotEmpty) {
-      role = specificRole;
-    } else {
-      role = 'Member';
-    }
+    final isActiveMember = isProfileMembershipActive(memberData ?? const {});
+    final role = profileMembershipRole(memberData, isOwner: isOwner);
 
     DateTime? createdAt;
     final rawCreatedAt = data['createdAt'];
@@ -324,7 +335,7 @@ class ProfileFirebaseDataSource {
       description: (data['problemStatement'] ?? '').toString().trim(),
       domain: (data['domainId'] ?? '').toString().trim(),
       status: (data['status'] ?? 'published').toString().trim(),
-      coverImageUrl: (data['coverImage'] ?? data['imageUrl'])?.toString(),
+      coverImageUrl: ProjectImageResolver.fromProjectFields(data),
       activeMembers: (data['activeMembers'] as num?)?.toInt() ?? 1,
       totalOpenSeats: (data['totalOpenSeats'] as num?)?.toInt() ?? 0,
       attachmentCount: (data['attachmentCount'] as num?)?.toInt() ?? 0,

@@ -227,6 +227,11 @@ class TaskAssigneePickerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeMembers = members.where((member) {
+      final status = member.membership.status.trim().toLowerCase();
+      return member.membership.isActive &&
+          !const {'removed', 'left', 'inactive'}.contains(status);
+    });
     return WorkspaceBottomSheet(
       title: title,
       subtitle: 'Choose a project member responsible for this task',
@@ -253,7 +258,7 @@ class TaskAssigneePickerSheet extends StatelessWidget {
             onTap: () => Navigator.pop(context, ''),
           ),
           SizedBox(height: 8.h),
-          ...members.map(
+          ...activeMembers.map(
             (member) => Padding(
               padding: EdgeInsets.only(bottom: 8.h),
               child: _AssigneeOptionTile(

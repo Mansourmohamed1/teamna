@@ -19,6 +19,10 @@ class _FakeNotificationRepository implements NotificationRepositoryInterface {
   final StreamController<int> unreadCtrl = StreamController<int>.broadcast();
 
   final List<String> markedReadIds = [];
+  final List<String> archivedIds = [];
+  final List<String> unarchivedIds = [];
+  final List<String> deletedIds = [];
+  final List<String> restoredIds = [];
   bool markAllCalled = false;
   int lastLimit = 25;
 
@@ -34,6 +38,26 @@ class _FakeNotificationRepository implements NotificationRepositoryInterface {
   @override
   Future<void> markAsRead(String notificationId) async {
     markedReadIds.add(notificationId);
+  }
+
+  @override
+  Future<void> archiveNotification(String notificationId) async {
+    archivedIds.add(notificationId);
+  }
+
+  @override
+  Future<void> unarchiveNotification(String notificationId) async {
+    unarchivedIds.add(notificationId);
+  }
+
+  @override
+  Future<void> deleteNotification(String notificationId) async {
+    deletedIds.add(notificationId);
+  }
+
+  @override
+  Future<void> restoreNotification(String notificationId) async {
+    restoredIds.add(notificationId);
   }
 
   @override
@@ -127,6 +151,10 @@ void main() {
         watchUnreadCount: WatchUnreadNotificationCountUseCase(repo),
         markNotificationRead: MarkNotificationReadUseCase(repo),
         markAllNotificationsRead: MarkAllNotificationsReadUseCase(repo),
+        archiveNotification: ArchiveNotificationUseCase(repo),
+        unarchiveNotification: UnarchiveNotificationUseCase(repo),
+        deleteNotification: DeleteNotificationUseCase(repo),
+        restoreNotification: RestoreNotificationUseCase(repo),
       );
     });
 
@@ -176,6 +204,27 @@ void main() {
       expect(repo.lastLimit, 50);
     });
 
+    test(
+      'optimistic actions preserve the total unread count outside the page',
+      () async {
+        cubit.startWatching();
+        repo.listCtrl.add([
+          _makeNotification(id: 'active'),
+          _makeNotification(id: 'archived').copyWith(isArchived: true),
+        ]);
+        repo.unreadCtrl.add(10);
+        await pumpEventQueue();
+        await cubit.markAsRead('active');
+        expect((cubit.state as NotificationLoaded).unreadCount, 9);
+        await cubit.unarchiveNotification('archived');
+        expect((cubit.state as NotificationLoaded).unreadCount, 10);
+        await cubit.archiveNotification('archived');
+        expect((cubit.state as NotificationLoaded).unreadCount, 9);
+        await cubit.deleteNotification('archived');
+        expect((cubit.state as NotificationLoaded).unreadCount, 9);
+      },
+    );
+
     testWidgets('renders empty state, error retry, and notification list', (
       tester,
     ) async {
@@ -213,6 +262,40 @@ void main() {
       await tester.tap(find.text('Task Assigned'));
       await tester.pumpAndSettle();
       expect(repo.markedReadIds, ['n1']);
+    });
+
+    testWidgets('swipes archive and delete with a single undo action', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(375, 812),
+          builder: (_, _) => MaterialApp(
+            theme: AppTheme.light,
+            home: NotificationCenterScreen(cubit: cubit),
+          ),
+        ),
+      );
+      repo.listCtrl.add([
+        _makeNotification(id: 'a', title: 'Archive this'),
+        _makeNotification(id: 'b', title: 'Delete this'),
+      ]);
+      repo.unreadCtrl.add(2);
+      await tester.pumpAndSettle();
+      await tester.drag(find.text('Archive this'), const Offset(500, 0));
+      await tester.pumpAndSettle();
+      expect(repo.archivedIds, ['a']);
+      expect(find.text('Notification archived'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(repo.unarchivedIds, ['a']);
+      await tester.drag(find.text('Delete this'), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+      expect(repo.deletedIds, ['b']);
+      expect(find.text('Notification deleted'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(repo.restoredIds, ['b']);
     });
   });
 }

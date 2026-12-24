@@ -1,3 +1,40 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:t2mna/features/project_workspace/data/models/workspace_meeting_model.dart';
+
+void main() {
+  test('only active meetings with Google Meet links are joinable', () {
+    WorkspaceMeetingModel meeting(String url, MeetingStatus status) =>
+        WorkspaceMeetingModel(
+          id: 'm1',
+          projectId: 'p1',
+          title: 'Planning',
+          scheduledAt: DateTime.utc(2030),
+          durationMinutes: 30,
+          organizerId: 'u1',
+          meetingUrl: url,
+          status: status,
+        );
+    expect(
+      meeting(
+        'https://meet.google.com/abc-defg-hij',
+        MeetingStatus.scheduled,
+      ).canJoinAt(DateTime.utc(2030, 1, 1, 0, 15)),
+      isTrue,
+    );
+    expect(
+      meeting(
+        'https://meet.google.com/abc-defg-hij',
+        MeetingStatus.cancelled,
+      ).isJoinable,
+      isFalse,
+    );
+    expect(
+      meeting('https://example.com/abc', MeetingStatus.scheduled).isJoinable,
+      isFalse,
+    );
+  });
+}
+
 // import 'dart:async';
 
 // import 'package:flutter/material.dart';

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/services/external_link_service.dart';
+import 'package:t2mna/core/shared/widgets/teamna_image_viewer.dart';
 import 'package:t2mna/core/services/upload/cloudinary_upload_service.dart';
 import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
@@ -108,7 +110,7 @@ class TaskSubmissionSection extends StatelessWidget {
   }
 
   Future<void> _openSubmitSheet(BuildContext context) async {
-    await showModalBottomSheet<void>(
+    final submitted = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: context.appColors.elevatedSurface,
@@ -122,6 +124,14 @@ class TaskSubmissionSection extends StatelessWidget {
         useCases: useCases,
       ),
     );
+    if (submitted == true && context.mounted) {
+      AppToast.showToast(
+        context: context,
+        title: 'Completed successfully',
+        description: 'Task submitted for review',
+        type: ToastificationType.success,
+      );
+    }
   }
 
   Future<void> _review(
@@ -165,13 +175,13 @@ class TaskSubmissionSection extends StatelessWidget {
     BuildContext context,
     TaskSubmissionModel submission,
   ) async {
-    final controller = TextEditingController();
+    var text = '';
     final comment = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Request Changes'),
         content: TextField(
-          controller: controller,
+          onChanged: (value) => text = value,
           maxLines: 3,
           decoration: const InputDecoration(
             hintText: 'Explain what needs to be updated...',
@@ -185,23 +195,22 @@ class TaskSubmissionSection extends StatelessWidget {
           ),
           ElevatedButton(
             onPressed: () {
-              final text = controller.text.trim();
-              if (text.isEmpty) return;
-              Navigator.pop(ctx, text);
+              final comment = text.trim();
+              if (comment.isEmpty) return;
+              Navigator.pop(ctx, comment);
             },
             child: const Text('Submit'),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (comment != null && comment.isNotEmpty && context.mounted) {
       await _review(context, submission, approved: false, comment: comment);
     }
   }
 }
 
-class _LeaderReviewCard extends StatelessWidget {
+class _LeaderReviewCard extends StatefulWidget {
   const _LeaderReviewCard({
     required this.submission,
     required this.onApprove,
@@ -209,8 +218,25 @@ class _LeaderReviewCard extends StatelessWidget {
   });
 
   final TaskSubmissionModel submission;
-  final VoidCallback onApprove;
-  final VoidCallback onRequestChanges;
+  final Future<void> Function() onApprove;
+  final Future<void> Function() onRequestChanges;
+
+  @override
+  State<_LeaderReviewCard> createState() => _LeaderReviewCardState();
+}
+
+class _LeaderReviewCardState extends State<_LeaderReviewCard> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -233,9 +259,9 @@ class _LeaderReviewCard extends StatelessWidget {
           ),
           SizedBox(height: 6.h),
           Text(
-            submission.notes.isEmpty
+            widget.submission.notes.isEmpty
                 ? 'No completion notes.'
-                : submission.notes,
+                : widget.submission.notes,
             style: WorkspaceTokens.bodyStyle(
               context: context,
               fontSize: 12.5.sp,
@@ -248,7 +274,7 @@ class _LeaderReviewCard extends StatelessWidget {
                 child: WorkspaceDangerButton(
                   label: 'Request Changes',
                   icon: Icons.edit_note_rounded,
-                  onPressed: onRequestChanges,
+                  onPressed: _busy ? null : () => _run(widget.onRequestChanges),
                 ),
               ),
               SizedBox(width: 10.w),
@@ -256,7 +282,8 @@ class _LeaderReviewCard extends StatelessWidget {
                 child: WorkspacePrimaryButton(
                   label: 'Approve',
                   icon: Icons.check_rounded,
-                  onPressed: onApprove,
+                  isLoading: _busy,
+                  onPressed: _busy ? null : () => _run(widget.onApprove),
                 ),
               ),
             ],
@@ -338,8 +365,17 @@ class _SubmissionTile extends StatelessWidget {
               children: submission.attachments.map((att) {
                 if (att.isImage) {
                   return InkWell(
-                    onTap: () =>
-                        ExternalLinkService.openWithFeedback(context, att.url),
+                    onTap: () {
+                      final images = submission.attachments
+                          .where((item) => item.isImage)
+                          .map((item) => item.url)
+                          .toList();
+                      TeamnaImageViewer.open(
+                        context,
+                        images,
+                        initialIndex: images.indexOf(att.url),
+                      );
+                    },
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8.r),
                       child: CachedNetworkImage(
@@ -403,11 +439,22 @@ class _SubmitEvidenceSheet extends StatefulWidget {
 }
 
 class _SubmitEvidenceSheetState extends State<_SubmitEvidenceSheet> {
+  late final String _submissionId = _newSubmissionId();
   final _notesController = TextEditingController();
   final List<_PendingAttachment> _files = [];
   bool _submitting = false;
   double _progress = 0;
   String? _error;
+  final Map<_PendingAttachment, TaskAttachmentModel> _uploaded = {};
+
+  String _newSubmissionId() {
+    final random = Random.secure();
+    final suffix = List<int>.generate(
+      24,
+      (_) => random.nextInt(256),
+    ).map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+    return 'submission_$suffix';
+  }
 
   @override
   void dispose() {
@@ -416,10 +463,17 @@ class _SubmitEvidenceSheetState extends State<_SubmitEvidenceSheet> {
   }
 
   Future<void> _pickFiles() async {
-    final files = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp', 'pdf'],
-    );
+    final List<PlatformFile> files;
+    try {
+      files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp', 'pdf'],
+      );
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not open the file picker.');
+      return;
+    }
+    if (!mounted) return;
     if (files.isEmpty) return;
 
     for (final picked in files) {
@@ -453,6 +507,7 @@ class _SubmitEvidenceSheetState extends State<_SubmitEvidenceSheet> {
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
     final notes = _notesController.text.trim();
     if (notes.isEmpty && _files.isEmpty) {
       setState(() => _error = 'Please add completion notes or an attachment.');
@@ -469,6 +524,11 @@ class _SubmitEvidenceSheetState extends State<_SubmitEvidenceSheet> {
       final uploaded = <TaskAttachmentModel>[];
       for (var i = 0; i < _files.length; i++) {
         final item = _files[i];
+        final previous = _uploaded[item];
+        if (previous != null) {
+          uploaded.add(previous);
+          continue;
+        }
         final url = await widget.useCases.uploadSubmissionAttachment(
           file: item.file,
           fileType: item.uploadType,
@@ -477,33 +537,28 @@ class _SubmitEvidenceSheetState extends State<_SubmitEvidenceSheet> {
             setState(() => _progress = (i + p) / _files.length);
           },
         );
-        uploaded.add(
-          TaskAttachmentModel(
-            name: item.name,
-            url: url,
-            type: item.type,
-            size: item.size,
-            uploadedAt: DateTime.now(),
-          ),
+        final attachment = TaskAttachmentModel(
+          name: item.name,
+          url: url,
+          type: item.type,
+          size: item.size,
+          uploadedAt: DateTime.now(),
         );
+        _uploaded[item] = attachment;
+        uploaded.add(attachment);
       }
 
       await widget.useCases.submitTaskForReview(
         projectId: widget.projectId,
         taskId: widget.taskId,
         userId: widget.userId,
+        submissionId: _submissionId,
         notes: notes,
         attachments: uploaded,
       );
 
       if (!mounted) return;
-      Navigator.pop(context);
-      AppToast.showToast(
-        context: context,
-        title: 'Completed successfully',
-        description: 'Task submitted for review',
-        type: ToastificationType.success,
-      );
+      Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -515,80 +570,88 @@ class _SubmitEvidenceSheetState extends State<_SubmitEvidenceSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20.w,
-        16.h,
-        20.w,
-        MediaQuery.of(context).viewInsets.bottom + 24.h,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Submit Task for Review',
-            style: WorkspaceTokens.headingStyle(
-              context: context,
-              fontSize: 17.sp,
-            ),
+    return PopScope(
+      canPop: !_submitting,
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20.w,
+            16.h,
+            20.w,
+            MediaQuery.of(context).viewInsets.bottom + 24.h,
           ),
-          SizedBox(height: 12.h),
-          TextField(
-            controller: _notesController,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Completion Notes',
-              hintText: 'Describe what you completed...',
-              border: OutlineInputBorder(),
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Submit Task for Review',
+                style: WorkspaceTokens.headingStyle(
+                  context: context,
+                  fontSize: 17.sp,
+                ),
+              ),
+              SizedBox(height: 12.h),
+              TextField(
+                controller: _notesController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Completion Notes',
+                  hintText: 'Describe what you completed...',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              SizedBox(height: 12.h),
+              OutlinedButton.icon(
+                onPressed: _submitting ? null : _pickFiles,
+                icon: const Icon(Icons.attach_file_rounded),
+                label: const Text('Add Evidence (PNG, JPG, WEBP, PDF)'),
+              ),
+              if (_files.isNotEmpty) ...[
+                SizedBox(height: 8.h),
+                Wrap(
+                  spacing: 8.w,
+                  runSpacing: 6.h,
+                  children: _files
+                      .asMap()
+                      .entries
+                      .map(
+                        (entry) => Chip(
+                          label: Text(
+                            entry.value.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onDeleted: _submitting
+                              ? null
+                              : () =>
+                                    setState(() => _files.removeAt(entry.key)),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+              if (_submitting) ...[
+                SizedBox(height: 10.h),
+                LinearProgressIndicator(
+                  value: _progress > 0 ? _progress : null,
+                ),
+              ],
+              if (_error != null) ...[
+                SizedBox(height: 8.h),
+                Text(
+                  _error!,
+                  style: TextStyle(color: AppColors.redColor, fontSize: 12.sp),
+                ),
+              ],
+              SizedBox(height: 14.h),
+              WorkspacePrimaryButton(
+                label: _submitting ? 'Submitting...' : 'Submit for Review',
+                isLoading: _submitting,
+                onPressed: _submitting ? null : _submit,
+              ),
+            ],
           ),
-          SizedBox(height: 12.h),
-          OutlinedButton.icon(
-            onPressed: _submitting ? null : _pickFiles,
-            icon: const Icon(Icons.attach_file_rounded),
-            label: const Text('Add Evidence (PNG, JPG, WEBP, PDF)'),
-          ),
-          if (_files.isNotEmpty) ...[
-            SizedBox(height: 8.h),
-            Wrap(
-              spacing: 8.w,
-              runSpacing: 6.h,
-              children: _files
-                  .asMap()
-                  .entries
-                  .map(
-                    (entry) => Chip(
-                      label: Text(
-                        entry.value.name,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onDeleted: _submitting
-                          ? null
-                          : () => setState(() => _files.removeAt(entry.key)),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ],
-          if (_submitting) ...[
-            SizedBox(height: 10.h),
-            LinearProgressIndicator(value: _progress > 0 ? _progress : null),
-          ],
-          if (_error != null) ...[
-            SizedBox(height: 8.h),
-            Text(
-              _error!,
-              style: TextStyle(color: AppColors.redColor, fontSize: 12.sp),
-            ),
-          ],
-          SizedBox(height: 14.h),
-          WorkspacePrimaryButton(
-            label: _submitting ? 'Submitting...' : 'Submit for Review',
-            isLoading: _submitting,
-            onPressed: _submitting ? null : _submit,
-          ),
-        ],
+        ),
       ),
     );
   }

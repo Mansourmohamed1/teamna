@@ -1,4 +1,6 @@
 import 'package:equatable/equatable.dart';
+import 'package:t2mna/core/shared/recruitment_window.dart';
+import 'package:t2mna/features/create_team/domain/entities/tech_catalog_entity.dart';
 
 enum ExploreCtaAction {
   manageProject,
@@ -10,20 +12,26 @@ enum ExploreCtaAction {
 }
 
 class ExploreRoleEntity extends Equatable {
+  final String? id;
+  final bool hasPersistedDocument;
   final String title;
   final String commitment;
   final bool filled;
   final String subtitle;
   final int totalSeats;
   final int filledSeats;
+  final List<ProjectSkillRequirement> skills;
 
   const ExploreRoleEntity({
+    this.id,
+    this.hasPersistedDocument = false,
     required this.title,
     required this.commitment,
     this.filled = false,
     this.subtitle = '',
     this.totalSeats = 1,
     this.filledSeats = 0,
+    this.skills = const [],
   });
 
   int get remainingSeats {
@@ -32,14 +40,26 @@ class ExploreRoleEntity extends Equatable {
     return (totalSeats - filledSeats).clamp(0, totalSeats);
   }
 
+  static List<ProjectSkillRequirement> parseSkills(dynamic raw) {
+    if (raw is! List) return const [];
+    return raw
+        .where((item) => item != null)
+        .map(ProjectSkillRequirement.fromDynamic)
+        .where((skill) => skill.name.isNotEmpty)
+        .toList();
+  }
+
   @override
   List<Object?> get props => [
+    id,
+    hasPersistedDocument,
     title,
     commitment,
     filled,
     subtitle,
     totalSeats,
     filledSeats,
+    skills,
   ];
 }
 
@@ -102,6 +122,9 @@ class ExploreProjectEntity extends Equatable {
   final String? imageUrl;
   final String status;
   final DateTime? createdAt;
+  final DateTime? recruitmentOpensAt;
+  final DateTime? recruitmentDeadline;
+  final String recruitmentStatus;
   final int? weeklyHours;
   final int? durationWeeks;
   final String terms;
@@ -139,6 +162,9 @@ class ExploreProjectEntity extends Equatable {
     this.imageUrl,
     this.status = 'published',
     this.createdAt,
+    this.recruitmentOpensAt,
+    this.recruitmentDeadline,
+    this.recruitmentStatus = 'open',
     this.weeklyHours,
     this.durationWeeks,
     this.terms = '',
@@ -159,8 +185,24 @@ class ExploreProjectEntity extends Equatable {
   }
 
   bool get isOpenForApplications {
-    if (status.trim().toLowerCase() != 'published') return false;
+    // Active projects remain eligible for recruitment while they have open
+    // seats. Firestore's application rules accept both lifecycle states; keep
+    // the Explore CTA and featured lists aligned with that trusted boundary.
+    final lifecycleStatus = status.trim().toLowerCase();
+    if (lifecycleStatus != 'published' && lifecycleStatus != 'active') {
+      return false;
+    }
     if (!acceptingApplications) return false;
+    if (RecruitmentWindow(
+          opensAt: recruitmentOpensAt,
+          closesAt: recruitmentDeadline,
+        ).stateAt(
+          DateTime.now(),
+          closed: recruitmentStatus.toLowerCase() != 'open',
+        ) !=
+        RecruitmentWindowState.open) {
+      return false;
+    }
     if (hasExplicitSeatLimit && resolvedOpenSeats <= 0) return false;
     if (openRoles.isNotEmpty && openRoles.every((r) => r.filled)) return false;
     return true;
@@ -224,6 +266,9 @@ class ExploreProjectEntity extends Equatable {
     imageUrl,
     status,
     createdAt,
+    recruitmentOpensAt,
+    recruitmentDeadline,
+    recruitmentStatus,
     weeklyHours,
     durationWeeks,
     terms,

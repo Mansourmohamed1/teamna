@@ -1,3 +1,5 @@
+import 'package:t2mna/core/shared/widgets/profile_photo_preview.dart';
+import 'package:t2mna/core/shared/widgets/project_share_button.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -33,12 +35,14 @@ import 'package:t2mna/core/utils/app_toast.dart';
 
 class ProjectDetailsScreen extends StatefulWidget {
   final String projectId;
+  final String? roleId;
   final ExploreCubit? cubit;
   final String? currentUserIdOverride;
 
   const ProjectDetailsScreen({
     super.key,
     required this.projectId,
+    this.roleId,
     this.cubit,
     this.currentUserIdOverride,
   });
@@ -48,6 +52,8 @@ class ProjectDetailsScreen extends StatefulWidget {
 }
 
 class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
+  bool _isChoosingApplicationRole = false;
+
   ExploreCubit get _cubit => widget.cubit ?? context.read<ExploreCubit>();
 
   String get _currentUserId {
@@ -89,6 +95,33 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _chooseRoleAndApply(
+    BuildContext context,
+    ExploreProjectEntity project,
+    List<ExploreRoleEntity> availableRoles,
+  ) async {
+    if (_isChoosingApplicationRole || availableRoles.isEmpty) return;
+
+    setState(() => _isChoosingApplicationRole = true);
+    try {
+      final selectedRole = await showModalBottomSheet<ExploreRoleEntity>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => _ApplicationRoleSelectionSheet(
+          project: project,
+          roles: availableRoles,
+        ),
+      );
+
+      if (!context.mounted || selectedRole == null) return;
+      _navigateToApply(context, project, selectedRole);
+    } finally {
+      if (mounted) setState(() => _isChoosingApplicationRole = false);
+    }
   }
 
   Future<void> _handleOpenWorkspace(
@@ -232,15 +265,28 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
 
         final project = loaded.detailProject!;
         final ctaAction = project.resolveCtaAction(_currentUserId);
-        final firstOpenRole = project.openRoles.firstWhere(
-          (r) => !r.filled,
-          orElse: () => project.openRoles.isNotEmpty
-              ? project.openRoles.first
-              : ExploreRoleEntity(
-                  title: 'Team Member',
-                  commitment: project.commitment,
-                ),
-        );
+        final availableRoles = project.openRoles
+            .where((role) => !role.filled && role.remainingSeats > 0)
+            .toList(growable: false);
+        final requestedRole = widget.roleId == null
+            ? null
+            : project.openRoles
+                  .where((role) => role.id == widget.roleId)
+                  .firstOrNull;
+        final roleAvailable =
+            requestedRole != null &&
+            availableRoles.contains(requestedRole) &&
+            project.isOpenForApplications;
+        final displayedCta =
+            widget.roleId != null &&
+                !roleAvailable &&
+                ctaAction == ExploreCtaAction.applyNow
+            ? ExploreCtaAction.applicationsClosed
+            : widget.roleId == null &&
+                  availableRoles.isEmpty &&
+                  ctaAction == ExploreCtaAction.applyNow
+            ? ExploreCtaAction.applicationsClosed
+            : ctaAction;
 
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -262,6 +308,20 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                   ),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
+                      if (widget.roleId != null) ...[
+                        ProjectEmptyState(
+                          icon: roleAvailable
+                              ? Icons.work_outline_rounded
+                              : Icons.info_outline_rounded,
+                          title: roleAvailable
+                              ? requestedRole.title
+                              : 'Shared role unavailable',
+                          subtitle: roleAvailable
+                              ? 'Review this position before applying.'
+                              : 'This position may have been removed, filled, or closed. You can still review the project.',
+                        ),
+                        SizedBox(height: 12.h),
+                      ],
                       // 2. Project Identity
                       Wrap(
                         spacing: 8.w,
@@ -351,8 +411,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                           projectId: project.id,
                           canManage:
                               project.ownerId.isNotEmpty &&
-                              project.ownerId ==
-                                  FirebaseAuth.instance.currentUser?.uid,
+                              project.ownerId == _currentUserId,
                         ),
                       ),
                       SizedBox(height: 16.h),
@@ -425,8 +484,16 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                           padding: EdgeInsets.only(bottom: 10.h),
                           child: ProjectOpenRoleCard(
                             role: role,
-                            canApply: ctaAction == ExploreCtaAction.applyNow,
-                            onApplyTap: ctaAction == ExploreCtaAction.applyNow
+                            canApply:
+                                displayedCta == ExploreCtaAction.applyNow &&
+                                (widget.roleId == null ||
+                                    role.id == widget.roleId) &&
+                                !role.filled,
+                            onApplyTap:
+                                displayedCta == ExploreCtaAction.applyNow &&
+                                    (widget.roleId == null ||
+                                        role.id == widget.roleId) &&
+                                    !role.filled
                                 ? () => _navigateToApply(context, project, role)
                                 : null,
                           ),
@@ -543,10 +610,12 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
 
           // 9. Sticky Bottom Application CTA
           bottomNavigationBar: _StickyProjectCtaBar(
-            ctaAction: ctaAction,
+            ctaAction: displayedCta,
             project: project,
             isBusy: loaded.isResolvingWorkspace,
-            onApply: () => _navigateToApply(context, project, firstOpenRole),
+            onApply: requestedRole != null
+                ? () => _navigateToApply(context, project, requestedRole)
+                : () => _chooseRoleAndApply(context, project, availableRoles),
             onManageProject: () => _handleOpenWorkspace(context, project),
             onOpenWorkspace: () => _handleOpenWorkspace(context, project),
             onViewApplication: (project.userApplicationId ?? '').isNotEmpty
@@ -555,6 +624,145 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _ApplicationRoleSelectionSheet extends StatelessWidget {
+  const _ApplicationRoleSelectionSheet({
+    required this.project,
+    required this.roles,
+  });
+
+  final ExploreProjectEntity project;
+  final List<ExploreRoleEntity> roles;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .78,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(18.w, 10.h, 18.w, 12.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 38.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: colors.onSurfaceVariant.withValues(alpha: .35),
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                ),
+              ),
+              SizedBox(height: 16.h),
+              Text(
+                isRtl
+                    ? 'اختر الدور الذي تريد التقديم إليه'
+                    : 'Choose a role to apply for',
+                style: TextStyles.title2.copyWith(
+                  fontFamily: AppFonts.Poppins,
+                  color: colors.onSurface,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18.sp,
+                ),
+              ),
+              SizedBox(height: 4.h),
+              Text(
+                isRtl
+                    ? 'اختر دورًا في ${project.title} للمتابعة إلى الطلب.'
+                    : 'Select a position at ${project.title} to continue to the application.',
+                style: TextStyles.caption.copyWith(
+                  fontFamily: AppFonts.Poppins,
+                  color: colors.onSurfaceVariant,
+                  fontSize: 12.sp,
+                ),
+              ),
+              SizedBox(height: 12.h),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: roles.length,
+                  separatorBuilder: (_, _) => SizedBox(height: 6.h),
+                  itemBuilder: (context, index) {
+                    final role = roles[index];
+                    final subtitle = role.subtitle.trim().isNotEmpty
+                        ? role.subtitle.trim()
+                        : '${role.commitment} · ${role.remainingSeats} ${isRtl ? 'مقاعد متاحة' : (role.remainingSeats == 1 ? 'seat open' : 'seats open')}';
+
+                    return Material(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(14.r),
+                      child: ListTile(
+                        key: ValueKey('apply-role-${role.title}'),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                        ),
+                        leading: CircleAvatar(
+                          backgroundColor: AppColors.primaryColor.withValues(
+                            alpha: .10,
+                          ),
+                          child: Icon(
+                            Icons.work_outline_rounded,
+                            color: AppColors.primaryColor,
+                            size: 20.sp,
+                          ),
+                        ),
+                        title: Text(
+                          role.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyles.body.copyWith(
+                            fontFamily: AppFonts.Poppins,
+                            color: colors.onSurface,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13.sp,
+                          ),
+                        ),
+                        subtitle: Text(
+                          subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyles.caption2.copyWith(
+                            fontFamily: AppFonts.Poppins,
+                            color: colors.onSurfaceVariant,
+                            fontSize: 11.sp,
+                          ),
+                        ),
+                        trailing: Icon(
+                          isRtl
+                              ? Icons.chevron_left_rounded
+                              : Icons.chevron_right_rounded,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        onTap: () => Navigator.of(context).pop(role),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              SizedBox(height: 8.h),
+              TextButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: Text(isRtl ? 'إلغاء' : 'Cancel'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -586,7 +794,10 @@ class _ProjectDetailCoverHeader extends StatelessWidget {
             colors: [
               Colors.black.withValues(alpha: 0.42),
               Colors.transparent,
-              AppColors.backgroundColor.withValues(alpha: 0.90),
+              (Theme.of(context).brightness == Brightness.dark
+                      ? context.appColors.background
+                      : AppColors.backgroundColor)
+                  .withValues(alpha: 0.92),
             ],
             stops: const [0.0, 0.55, 1.0],
           ),
@@ -610,6 +821,15 @@ class _ProjectDetailCoverHeader extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ),
+        PositionedDirectional(
+          top: topPad + 10.h,
+          end: AppDesign.padding,
+          child: ProjectShareButton(
+            id: project.id,
+            name: project.title,
+            description: project.description,
           ),
         ),
         PositionedDirectional(
@@ -787,24 +1007,36 @@ class _TeamMemberRow extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: 6.h),
         child: Row(
           children: [
-            Container(
-              width: 38.w,
-              height: 38.w,
-              decoration: BoxDecoration(
-                color: member.isLeader
-                    ? AppColors.primaryColor
-                    : AppColors.lightPurpleColor,
-                shape: BoxShape.circle,
-              ),
-              clipBehavior: Clip.antiAlias,
-              alignment: Alignment.center,
-              child: validPhoto != null
-                  ? CachedNetworkImage(
-                      imageUrl: validPhoto,
-                      fit: BoxFit.cover,
-                      width: 38.w,
-                      height: 38.w,
-                      errorWidget: (_, _, _) => Text(
+            ProfilePhotoPreview(
+              photoUrl: validPhoto ?? '',
+              child: Container(
+                width: 38.w,
+                height: 38.w,
+                decoration: BoxDecoration(
+                  color: member.isLeader
+                      ? AppColors.primaryColor
+                      : AppColors.lightPurpleColor,
+                  shape: BoxShape.circle,
+                ),
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                child: validPhoto != null
+                    ? CachedNetworkImage(
+                        imageUrl: validPhoto,
+                        fit: BoxFit.cover,
+                        width: 38.w,
+                        height: 38.w,
+                        errorWidget: (_, _, _) => Text(
+                          member.initials,
+                          style: TextStyles.caption2.copyWith(
+                            color: member.isLeader
+                                ? AppColors.whiteColor
+                                : AppColors.primaryColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      )
+                    : Text(
                         member.initials,
                         style: TextStyles.caption2.copyWith(
                           color: member.isLeader
@@ -813,16 +1045,7 @@ class _TeamMemberRow extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                    )
-                  : Text(
-                      member.initials,
-                      style: TextStyles.caption2.copyWith(
-                        color: member.isLeader
-                            ? AppColors.whiteColor
-                            : AppColors.primaryColor,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+              ),
             ),
             SizedBox(width: 10.w),
             Expanded(
@@ -948,21 +1171,25 @@ class _StickyProjectCtaBar extends StatelessWidget {
         helperText = null;
     }
 
+    final semantic = context.appColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.whiteColor.withValues(alpha: 0.96),
+        color: isDark
+            ? semantic.elevatedSurface
+            : AppColors.whiteColor.withValues(alpha: 0.96),
         border: Border(
-          top: BorderSide(
-            color: AppColors.primaryColor.withValues(alpha: 0.08),
-          ),
+          top: BorderSide(color: semantic.border),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryColor.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.primaryColor.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, -4),
+                ),
+              ],
       ),
       child: SafeArea(
         top: false,
@@ -1010,12 +1237,17 @@ class _StickyProjectCtaBar extends StatelessWidget {
 /// Home uses this entry point so lightweight Home previews always load full
 /// authoritative details and application/membership state.
 class ExploreProjectDetailsLoader extends StatelessWidget {
-  const ExploreProjectDetailsLoader({super.key, required this.projectId});
+  const ExploreProjectDetailsLoader({
+    super.key,
+    required this.projectId,
+    this.roleId,
+  });
 
   final String projectId;
+  final String? roleId;
 
   @override
   Widget build(BuildContext context) {
-    return ProjectDetailsScreen(projectId: projectId);
+    return ProjectDetailsScreen(projectId: projectId, roleId: roleId);
   }
 }

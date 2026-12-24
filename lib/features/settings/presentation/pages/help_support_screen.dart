@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:toastification/toastification.dart';
 import 'package:t2mna/core/utils/app_toast.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 import '../widgets/help_support_data.dart';
 import '../widgets/help_support_widgets.dart';
@@ -26,8 +27,17 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     }).toList();
   }
 
-  void copySupportEmail() {
-    Clipboard.setData(const ClipboardData(text: 'support@teamna.app'));
+  Future<void> copySupportEmail() async {
+    try {
+      await Clipboard.setData(const ClipboardData(text: 'support@teamna.app'));
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Could not copy email.')));
+      return;
+    }
+    if (!mounted) return;
 
     AppToast.showToast(
       context: context,
@@ -39,9 +49,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
+    return TeamnaHomeBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
         child: Column(
           children: [
             const HelpSupportHeader(),
@@ -78,6 +89,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

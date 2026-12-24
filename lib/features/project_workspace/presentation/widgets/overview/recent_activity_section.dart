@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_fonts.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_task_model.dart';
 import 'package:t2mna/features/project_workspace/domain/entities/workspace_activity_item.dart';
 import 'package:t2mna/features/project_workspace/domain/entities/workspace_overview_summary.dart';
@@ -40,12 +41,12 @@ class RecentActivitySection extends StatelessWidget {
                   width: 46.w,
                   height: 46.w,
                   decoration: BoxDecoration(
-                    color: AppColors.lightPurpleColor,
+                    color: context.appColors.selectedSurface,
                     borderRadius: BorderRadius.circular(14.r),
                   ),
                   child: Icon(
                     Icons.history_rounded,
-                    color: AppColors.primaryColor,
+                    color: Theme.of(context).colorScheme.primary,
                     size: 22.sp,
                   ),
                 ),
@@ -86,7 +87,7 @@ class RecentActivitySection extends StatelessWidget {
                 height: 1,
                 indent: 58.w,
                 endIndent: 16.w,
-                color: AppColors.bordercl,
+                color: context.appColors.divider,
               ),
               itemBuilder: (context, index) {
                 final item = activities[index];

@@ -10,6 +10,7 @@ import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/core/shared/widgets/custom_button.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_text_style.dart';
+import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_task_model.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_overview_cubit.dart';
@@ -81,13 +82,37 @@ class WorkspaceOverview extends StatelessWidget {
           onOpenBoard?.call(filterIndex);
         }
 
-        void showTaskDetail(WorkspaceTaskModel task) {
-          WorkspaceTaskDetailSheet.show(
+        Future<void> showTaskDetail(WorkspaceTaskModel task) async {
+          final boardFilter = await WorkspaceTaskDetailSheet.show(
             context,
             task: task,
             assigneeDisplayName: memberNames[task.assigneeId],
-            onOpenBoardFilter: openBoardFilter,
           );
+          if (context.mounted && boardFilter != null) {
+            openBoardFilter(boardFilter);
+          }
+        }
+
+        Future<void> showTaskList({
+          required String title,
+          required String subtitle,
+          required List<WorkspaceTaskModel> tasks,
+          required Color accentColor,
+        }) async {
+          final action = await WorkspaceTaskListSheet.show(
+            context,
+            title: title,
+            subtitle: subtitle,
+            tasks: tasks,
+            accentColor: accentColor,
+            memberNames: memberNames,
+          );
+          if (!context.mounted || action == null) return;
+          if (action.task != null) {
+            await showTaskDetail(action.task!);
+          } else if (action.boardFilterIndex != null) {
+            openBoardFilter(action.boardFilterIndex);
+          }
         }
 
         return RefreshIndicator(
@@ -129,25 +154,19 @@ class WorkspaceOverview extends StatelessWidget {
                       summary: summary,
                       onOpenBoardFilter: (filterIndex) =>
                           openBoardFilter(filterIndex),
-                      onOpenOverdue: () => WorkspaceTaskListSheet.show(
-                        context,
+                      onOpenOverdue: () => showTaskList(
                         title: 'Overdue Tasks',
                         subtitle: summary.isLeader
                             ? 'Active project tasks past their due date'
                             : 'Your assigned tasks past their due date',
                         tasks: summary.overdueTasks,
                         accentColor: AppColors.redColor,
-                        memberNames: memberNames,
-                        onOpenBoardFilter: openBoardFilter,
                       ),
-                      onOpenDueSoon: () => WorkspaceTaskListSheet.show(
-                        context,
+                      onOpenDueSoon: () => showTaskList(
                         title: 'Due Soon',
                         subtitle: 'Scheduled within the next 3 days',
                         tasks: summary.dueSoonTasks,
                         accentColor: AppColors.orangeColor,
-                        memberNames: memberNames,
-                        onOpenBoardFilter: openBoardFilter,
                       ),
                       onOpenTaskDetail: showTaskDetail,
                     )
@@ -190,6 +209,18 @@ class WorkspaceOverview extends StatelessWidget {
                               actorId: actorId,
                               isPrimaryLeader:
                                   summary.project.createdByUserId == actorId,
+                              canCreateMeetings:
+                                  summary
+                                      .project
+                                      .members[actorId]
+                                      ?.permissions['createMeetings'] ==
+                                  true,
+                              canManageMeetings:
+                                  summary
+                                      .project
+                                      .members[actorId]
+                                      ?.permissions['manageMeetings'] ==
+                                  true,
                             ),
                           );
                         },
@@ -350,13 +381,16 @@ class _WorkspaceMeetingRoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.appColors;
+    final colors = Theme.of(context).colorScheme;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20.r),
         child: Container(
-          padding: EdgeInsets.all(16.w),
+          padding: EdgeInsets.all(15.w),
           decoration: WorkspaceOverviewStyle.cardDecoration(context: context),
           child: Row(
             children: [
@@ -364,12 +398,12 @@ class _WorkspaceMeetingRoomCard extends StatelessWidget {
                 width: 44.w,
                 height: 44.w,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryColor.withValues(alpha: 0.12),
+                  color: semantic.selectedSurface,
                   borderRadius: BorderRadius.circular(14.r),
                 ),
                 child: Icon(
                   Icons.video_call_rounded,
-                  color: AppColors.primaryColor,
+                  color: colors.primary,
                   size: 24.sp,
                 ),
               ),
@@ -379,19 +413,22 @@ class _WorkspaceMeetingRoomCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Meeting Room',
+                      ar ? 'غرفة الاجتماعات' : 'Meeting Room',
                       style: TextStyles.body.copyWith(
                         fontFamily: AppFonts.Poppins,
+                        color: semantic.textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 14.5.sp,
                       ),
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      'Schedule team standups, join live calls, and track meeting status.',
+                      ar
+                          ? 'نظّم اجتماعات الفريق وانضم للمكالمات المباشرة وتابع الحالة.'
+                          : 'Schedule team standups, join live calls, and track meeting status.',
                       style: TextStyles.caption2.copyWith(
                         fontFamily: AppFonts.Poppins,
-                        color: AppColors.greyColor,
+                        color: semantic.textSecondary,
                         fontSize: 11.5.sp,
                       ),
                     ),
@@ -402,7 +439,7 @@ class _WorkspaceMeetingRoomCard extends StatelessWidget {
               Icon(
                 Icons.arrow_forward_ios_rounded,
                 size: 16.sp,
-                color: AppColors.primaryColor,
+                color: colors.primary,
               ),
             ],
           ),

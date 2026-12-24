@@ -11,19 +11,21 @@ abstract final class AppLinks {
   );
 
   /// Public project link: opens the project page with an Apply button.
-  static Uri projectUri(String projectId) =>
-      Uri(scheme: 'https', host: host, path: '/p/$projectId');
-
-  /// Direct invitation link (leader created, role + expiry + max uses).
-  static Uri inviteUri({
-    required String projectId,
-    required String inviteId,
-  }) => Uri(
+  static Uri projectUri(String projectId, {String? roleId}) => Uri(
     scheme: 'https',
     host: host,
-    path: '/invite',
-    queryParameters: {'projectId': projectId, 'inviteId': inviteId},
+    pathSegments: ['p', projectId],
+    queryParameters: roleId == null ? null : {'role': roleId},
   );
+
+  /// Direct invitation link (leader created, role + expiry + max uses).
+  static Uri inviteUri({required String projectId, required String inviteId}) =>
+      Uri(
+        scheme: 'https',
+        host: host,
+        path: '/invite',
+        queryParameters: {'projectId': projectId, 'inviteId': inviteId},
+      );
 
   /// True when [uri] is one of our app links.
   static bool isAppLink(Uri uri) =>
@@ -31,7 +33,7 @@ abstract final class AppLinks {
 
   /// Extracts the project id from `/p/<projectId>`; null otherwise.
   static String? projectIdFrom(Uri uri) {
-    if (!isAppLink(uri) || uri.pathSegments.length < 2) return null;
+    if (!isAppLink(uri) || uri.pathSegments.length != 2) return null;
     if (uri.pathSegments.first != 'p') return null;
     final id = uri.pathSegments[1].trim();
     return id.isEmpty ? null : id;

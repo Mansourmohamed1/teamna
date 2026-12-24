@@ -6,6 +6,7 @@ class ApplicationModel extends ApplicationEntity {
     super.id,
     required super.projectId,
     required super.projectName,
+    super.roleId,
     required super.roleTitle,
     required super.applicantId,
     required super.pitch,
@@ -20,6 +21,7 @@ class ApplicationModel extends ApplicationEntity {
       id: entity.id,
       projectId: entity.projectId,
       projectName: entity.projectName,
+      roleId: entity.roleId,
       roleTitle: entity.roleTitle,
       applicantId: entity.applicantId,
       pitch: entity.pitch,
@@ -34,6 +36,7 @@ class ApplicationModel extends ApplicationEntity {
     return {
       'projectId': projectId,
       'projectName': projectName,
+      if (roleId?.trim().isNotEmpty == true) 'roleId': roleId!.trim(),
       'roleTitle': roleTitle,
       'applicantId': applicantId.isNotEmpty ? applicantId : currentUserId,
       'pitch': pitch.trim(),

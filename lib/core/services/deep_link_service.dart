@@ -18,12 +18,13 @@ sealed class DeepLink {
 
 /// `https://<host>/p/<projectId>` -> project details page (with Apply).
 final class ProjectDeepLink extends DeepLink {
-  const ProjectDeepLink(this.projectId);
+  const ProjectDeepLink(this.projectId, {this.roleId});
 
   final String projectId;
+  final String? roleId;
 
   @override
-  String get key => 'p:$projectId';
+  String get key => 'p:$projectId:${roleId ?? ''}';
 }
 
 /// `https://<host>/invite?projectId=..&inviteId=..` -> invitation screen.
@@ -67,7 +68,9 @@ class DeepLinkService with WidgetsBindingObserver {
     _navigatorKey = navigatorKey;
 
     // Cold start: the engine starts with the link as the default route.
-    final initial = parse(Uri.parse(PlatformDispatcher.instance.defaultRouteName));
+    final initial = parse(
+      Uri.parse(PlatformDispatcher.instance.defaultRouteName),
+    );
     if (initial != null) _pending = initial;
 
     // Registered before the app widget, so it sees warm-start links first.
@@ -76,26 +79,36 @@ class DeepLinkService with WidgetsBindingObserver {
 
   /// Parses a route name or URI into a [DeepLink]; null when it is not ours.
   static DeepLink? parse(Uri uri) {
+    if (uri.hasScheme && uri.scheme != 'https' && uri.scheme != 'http') {
+      return null;
+    }
     if (uri.host.isNotEmpty && uri.host != AppLinks.host) return null;
     final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
     if (segments.isEmpty) return null;
 
-    if (segments.first == 'p' && segments.length >= 2) {
+    if (segments.first == 'p' && segments.length == 2) {
       final id = segments[1].trim();
-      return id.isEmpty ? null : ProjectDeepLink(id);
+      final roleId = uri.queryParameters['role']?.trim();
+      if (roleId != null && !_isDocumentId(roleId)) return null;
+      return !_isDocumentId(id) ? null : ProjectDeepLink(id, roleId: roleId);
     }
 
-    if (segments.first == 'invite') {
+    if (segments.first == 'invite' && segments.length == 1) {
       final projectId = (uri.queryParameters['projectId'] ?? '').trim();
       final inviteId = (uri.queryParameters['inviteId'] ?? '').trim();
-      if (projectId.isEmpty || inviteId.isEmpty) return null;
+      if (!_isDocumentId(projectId) || !_isDocumentId(inviteId)) return null;
       return InviteDeepLink(projectId: projectId, inviteId: inviteId);
     }
     return null;
   }
 
+  static bool _isDocumentId(String id) =>
+      id.isNotEmpty && id != '.' && id != '..' && !id.contains('/');
+
   @override
-  Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
+  Future<bool> didPushRouteInformation(
+    RouteInformation routeInformation,
+  ) async {
     final link = parse(routeInformation.uri);
     if (link == null) return false; // not ours, let Flutter handle it
     _handle(link);
@@ -122,6 +135,12 @@ class DeepLinkService with WidgetsBindingObserver {
     _open(link);
   }
 
+  /// Queues a deep link to open as soon as [MainScreen] reports ready (for
+  /// example after a signed-out user completes sign-in from an invitation).
+  void setPending(DeepLink link) {
+    _pending = link;
+  }
+
   /// [MainScreen] calls this after its first frame.
   void mainScreenReady() {
     _mainScreens++;
@@ -142,8 +161,8 @@ class DeepLinkService with WidgetsBindingObserver {
       return;
     }
     switch (link) {
-      case ProjectDeepLink(:final projectId):
-        navigator.push(projectRoute(projectId));
+      case ProjectDeepLink(:final projectId, :final roleId):
+        navigator.push(projectRoute(projectId, roleId: roleId));
       case InviteDeepLink(:final projectId, :final inviteId):
         navigator.pushNamed(
           RouteNames.projectInvitation,
@@ -153,12 +172,17 @@ class DeepLinkService with WidgetsBindingObserver {
   }
 
   /// Project details page. It needs an [ExploreCubit] above it.
-  static Route<void> projectRoute(String projectId) {
+  static Route<void> projectRoute(String projectId, {String? roleId}) {
     return MaterialPageRoute<void>(
-      settings: RouteSettings(name: '/p/$projectId'),
+      settings: RouteSettings(
+        name: AppLinks.projectUri(projectId, roleId: roleId).toString(),
+      ),
       builder: (_) => BlocProvider<ExploreCubit>(
         create: (_) => getIt<ExploreCubit>(),
-        child: ExploreProjectDetailsLoader(projectId: projectId),
+        child: ExploreProjectDetailsLoader(
+          projectId: projectId,
+          roleId: roleId,
+        ),
       ),
     );
   }

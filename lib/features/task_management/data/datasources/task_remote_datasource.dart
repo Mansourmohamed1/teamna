@@ -14,28 +14,29 @@ abstract class TaskRemoteDataSource {
     String taskId,
   );
   Future<String> createTask(ProjectTaskModel task);
-  Future<void> updateStatus({
+  Future<String?> updateStatus({
     required String projectId,
     required String taskId,
     required ProjectTaskStatus status,
     required String actorId,
   });
-  Future<void> updateAssignee({
+  Future<String?> updateAssignee({
     required String projectId,
     required String taskId,
     required String actorId,
     required String? assigneeId,
   });
-  Future<void> updateTask({
+  Future<String> updateTask({
     required ProjectTaskModel task,
     required String actorId,
   });
-  Future<void> addComment({
+  Future<String> addComment({
     required String projectId,
     required String taskId,
     required String authorId,
     required String content,
     String? parentCommentId,
+    String? requestId,
   });
   Future<void> archiveTask({
     required String projectId,
@@ -51,10 +52,11 @@ abstract class TaskRemoteDataSource {
     required UploadFileType fileType,
     void Function(double progress)? onProgress,
   });
-  Future<void> submitTaskForReview({
+  Future<String> submitTaskForReview({
     required String projectId,
     required String taskId,
     required String userId,
+    required String submissionId,
     required String notes,
     required List<TaskAttachmentModel> attachments,
   });
@@ -123,25 +125,43 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
   @override
   Future<String> createTask(ProjectTaskModel task) async {
     final projectRef = _firestore.collection('projects').doc(task.projectId);
-    final taskRef = _tasks(task.projectId).doc();
+    final taskCollection = _tasks(task.projectId);
+    final requestedTaskId = task.id.trim();
+    final taskRef = requestedTaskId.isEmpty
+        ? taskCollection.doc()
+        : taskCollection.doc(requestedTaskId);
     final activityRef = taskRef.collection('activity').doc();
 
     await _firestore.runTransaction((transaction) async {
       final projectSnap = await transaction.get(projectRef);
+      final existingTaskSnap = await transaction.get(taskRef);
       if (!projectSnap.exists || projectSnap.data() == null) {
         throw Exception('Project not found.');
+      }
+      if (existingTaskSnap.exists) {
+        final existing = existingTaskSnap.data() ?? const <String, dynamic>{};
+        if (existing['creationRequestId'] == taskRef.id &&
+            existing['projectId'] == task.projectId &&
+            existing['reporterId'] == task.reporterId) {
+          // The prior create committed and its response was lost. Reusing its
+          // stable document ID safely completes the retry without resetting
+          // task state or writing another activity record.
+          return;
+        }
+        throw StateError('A task with this creation ID already exists.');
       }
       final projectStatus = (projectSnap.data()!['status'] ?? '')
           .toString()
           .trim()
           .toLowerCase();
       if (projectStatus == 'completed' || projectStatus == 'archived') {
-        throw Exception(
-          'Cannot create tasks in a $projectStatus project.',
-        );
+        throw Exception('Cannot create tasks in a $projectStatus project.');
       }
 
-      transaction.set(taskRef, task.toCreateMap());
+      transaction.set(taskRef, {
+        ...task.toCreateMap(),
+        'creationRequestId': taskRef.id,
+      });
       transaction.set(activityRef, {
         'actorId': task.reporterId,
         'type': 'task_created',
@@ -154,14 +174,15 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
   }
 
   @override
-  Future<void> updateStatus({
+  Future<String?> updateStatus({
     required String projectId,
     required String taskId,
     required ProjectTaskStatus status,
     required String actorId,
   }) async {
     final taskRef = _tasks(projectId).doc(taskId);
-    await _firestore.runTransaction((transaction) async {
+    final activity = taskRef.collection('activity').doc();
+    final changed = await _firestore.runTransaction<bool>((transaction) async {
       final current = await transaction.get(taskRef);
       if (!current.exists) {
         throw Exception('Task not found.');
@@ -171,13 +192,13 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
       }
       final before = (current.data()?['status'] ?? 'todo').toString();
       if (before == status.name) {
-        return;
+        return false;
       }
       transaction.update(taskRef, {
         'status': status.name,
         'updatedAt': FieldValue.serverTimestamp(),
       });
-      transaction.set(taskRef.collection('activity').doc(), {
+      transaction.set(activity, {
         'actorId': actorId,
         'type': status == ProjectTaskStatus.done
             ? 'task_completed'
@@ -185,45 +206,51 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
         'details': {'from': before, 'to': status.name},
         'createdAt': FieldValue.serverTimestamp(),
       });
+      return true;
     });
+    return changed ? activity.id : null;
   }
 
   @override
-  Future<void> updateAssignee({
+  Future<String?> updateAssignee({
     required String projectId,
     required String taskId,
     required String actorId,
     required String? assigneeId,
   }) async {
     final taskRef = _tasks(projectId).doc(taskId);
-    await _firestore.runTransaction((transaction) async {
+    final activity = taskRef.collection('activity').doc();
+    final changed = await _firestore.runTransaction<bool>((transaction) async {
       final taskSnapshot = await transaction.get(taskRef);
       if (!taskSnapshot.exists) {
         throw Exception('Task not found.');
       }
       final previousAssignee = taskSnapshot.data()?['assigneeId']?.toString();
       if (previousAssignee == assigneeId) {
-        return;
+        return false;
       }
       transaction.update(taskRef, {
         'assigneeId': assigneeId,
         'updatedAt': FieldValue.serverTimestamp(),
       });
-      transaction.set(taskRef.collection('activity').doc(), {
+      transaction.set(activity, {
         'actorId': actorId,
         'type': 'assignee_changed',
         'details': {'from': previousAssignee, 'to': assigneeId},
         'createdAt': FieldValue.serverTimestamp(),
       });
+      return true;
     });
+    return changed ? activity.id : null;
   }
 
   @override
-  Future<void> updateTask({
+  Future<String> updateTask({
     required ProjectTaskModel task,
     required String actorId,
   }) async {
     final reference = _tasks(task.projectId).doc(task.id);
+    final activity = reference.collection('activity').doc();
     await _firestore.runTransaction((transaction) async {
       final previous = await transaction.get(reference);
       if (!previous.exists) throw Exception('Task not found.');
@@ -239,7 +266,7 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
             : Timestamp.fromDate(task.dueDate!),
         'updatedAt': FieldValue.serverTimestamp(),
       });
-      transaction.set(reference.collection('activity').doc(), {
+      transaction.set(activity, {
         'actorId': actorId,
         'type': 'task_updated',
         'details': {
@@ -250,33 +277,70 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
         'createdAt': FieldValue.serverTimestamp(),
       });
     });
+    return activity.id;
   }
 
   @override
-  Future<void> addComment({
+  Future<String> addComment({
     required String projectId,
     required String taskId,
     required String authorId,
     required String content,
     String? parentCommentId,
+    String? requestId,
   }) async {
     final taskRef = _tasks(projectId).doc(taskId);
-    final batch = _firestore.batch();
-    batch.set(taskRef.collection('comments').doc(), {
-      'authorId': authorId,
-      'content': content.trim(),
-      'parentCommentId': parentCommentId,
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': null,
+    final comments = taskRef.collection('comments');
+    final cleanRequestId = requestId?.trim();
+    if (cleanRequestId != null &&
+        !RegExp(r'^[A-Za-z0-9_-]{16,128}$').hasMatch(cleanRequestId)) {
+      throw ArgumentError.value(
+        requestId,
+        'requestId',
+        'Must be a 16–128 character URL-safe id.',
+      );
+    }
+    final comment = cleanRequestId == null || cleanRequestId.isEmpty
+        ? comments.doc()
+        : comments.doc(cleanRequestId);
+    final activity = taskRef
+        .collection('activity')
+        .doc('comment_${comment.id}');
+    final cleanContent = content.trim();
+    if (cleanContent.isEmpty) {
+      throw ArgumentError.value(content, 'content', 'Comment cannot be empty.');
+    }
+
+    await _firestore.runTransaction((transaction) async {
+      final taskSnapshot = await transaction.get(taskRef);
+      final existingComment = await transaction.get(comment);
+      if (!taskSnapshot.exists) throw StateError('Task not found.');
+      if (existingComment.exists) {
+        final existing = existingComment.data() ?? const <String, dynamic>{};
+        final sameRequest =
+            existing['authorId'] == authorId &&
+            existing['content'] == cleanContent &&
+            existing['parentCommentId'] == parentCommentId;
+        if (sameRequest) return;
+        throw StateError('This comment request ID was already used.');
+      }
+
+      transaction.set(comment, {
+        'authorId': authorId,
+        'content': cleanContent,
+        'parentCommentId': parentCommentId,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': null,
+      });
+      transaction.set(activity, {
+        'actorId': authorId,
+        'type': 'comment_added',
+        'details': {'commentId': comment.id},
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      transaction.update(taskRef, {'updatedAt': FieldValue.serverTimestamp()});
     });
-    batch.set(taskRef.collection('activity').doc(), {
-      'actorId': authorId,
-      'type': 'comment_added',
-      'details': {},
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-    batch.update(taskRef, {'updatedAt': FieldValue.serverTimestamp()});
-    await batch.commit();
+    return comment.id;
   }
 
   @override
@@ -341,19 +405,48 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
   }
 
   @override
-  Future<void> submitTaskForReview({
+  Future<String> submitTaskForReview({
     required String projectId,
     required String taskId,
     required String userId,
+    required String submissionId,
     required String notes,
     required List<TaskAttachmentModel> attachments,
   }) async {
     final taskRef = _tasks(projectId).doc(taskId);
+    final cleanSubmissionId = submissionId.trim();
+    if (!RegExp(r'^[A-Za-z0-9_-]{16,128}$').hasMatch(cleanSubmissionId)) {
+      throw ArgumentError.value(
+        submissionId,
+        'submissionId',
+        'Must be a 16–128 character URL-safe id.',
+      );
+    }
+    final submissionRef = taskRef
+        .collection('submissions')
+        .doc(cleanSubmissionId);
     await _firestore.runTransaction((tx) async {
       final taskSnap = await tx.get(taskRef);
+      final existingSubmissionSnap = await tx.get(submissionRef);
       if (!taskSnap.exists || taskSnap.data() == null) {
         throw StateError('Task not found.');
       }
+
+      if (existingSubmissionSnap.exists) {
+        final existing = existingSubmissionSnap.data()!;
+        final sameRequest =
+            existing['submittedBy'] == userId &&
+            (existing['notes'] ?? '').toString() == notes.trim() &&
+            _attachmentsMatch(existing['attachments'], attachments);
+        if (sameRequest) {
+          // The same request may be retried after Firestore committed but the
+          // response was lost. Returning its ID keeps the retry idempotent,
+          // including if a reviewer has already changed its status.
+          return;
+        }
+        throw StateError('This submission request ID was already used.');
+      }
+
       final data = taskSnap.data()!;
       if (data['archivedAt'] != null) {
         throw StateError('Archived tasks cannot be submitted.');
@@ -373,7 +466,6 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
         throw StateError('This task is already completed.');
       }
 
-      final submissionRef = taskRef.collection('submissions').doc();
       tx.set(submissionRef, {
         'submittedBy': userId,
         'submittedAt': FieldValue.serverTimestamp(),
@@ -387,16 +479,38 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
 
       tx.update(taskRef, {
         'status': ProjectTaskStatus.inReview.name,
+        'latestSubmissionId': cleanSubmissionId,
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-      tx.set(taskRef.collection('activity').doc(), {
-        'actorId': userId,
-        'type': 'task_submitted_for_review',
-        'details': {'submissionId': submissionRef.id},
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      tx.set(
+        taskRef.collection('activity').doc('submission_$cleanSubmissionId'),
+        {
+          'actorId': userId,
+          'type': 'task_submitted_for_review',
+          'details': {'submissionId': submissionRef.id},
+          'createdAt': FieldValue.serverTimestamp(),
+        },
+      );
     });
+    return cleanSubmissionId;
+  }
+
+  bool _attachmentsMatch(dynamic raw, List<TaskAttachmentModel> requested) {
+    if (raw is! List || raw.length != requested.length) return false;
+    for (var index = 0; index < requested.length; index++) {
+      final item = raw[index];
+      if (item is! Map) return false;
+      final stored = Map<String, dynamic>.from(item);
+      final expected = requested[index];
+      if ((stored['name'] ?? '').toString() != expected.name ||
+          (stored['url'] ?? '').toString() != expected.url ||
+          (stored['type'] ?? '').toString() != expected.type ||
+          (stored['size'] as num?)?.toInt() != expected.size) {
+        return false;
+      }
+    }
+    return true;
   }
 
   @override

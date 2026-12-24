@@ -23,6 +23,11 @@ abstract class WorkspaceManagementRepository {
     required String actorId,
     required String memberId,
   });
+  Future<void> transferProjectOwnership({
+    required String projectId,
+    required String targetUid,
+    required String idempotencyKey,
+  });
   Future<String> createHandoff(WorkspaceHandoff handoff);
   Future<void> respondToHandoff({
     required String projectId,
@@ -44,6 +49,7 @@ abstract class WorkspaceManagementRepository {
     String invitationType = 'general',
     int maxUses = 1,
     int expiresInDays = 7,
+    required String idempotencyKey,
   });
 
   Future<void> revokeProjectInvitation({
@@ -67,6 +73,7 @@ abstract class WorkspaceManagementRepository {
     required int totalSeats,
     String? trackId,
     List<String> skills = const [],
+    List<Map<String, dynamic>>? skillRequirements,
   });
 
   Future<void> deleteRequiredRole({

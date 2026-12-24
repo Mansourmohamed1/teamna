@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
+import 'package:t2mna/core/network/connectivity_service.dart';
+import 'package:t2mna/core/network/network_error_classifier.dart';
 import 'package:t2mna/features/home/data/models/home_application_model.dart';
 import 'package:t2mna/features/home/data/models/home_project_model.dart';
 import 'package:t2mna/features/home/domain/entities/home_project_entity.dart';
@@ -23,12 +25,19 @@ abstract class HomeRemoteDataSource {
 
 @Injectable(as: HomeRemoteDataSource)
 class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
-  HomeRemoteDataSourceImpl({FirebaseFirestore? firestore, FirebaseAuth? auth})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
-      _auth = auth ?? FirebaseAuth.instance;
+  HomeRemoteDataSourceImpl({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+    this.connectivity,
+  }) : _firestore = firestore ?? FirebaseFirestore.instance,
+       _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
+  final ConnectivityService? connectivity;
+
+  Future<T> _read<T>(Future<T> Function() action) =>
+      connectivity?.runRead(action) ?? action();
 
   static String buildInitials(String name) {
     final parts = name
@@ -88,10 +97,12 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         final chunk = missing.sublist(i, end);
 
         try {
-          final snapshot = await _firestore
-              .collection('projects')
-              .where(FieldPath.documentId, whereIn: chunk)
-              .get();
+          final snapshot = await _read(
+            () => _firestore
+                .collection('projects')
+                .where(FieldPath.documentId, whereIn: chunk)
+                .get(),
+          );
           final foundIds = <String>{};
           for (final doc in snapshot.docs) {
             foundIds.add(doc.id);
@@ -106,16 +117,18 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
             }
           }
         } catch (e) {
+          // A transient outage affects the whole batch. Leave entries uncached
+          // so a later refresh can resolve them without a burst of individual reads.
+          if (NetworkErrorClassifier.classify(e).isRetryable) continue;
           // If one project in the batch is unreadable (e.g. deleted or private draft),
           // fall back to safe individual reads so valid projects still resolve.
           debugPrint('Batch project preview fallback: $e');
           await Future.wait(
             chunk.map((id) async {
               try {
-                final doc = await _firestore
-                    .collection('projects')
-                    .doc(id)
-                    .get();
+                final doc = await _read(
+                  () => _firestore.collection('projects').doc(id).get(),
+                );
                 if (doc.exists && doc.data() != null) {
                   cache[id] = HomeApplicationModel.projectPreviewFromFirestore(
                     doc.id,
@@ -124,8 +137,10 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
                 } else {
                   cache[id] = null;
                 }
-              } catch (_) {
-                cache[id] = null;
+              } catch (error) {
+                if (!NetworkErrorClassifier.classify(error).isRetryable) {
+                  cache[id] = null;
+                }
               }
             }),
           );
@@ -145,6 +160,14 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       var isCancelled = false;
       String? activeUid;
       StreamSubscription<User?>? authSub;
+      StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? featuredSub;
+      var featuredLimit = 20;
+      var featuredPageSize = 0;
+      var featuredGeneration = 0;
+      var legacyScanStarted = false;
+      List<HomeProjectEntity> datedProjects = const [];
+      List<HomeProjectEntity> legacyProjects = const [];
+      late void Function(String, int) watchFeatured;
 
       final rootSubs = <StreamSubscription<dynamic>>[];
       final projectSubs = <String, List<StreamSubscription<dynamic>>>{};
@@ -184,6 +207,9 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       String? handoffsError;
 
       Future<void> clearUserSubscriptions() async {
+        featuredGeneration++;
+        await featuredSub?.cancel();
+        featuredSub = null;
         for (final sub in rootSubs) {
           await sub.cancel();
         }
@@ -207,6 +233,11 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         userPhotoUrl = null;
         userStack = const [];
         publishedProjects = const [];
+        datedProjects = const [];
+        legacyProjects = const [];
+        featuredLimit = 20;
+        featuredPageSize = 0;
+        legacyScanStarted = false;
         peopleRecommendations = const [];
         rawApplications = const [];
         projectPreviewCache.clear();
@@ -320,6 +351,68 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
               }),
             );
           }
+        }
+
+        // Expand the live window only when exclusions leave fewer than four
+        // candidates. A fixed window can hide older eligible projects.
+        final eligible = HomeSummaryEntity.selectFeaturedProjects(
+          publishedProjects: datedProjects,
+          currentUserId: uid,
+          memberProjectIds: memberProjectIds,
+          appliedProjectIds: rawApplications.map((a) => a.projectId).toSet(),
+          userStack: userStack,
+        );
+        if (eligible.length < 4 && featuredPageSize == featuredLimit) {
+          watchFeatured(uid, featuredLimit * 2);
+        } else if (eligible.length < 4 &&
+            publishedProjectsLoaded &&
+            !legacyScanStarted &&
+            featuredPageSize < featuredLimit &&
+            featuredProjectsError == null) {
+          legacyScanStarted = true;
+          final generation = featuredGeneration;
+          unawaited(() async {
+            try {
+              // orderBy(createdAt) omits legacy documents without that field.
+              // Scan by document ID only when dated results cannot fill the row.
+              QueryDocumentSnapshot<Map<String, dynamic>>? cursor;
+              final found = <HomeProjectEntity>[];
+              while (!isCancelled &&
+                  activeUid == uid &&
+                  generation == featuredGeneration) {
+                var query = _firestore
+                    .collection('projects')
+                    .where('status', whereIn: ['published', 'active'])
+                    .orderBy(FieldPath.documentId)
+                    .limit(50);
+                if (cursor != null) query = query.startAfterDocument(cursor);
+                final page = await query.get();
+                if (page.docs.isEmpty) break;
+                for (final doc in page.docs) {
+                  final data = doc.data();
+                  if (data['createdAt'] == null) {
+                    found.add(HomeProjectModel.fromFirestore(doc.id, data));
+                  }
+                }
+                cursor = page.docs.last;
+                if (page.docs.length < 50) break;
+              }
+              if (isCancelled ||
+                  activeUid != uid ||
+                  generation != featuredGeneration) {
+                return;
+              }
+              legacyProjects = found;
+              publishedProjects = [...datedProjects, ...legacyProjects];
+              emitIfReady();
+            } catch (error) {
+              if (isCancelled || activeUid != uid) return;
+              debugPrint('Home legacy projects fetch error: $error');
+              featuredProjectsError =
+                  'Some older projects could not be loaded.';
+              emitIfReady();
+            }
+          }());
         }
 
         controller.add(
@@ -804,37 +897,53 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
               ),
         );
 
-        // 5. Live published projects listener for Featured Projects recommendations.
-        rootSubs.add(
-          _firestore
-              .collection('projects')
-              .where('status', isEqualTo: 'published')
-              .limit(20)
-              .snapshots()
-              .listen(
-                (snapshot) {
-                  if (isCancelled || activeUid != uid) return;
-                  publishedProjects = snapshot.docs
-                      .map(
-                        (doc) =>
-                            HomeProjectModel.fromFirestore(doc.id, doc.data()),
-                      )
-                      .toList();
-                  featuredProjectsError = null;
-                  publishedProjectsLoaded = true;
-                  emitIfReady();
-                },
-                onError: (Object error) {
-                  if (isCancelled || activeUid != uid) return;
-                  debugPrint('Home published projects stream error: $error');
-                  featuredProjectsError =
-                      'Featured opportunities could not be loaded.';
-                  publishedProjectsLoaded = true;
-                  emitIfReady();
-                },
-              ),
-        );
+        watchFeatured(uid, 20);
       }
+
+      watchFeatured = (String uid, int limit) {
+        final generation = ++featuredGeneration;
+        featuredLimit = limit;
+        featuredPageSize = 0;
+        unawaited(featuredSub?.cancel());
+        featuredSub = _firestore
+            .collection('projects')
+            .where('status', whereIn: ['published', 'active'])
+            .orderBy('createdAt', descending: true)
+            .limit(limit)
+            .snapshots()
+            .listen(
+              (snapshot) {
+                if (isCancelled ||
+                    activeUid != uid ||
+                    generation != featuredGeneration) {
+                  return;
+                }
+                datedProjects = snapshot.docs
+                    .map(
+                      (doc) =>
+                          HomeProjectModel.fromFirestore(doc.id, doc.data()),
+                    )
+                    .toList();
+                publishedProjects = [...datedProjects, ...legacyProjects];
+                featuredPageSize = snapshot.docs.length;
+                featuredProjectsError = null;
+                publishedProjectsLoaded = true;
+                emitIfReady();
+              },
+              onError: (Object error) {
+                if (isCancelled ||
+                    activeUid != uid ||
+                    generation != featuredGeneration) {
+                  return;
+                }
+                debugPrint('Home published projects stream error: $error');
+                featuredProjectsError =
+                    'Featured opportunities could not be loaded.';
+                publishedProjectsLoaded = true;
+                emitIfReady();
+              },
+            );
+      };
 
       authSub = _auth.authStateChanges().listen((user) {
         unawaited(bindForUser(user));

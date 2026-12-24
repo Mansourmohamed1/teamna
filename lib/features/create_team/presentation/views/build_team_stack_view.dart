@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:t2mna/core/shared/widgets/form_controllers.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -92,86 +93,83 @@ class _BuildTeamStackViewState extends State<BuildTeamStackView> {
     BuildContext context,
     CreateTeamCubit cubit,
   ) async {
-    final nameCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    final specsCtrl = TextEditingController();
     String? errorMsg;
 
     await showDialog<void>(
       context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Add Custom Track'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Track name',
-                    hintText: 'e.g. Robotics & Drones',
+      builder: (dialogCtx) => FormControllers(
+        initialValues: const ['', '', ''],
+        builder: (context, controllers) => StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: const Text('Add Custom Track'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: controllers[0],
+                    decoration: const InputDecoration(
+                      labelText: 'Track name',
+                      hintText: 'e.g. Robotics & Drones',
+                    ),
                   ),
-                ),
-                SizedBox(height: 10.h),
-                TextField(
-                  controller: descCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Short description (optional)',
+                  SizedBox(height: 10.h),
+                  TextField(
+                    controller: controllers[1],
+                    decoration: const InputDecoration(
+                      labelText: 'Short description (optional)',
+                    ),
                   ),
-                ),
-                SizedBox(height: 10.h),
-                TextField(
-                  controller: specsCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Specializations (comma-separated)',
-                    hintText: 'e.g. Flight Control, Computer Vision',
+                  SizedBox(height: 10.h),
+                  TextField(
+                    controller: controllers[2],
+                    decoration: const InputDecoration(
+                      labelText: 'Specializations (comma-separated)',
+                      hintText: 'e.g. Flight Control, Computer Vision',
+                    ),
                   ),
-                ),
-                if (errorMsg != null) ...[
-                  SizedBox(height: 8.h),
-                  Text(
-                    errorMsg!,
-                    style: TextStyle(color: Theme.of(ctx).colorScheme.error),
-                  ),
+                  if (errorMsg != null) ...[
+                    SizedBox(height: 8.h),
+                    Text(
+                      errorMsg!,
+                      style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogCtx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  final specs = controllers[2].text
+                      .split(',')
+                      .map((s) => s.trim())
+                      .where((s) => s.isNotEmpty)
+                      .toList();
+                  final err = cubit.addCustomTrack(
+                    name: controllers[0].text,
+                    description: controllers[1].text,
+                    specializations: specs.isEmpty
+                        ? [controllers[0].text.trim()]
+                        : specs,
+                  );
+                  if (err != null) {
+                    setDialogState(() => errorMsg = err);
+                    return;
+                  }
+                  Navigator.pop(dialogCtx);
+                },
+                child: const Text('Add Track'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final specs = specsCtrl.text
-                    .split(',')
-                    .map((s) => s.trim())
-                    .where((s) => s.isNotEmpty)
-                    .toList();
-                final err = cubit.addCustomTrack(
-                  name: nameCtrl.text,
-                  description: descCtrl.text,
-                  specializations: specs.isEmpty
-                      ? [nameCtrl.text.trim()]
-                      : specs,
-                );
-                if (err != null) {
-                  setDialogState(() => errorMsg = err);
-                  return;
-                }
-                Navigator.pop(dialogCtx);
-              },
-              child: const Text('Add Track'),
-            ),
-          ],
         ),
       ),
     );
-    nameCtrl.dispose();
-    descCtrl.dispose();
-    specsCtrl.dispose();
   }
 
   @override

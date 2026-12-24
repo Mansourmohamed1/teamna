@@ -329,7 +329,7 @@ class HelpContactSection extends StatelessWidget {
                   iconColor: const Color(0xFFC84B7A),
                   iconBackground: const Color(0xFFF9E2ED),
                   title: 'Report a problem',
-                  subtitle: 'Attach a screenshot',
+                  subtitle: 'Describe an issue by email',
                   onTap: onReportTap,
                 ),
               ],

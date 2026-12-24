@@ -384,7 +384,15 @@ class _MainScreenState extends State<MainScreen> {
             ),
             SizedBox(height: 2.h),
             Text(
-              label,
+              Localizations.localeOf(context).languageCode == 'ar'
+                  ? switch (label) {
+                      'Home' => 'الرئيسية',
+                      'Explore' => 'استكشاف',
+                      'Workspace' => 'مساحة العمل',
+                      'Profile' => 'الملف',
+                      _ => label,
+                    }
+                  : label,
               style: TextStyles.caption2.copyWith(
                 fontFamily: AppFonts.Poppins,
                 fontSize: 10.sp,

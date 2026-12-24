@@ -893,6 +893,20 @@
     <script src="/config.js"></script>
     <script>
       (function () {
+        if (!/^\/p\/[^/]+\/?$/.test(window.location.pathname)) return;
+        var notice = document.createElement("aside");
+        var arabic = (navigator.language || "").toLowerCase().startsWith("ar");
+        notice.dir = arabic ? "rtl" : "ltr";
+        notice.setAttribute("role", "note");
+        notice.style.cssText = "padding:16px 24px;background:#eee8ff;color:#30205d;text-align:center;font:500 16px/1.5 system-ui";
+        notice.textContent = arabic
+          ? "لفتح المشروع المحدد، ثبّت تطبيق T2MNA من قسم التنزيل ثم افتح الرابط مرة أخرى."
+          : "To open this project, install T2MNA using the download section, then open this link again.";
+        document.body.prepend(notice);
+      })();
+    </script>
+    <script>
+      (function () {
         var cfg = window.TEAMNA_CONFIG || {};
         var T = {
           en: {
@@ -903,6 +917,7 @@
             lead: "Teamna connects developers, designers and creators to turn great ideas into real projects.",
             play: "Google Play — soon",
             apk: "Download APK",
+            apkBeta: "Download Android Beta",
             apkSoon: "Android download — soon",
             from: "Built for people from",
             uni: "Universities",
@@ -977,6 +992,7 @@
             lead: "Teamna بتجمّع المطورين والمصممين وصنّاع المحتوى عشان الأفكار الحلوة تبقى مشاريع حقيقية.",
             play: "Google Play — قريبًا",
             apk: "نزّل APK",
+            apkBeta: "تحميل النسخة التجريبية (Android)",
             apkSoon: "تنزيل أندرويد — قريبًا",
             from: "متعمل لناس من",
             uni: "الجامعات",
@@ -1084,23 +1100,138 @@
           return v && String(v).indexOf("REPLACE") !== 0;
         }
 
+        // ---- Latest GitHub Release (auto-linked, no redeploy needed) ----
+        var release = null; // { url, version, size }
+        var RELEASES_PAGE = ok(cfg.githubRepo)
+          ? "https://github.com/" + cfg.githubRepo + "/releases"
+          : "";
+        function esc(t) {
+          return String(t).replace(/[&<>"']/g, function (c) {
+            return {
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[c];
+          });
+        }
+        function pickApk(assets) {
+          var apks = (assets || []).filter(function (a) {
+            return /\.apk$/i.test(a.name || "");
+          });
+          if (!apks.length) return null;
+          function find(re) {
+            return apks.filter(function (a) {
+              return re.test(a.name);
+            })[0];
+          }
+          return (
+            find(/^teamna\.apk$/i) ||
+            find(/arm64/i) ||
+            find(/universal/i) ||
+            apks[0]
+          );
+        }
+        function applyRelease(data) {
+          var a = pickApk(data.assets);
+          var u = a && a.browser_download_url;
+          if (!u || u.indexOf("https://github.com/") !== 0) return false;
+          release = {
+            url: u,
+            version: String(data.tag_name || ""),
+            size: a.size ? Math.round(a.size / 1048576) : 0,
+          };
+          return true;
+        }
+        function loadRelease() {
+          var isBeta = cfg.downloadChannel === "beta" || ok(cfg.betaApkUrl);
+          if (isBeta && ok(cfg.betaApkUrl)) {
+            release = {
+              url: cfg.betaApkUrl,
+              version: ok(cfg.betaVersion) ? cfg.betaVersion : "",
+              size: 0,
+            };
+          }
+          if (!ok(cfg.githubRepo)) return;
+          var key = isBeta && ok(cfg.betaVersion)
+            ? "teamna_release_beta_" + cfg.betaVersion
+            : "teamna_release_v1";
+          try {
+            var c = JSON.parse(sessionStorage.getItem(key) || "null");
+            if (c && Date.now() - c.t < 600000 && applyRelease(c.d)) {
+              render();
+              return;
+            }
+          } catch (e) {}
+          var apiUrl = isBeta && ok(cfg.betaVersion)
+            ? "https://api.github.com/repos/" +
+              cfg.githubRepo +
+              "/releases/tags/" +
+              encodeURIComponent(cfg.betaVersion)
+            : "https://api.github.com/repos/" +
+              cfg.githubRepo +
+              "/releases/latest";
+          fetch(apiUrl, { headers: { Accept: "application/vnd.github+json" } })
+            .then(function (r) {
+              if (r.status === 404) return null; // no release published yet
+              if (!r.ok) throw new Error("HTTP " + r.status);
+              return r.json();
+            })
+            .then(function (d) {
+              if (!d) return;
+              if (applyRelease(d)) {
+                try {
+                  sessionStorage.setItem(
+                    key,
+                    JSON.stringify({ t: Date.now(), d: d }),
+                  );
+                } catch (e) {}
+                render();
+              }
+            })
+            .catch(function () {
+              // API unreachable or rate-limited: use configured betaApkUrl/apkUrl or stable latest link.
+              if (!release && !cfg.apkUrl && !isBeta) {
+                release = {
+                  url:
+                    "https://github.com/" +
+                    cfg.githubRepo +
+                    "/releases/latest/download/teamna.apk",
+                  version: "",
+                  size: 0,
+                };
+                render();
+              }
+            });
+        }
+
         function buttons(s) {
+          var isBeta = cfg.downloadChannel === "beta" || ok(cfg.betaApkUrl);
+          var apk = isBeta && ok(cfg.betaApkUrl)
+            ? (release && release.url ? release.url : cfg.betaApkUrl)
+            : (release ? release.url : cfg.apkUrl);
           var h = "";
-          if (cfg.playUrl)
-            h += '<a class="btn" href="' + cfg.playUrl + '">Google Play</a>';
-          if (cfg.apkUrl)
+          if (ok(cfg.playUrl))
+            h += '<a class="btn" href="' + esc(cfg.playUrl) + '">Google Play</a>';
+          if (apk) {
+            var meta = "";
+            var ver = (release && release.version) || (isBeta ? cfg.betaVersion : "");
+            if (ver) meta += " · " + esc(ver);
+            if (release && release.size) meta += " · " + release.size + " MB";
+            var label = isBeta && s.apkBeta ? s.apkBeta : s.apk;
             h +=
               '<a class="btn' +
-              (cfg.playUrl ? " alt" : "") +
+              (ok(cfg.playUrl) ? " alt" : "") +
               '" href="' +
-              cfg.apkUrl +
-              '" download>⬇ ' +
-              s.apk +
+              esc(apk) +
+              '" download="teamna.apk" rel="noopener">⬇ ' +
+              label +
+              meta +
               "</a>";
-          if (!cfg.playUrl && !cfg.apkUrl)
+          }
+          if (!ok(cfg.playUrl) && !apk)
             h = '<a class="btn" aria-disabled="true">' + s.apkSoon + "</a>";
-          else if (!cfg.playUrl)
-            h += '<a class="btn alt" aria-disabled="true">' + s.play + "</a>";
           return h;
         }
 
@@ -1186,6 +1317,7 @@
             });
         };
         render();
+        loadRelease();
       })();
     </script>
   </body>

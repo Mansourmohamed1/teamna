@@ -33,6 +33,8 @@ class CreateTeamLoaded extends CreateTeamState {
   final String selectedDuration;
   final String selectedTerm;
   final bool requireExitHandoff;
+  final DateTime? recruitmentOpensAt;
+  final DateTime? recruitmentDeadline;
   final ProjectEntity? savedProject;
   final String? coverImageUrl;
   final String? localCoverImagePath;
@@ -59,6 +61,8 @@ class CreateTeamLoaded extends CreateTeamState {
     this.selectedDuration = '8 weeks',
     this.selectedTerm = 'Learning project',
     this.requireExitHandoff = true,
+    this.recruitmentOpensAt,
+    this.recruitmentDeadline,
     this.savedProject,
     this.coverImageUrl,
     this.localCoverImagePath,
@@ -145,6 +149,8 @@ class CreateTeamLoaded extends CreateTeamState {
     String? selectedDuration,
     String? selectedTerm,
     bool? requireExitHandoff,
+    DateTime? recruitmentOpensAt,
+    DateTime? recruitmentDeadline,
     ProjectEntity? savedProject,
     String? coverImageUrl,
     String? localCoverImagePath,
@@ -176,6 +182,8 @@ class CreateTeamLoaded extends CreateTeamState {
       selectedDuration: selectedDuration ?? this.selectedDuration,
       selectedTerm: selectedTerm ?? this.selectedTerm,
       requireExitHandoff: requireExitHandoff ?? this.requireExitHandoff,
+      recruitmentOpensAt: recruitmentOpensAt ?? this.recruitmentOpensAt,
+      recruitmentDeadline: recruitmentDeadline ?? this.recruitmentDeadline,
       savedProject: savedProject ?? this.savedProject,
       coverImageUrl: clearCoverImageUrl
           ? null

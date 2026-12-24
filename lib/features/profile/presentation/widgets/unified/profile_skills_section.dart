@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 
@@ -32,20 +31,22 @@ class ProfileSkillsSection extends StatelessWidget {
                   (skill) => Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: 11.w,
-                      vertical: 6.h,
+                      vertical: 5.h,
                     ),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? semantic.selected.withValues(alpha: 0.16)
-                          : AppColors.lightPurpleColor,
-                      borderRadius: BorderRadius.circular(10.r),
+                      color: semantic.selectedSurface,
+                      borderRadius: BorderRadius.circular(20.r),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: 0.14),
+                      ),
                     ),
                     child: Text(
                       skill,
                       style: TextStyle(
-                        fontSize: 12.sp,
+                        fontSize: 11.5.sp,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primaryColor,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ),

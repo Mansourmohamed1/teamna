@@ -1,9 +1,15 @@
+import '../../helpers/empty_chat_test_dependencies.dart';
+
+import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_inputs.dart';
+
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:t2mna/core/services/upload/media_upload_service.dart';
 import 'package:t2mna/features/leader_workspace/data/models/applicant_model.dart';
@@ -25,6 +31,7 @@ import 'package:t2mna/features/project_workspace/domain/usecase/workspace_manage
 import 'package:t2mna/features/project_workspace/presentation/cubit/project_workspace_cubit_cubit.dart';
 import 'package:t2mna/features/project_workspace/presentation/cubit/workspace_management_cubit.dart';
 import 'package:t2mna/features/project_workspace/presentation/pages/project_workspace_screen.dart';
+import 'package:t2mna/features/project_workspace/presentation/screens/member_details_screen.dart';
 import 'package:t2mna/features/project_workspace/presentation/screens/project_settings_screen.dart';
 import 'package:t2mna/features/project_workspace/presentation/screens/workspace_handoffs.dart';
 import 'package:t2mna/features/project_workspace/presentation/screens/workspace_team.dart';
@@ -63,13 +70,14 @@ class _FakeWorkspaceManagementRepo implements WorkspaceManagementRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   final membersCtrl = StreamController<List<ProjectMemberProfile>>.broadcast();
-  final appsCtrl =
-      StreamController<List<ProjectApplicationModel>>.broadcast();
+  final appsCtrl = StreamController<List<ProjectApplicationModel>>.broadcast();
   final handoffsCtrl = StreamController<List<WorkspaceHandoff>>.broadcast();
 
   Map<String, dynamic>? lastProjectUpdate;
   WorkspaceHandoff? lastCreatedHandoff;
   WorkspaceHandoffStatus? lastHandoffResponse;
+  bool failLeadershipUpdate = false;
+  bool failHandoffCreation = false;
 
   @override
   Future<String> createProjectInvitation({
@@ -80,6 +88,7 @@ class _FakeWorkspaceManagementRepo implements WorkspaceManagementRepository {
     String invitationType = 'general',
     int maxUses = 1,
     int expiresInDays = 7,
+    required String idempotencyKey,
   }) async => 'https://t2mna.app/invite?projectId=$projectId&inviteId=test';
 
   @override
@@ -117,7 +126,11 @@ class _FakeWorkspaceManagementRepo implements WorkspaceManagementRepository {
     required String memberId,
     required WorkspaceLeadershipRole leadershipRole,
     required Map<String, bool> permissions,
-  }) async {}
+  }) async {
+    if (failLeadershipUpdate) {
+      throw StateError('Permission update could not be saved.');
+    }
+  }
 
   @override
   Future<void> removeMember({
@@ -128,6 +141,9 @@ class _FakeWorkspaceManagementRepo implements WorkspaceManagementRepository {
 
   @override
   Future<String> createHandoff(WorkspaceHandoff handoff) async {
+    if (failHandoffCreation) {
+      throw StateError('Handoff could not be saved.');
+    }
     lastCreatedHandoff = handoff;
     return 'handoff-new';
   }
@@ -214,6 +230,7 @@ class _FakeTaskRepo implements TaskRepository {
     required String authorId,
     required String content,
     String? parentCommentId,
+    String? requestId,
   }) async {}
 
   @override
@@ -230,25 +247,46 @@ class _FakeTaskRepo implements TaskRepository {
   }
 
   @override
-  Future<void> reviewSubmission({required String projectId, required String taskId, required String submissionId, required String reviewerId, required bool approved, String? comment}) {
+  Future<void> reviewSubmission({
+    required String projectId,
+    required String taskId,
+    required String submissionId,
+    required String reviewerId,
+    required bool approved,
+    String? comment,
+  }) {
     // TODO: implement reviewSubmission
     throw UnimplementedError();
   }
 
   @override
-  Future<void> submitTaskForReview({required String projectId, required String taskId, required String userId, required String notes, required List<TaskAttachmentModel> attachments}) {
+  Future<void> submitTaskForReview({
+    required String projectId,
+    required String taskId,
+    required String userId,
+    required String submissionId,
+    required String notes,
+    required List<TaskAttachmentModel> attachments,
+  }) {
     // TODO: implement submitTaskForReview
     throw UnimplementedError();
   }
 
   @override
-  Future<String> uploadSubmissionAttachment({required File file, required UploadFileType fileType, void Function(double progress)? onProgress}) {
+  Future<String> uploadSubmissionAttachment({
+    required File file,
+    required UploadFileType fileType,
+    void Function(double progress)? onProgress,
+  }) {
     // TODO: implement uploadSubmissionAttachment
     throw UnimplementedError();
   }
 
   @override
-  Stream<List<TaskSubmissionModel>> watchSubmissions(String projectId, String taskId) {
+  Stream<List<TaskSubmissionModel>> watchSubmissions(
+    String projectId,
+    String taskId,
+  ) {
     // TODO: implement watchSubmissions
     throw UnimplementedError();
   }
@@ -287,6 +325,7 @@ ProjectWorkspaceModel _sampleProject({
   String id = 'proj_1',
   String name = 'Campus Carpool',
   String createdByUserId = 'leader_1',
+  String status = 'published',
   bool leaderIsMemberOnly = false,
 }) {
   return ProjectWorkspaceModel(
@@ -295,7 +334,7 @@ ProjectWorkspaceModel _sampleProject({
     projectUrl: 'https://t2mna.app/p/carpool',
     problemStatement: 'Daily campus ride sharing for university students.',
     domainId: 'transport',
-    status: 'published',
+    status: status,
     createdByUserId: createdByUserId,
     techStack: const ['Flutter', 'Firebase', 'BLoC'],
     totalOpenSeats: 2,
@@ -395,12 +434,18 @@ Widget _wrap({
   required Widget child,
   Size size = const Size(375, 812),
   TextDirection direction = TextDirection.ltr,
+  Locale locale = const Locale('en'),
 }) {
   return ScreenUtilInit(
     designSize: size,
     minTextAdapt: true,
-    builder: (_, _) => MaterialApp(
-      home: Directionality(textDirection: direction, child: child),
+    builder: (_, _) => ToastificationWrapper(
+      child: MaterialApp(
+        locale: locale,
+        supportedLocales: const [Locale('en'), Locale('ar')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Directionality(textDirection: direction, child: child),
+      ),
     ),
   );
 }
@@ -415,6 +460,8 @@ void _setViewport(WidgetTester tester, Size size) {
 }
 
 void main() {
+  setUp(registerEmptyChatDependencies);
+  tearDown(unregisterEmptyChatDependencies);
   testWidgets(
     'ProjectWorkspaceScreen shows skeleton, project cards with real task progress, and filters',
     (tester) async {
@@ -452,6 +499,11 @@ void main() {
           createdByUserId: 'other_leader',
           leaderIsMemberOnly: true,
         ),
+        _sampleProject(
+          id: 'proj_3',
+          name: 'Archived Hackathon',
+          status: 'archived',
+        ),
       ]);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
@@ -467,14 +519,165 @@ void main() {
       );
       expect(find.text('Study Buddy'), findsOneWidget);
 
+      await tester.tap(find.text('Archived'));
+      await tester.pumpAndSettle();
+      expect(find.text('Archived Hackathon'), findsOneWidget);
+      expect(find.text('Campus Carpool'), findsNothing);
+
+      await tester.tap(find.text('Active'));
+      await tester.pumpAndSettle();
+      expect(find.text('Campus Carpool'), findsOneWidget);
+
       await tester.tap(find.text('Leading'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Campus Carpool'), findsOneWidget);
       expect(find.text('Study Buddy'), findsNothing);
 
-      await cubit.close();
+      unawaited(cubit.close());
       repo.dispose();
+    },
+  );
+
+  testWidgets(
+    'Co-leader access sheet keeps permission edits open when saving fails',
+    (tester) async {
+      _setViewport(tester, const Size(375, 812));
+      final repository = _FakeWorkspaceManagementRepo()
+        ..failLeadershipUpdate = true;
+      final cubit = WorkspaceManagementCubit(
+        WorkspaceManagementUseCases(repository),
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          child: BlocProvider.value(
+            value: cubit,
+            child: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => BlocProvider.value(
+                        value: cubit,
+                        child: CoLeaderAccessSheet(
+                          member: _sampleMembers().last,
+                          project: _sampleProject(),
+                          actorId: 'leader_1',
+                        ),
+                      ),
+                    ),
+                    child: const Text('Open access'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open access'));
+      await tester.pumpAndSettle();
+      expect(find.text('Co-leader Access'), findsOneWidget);
+
+      await tester.tap(find.text('Save Access'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Co-leader Access'), findsOneWidget);
+      expect(
+        find.textContaining('Permission update could not be saved.'),
+        findsOneWidget,
+      );
+      expect(find.text('Open access'), findsOneWidget);
+
+      unawaited(cubit.close());
+      repository.dispose();
+    },
+  );
+
+  testWidgets(
+    'Co-leader access sheet localizes permission controls in Arabic',
+    (tester) async {
+      _setViewport(tester, const Size(375, 812));
+      final repository = _FakeWorkspaceManagementRepo();
+      final cubit = WorkspaceManagementCubit(
+        WorkspaceManagementUseCases(repository),
+      );
+      final developer = _sampleMembers().last;
+      final coLeader = ProjectMemberProfile(
+        membership: developer.membership,
+        userId: developer.userId,
+        profile: developer.profile,
+        leadershipRole: WorkspaceLeadershipRole.coLeader,
+        permissions: const {'manageTasks': true},
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          locale: const Locale('ar'),
+          direction: TextDirection.rtl,
+          child: BlocProvider.value(
+            value: cubit,
+            child: Scaffold(
+              body: CoLeaderAccessSheet(
+                member: coLeader,
+                project: _sampleProject(),
+                actorId: 'leader_1',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('صلاحيات القائد المشارك'), findsOneWidget);
+      expect(find.text('صلاحيات مساحة العمل'), findsOneWidget);
+      expect(find.text('إدارة المهام'), findsOneWidget);
+      expect(find.text('حفظ الصلاحيات'), findsOneWidget);
+
+      unawaited(cubit.close());
+      repository.dispose();
+    },
+  );
+
+  testWidgets(
+    'WorkspaceTeam invitation includes copy, native share, and WhatsApp actions',
+    (tester) async {
+      _setViewport(tester, const Size(390, 844));
+      final repository = _FakeWorkspaceManagementRepo();
+      final cubit = WorkspaceManagementCubit(
+        WorkspaceManagementUseCases(repository),
+      )..watchWorkspace('proj_1');
+
+      await tester.pumpWidget(
+        _wrap(
+          child: BlocProvider.value(
+            value: cubit,
+            child: Scaffold(
+              body: WorkspaceTeam(
+                project: _sampleProject(),
+                currentUserId: 'leader_1',
+              ),
+            ),
+          ),
+        ),
+      );
+      repository.membersCtrl.add(_sampleMembers());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Invite'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Generate Link'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Copy Link'), findsOneWidget);
+      expect(find.text('Share'), findsOneWidget);
+      expect(find.text('WhatsApp'), findsOneWidget);
+
+      unawaited(cubit.close());
+      repository.dispose();
     },
   );
 
@@ -535,7 +738,7 @@ void main() {
       expect(find.text('Manage Co-leader Access'), findsNothing);
       expect(find.text('Remove from Project'), findsNothing);
 
-      await mgmtCubit.close();
+      unawaited(mgmtCubit.close());
       mgmtRepo.dispose();
     },
   );
@@ -557,9 +760,8 @@ void main() {
               project: _sampleProject(),
               canManageApplications: true,
               applicationCubit: appCubit,
-              profileCubitBuilder: () => UserProfileCubit(
-                useCase: GetUserProfileUseCase(leaderRepo),
-              ),
+              profileCubitBuilder: () =>
+                  UserProfileCubit(useCase: GetUserProfileUseCase(leaderRepo)),
             ),
           ),
         ),
@@ -597,13 +799,23 @@ void main() {
 
       expect(find.text('Excited to build the mobile app!'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('Accepted').first);
-      await tester.tap(find.text('Accepted').first);
+      final statusFilters = find.byType(WorkspaceFilterPillBar<String>);
+      final acceptedFilter = find.descendant(
+        of: statusFilters,
+        matching: find.text('Accepted'),
+      );
+      await tester.drag(statusFilters, const Offset(-180, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(acceptedFilter);
       await tester.pumpAndSettle();
       expect(find.text('I love QA.'), findsOneWidget);
       expect(find.text('Excited to build the mobile app!'), findsNothing);
 
-      await tester.tap(find.text('Pending').first);
+      await tester.drag(statusFilters, const Offset(180, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: statusFilters, matching: find.text('Pending')),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Excited to build the mobile app!'));
       await tester.pumpAndSettle();
@@ -611,7 +823,7 @@ void main() {
       expect(find.text('Applicant Profile'), findsOneWidget);
       expect(find.text('Project Pitch'), findsOneWidget);
 
-      await appCubit.close();
+      unawaited(appCubit.close());
       leaderRepo.dispose();
     },
   );
@@ -667,7 +879,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Please add a task title to continue.'), findsOneWidget);
 
-      await taskCubit.close();
+      unawaited(taskCubit.close());
       taskRepo.dispose();
     },
   );
@@ -745,6 +957,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Handoff Details'), findsOneWidget);
       expect(find.text('Onboarding UI'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Handoff Details'))).pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('New'));
+      await tester.pumpAndSettle();
+      final handoffFields = find.byType(TextField);
+      expect(handoffFields, findsNWidgets(2));
+      await tester.enterText(handoffFields.at(0), 'Transfer API work');
+      await tester.enterText(
+        handoffFields.at(1),
+        'The endpoint is ready; please review the open PR.',
+      );
+      mgmtRepo.failHandoffCreation = true;
+      await tester.tap(find.text('Submit Handoff'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Handoff could not be saved.'),
+        findsOneWidget,
+      );
+      expect(find.text('Transfer API work'), findsOneWidget);
+
+      mgmtRepo.failHandoffCreation = false;
+      await tester.tap(find.text('Submit Handoff'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(mgmtRepo.lastCreatedHandoff?.title, 'Transfer API work');
+      expect(
+        mgmtRepo.lastCreatedHandoff?.description,
+        'The endpoint is ready; please review the open PR.',
+      );
+      expect(find.text('New Handoff'), findsNothing);
+      expect(find.text('Handoff submitted.'), findsOneWidget);
 
       await tester.pumpWidget(
         _wrap(
@@ -764,14 +1008,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Project Settings'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ListView), findsOneWidget);
+      final settingsScroll = find
+          .descendant(
+            of: find.byType(ProjectSettingsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       await tester.scrollUntilVisible(
-        find.text('Request to Leave Project'),
+        find.text('Commitment & timeline'),
         200,
+        scrollable: settingsScroll,
       );
-      expect(find.text('Request to Leave Project'), findsOneWidget);
+      expect(find.text('Commitment & timeline'), findsOneWidget);
 
-      await taskCubit.close();
-      await mgmtCubit.close();
+      unawaited(taskCubit.close());
+      unawaited(mgmtCubit.close());
       mgmtRepo.dispose();
       taskRepo.dispose();
     },

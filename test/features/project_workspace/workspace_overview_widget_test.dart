@@ -1,3 +1,5 @@
+import '../../helpers/empty_chat_test_dependencies.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -135,6 +137,7 @@ class _TestManagementRepository implements WorkspaceManagementRepository {
     String invitationType = 'general',
     int maxUses = 1,
     int expiresInDays = 7,
+    required String idempotencyKey,
   }) async => 'https://t2mna.app/invite?projectId=$projectId&inviteId=test';
 
   @override
@@ -269,6 +272,7 @@ class _TestTaskRepository implements TaskRepository {
     required String authorId,
     required String content,
     String? parentCommentId,
+    String? requestId,
   }) async {}
 
   @override
@@ -279,25 +283,46 @@ class _TestTaskRepository implements TaskRepository {
   }) async {}
 
   @override
-  Future<void> reviewSubmission({required String projectId, required String taskId, required String submissionId, required String reviewerId, required bool approved, String? comment}) {
+  Future<void> reviewSubmission({
+    required String projectId,
+    required String taskId,
+    required String submissionId,
+    required String reviewerId,
+    required bool approved,
+    String? comment,
+  }) {
     // TODO: implement reviewSubmission
     throw UnimplementedError();
   }
 
   @override
-  Future<void> submitTaskForReview({required String projectId, required String taskId, required String userId, required String notes, required List<TaskAttachmentModel> attachments}) {
+  Future<void> submitTaskForReview({
+    required String projectId,
+    required String taskId,
+    required String userId,
+    required String submissionId,
+    required String notes,
+    required List<TaskAttachmentModel> attachments,
+  }) {
     // TODO: implement submitTaskForReview
     throw UnimplementedError();
   }
 
   @override
-  Future<String> uploadSubmissionAttachment({required File file, required UploadFileType fileType, void Function(double progress)? onProgress}) {
+  Future<String> uploadSubmissionAttachment({
+    required File file,
+    required UploadFileType fileType,
+    void Function(double progress)? onProgress,
+  }) {
     // TODO: implement uploadSubmissionAttachment
     throw UnimplementedError();
   }
 
   @override
-  Stream<List<TaskSubmissionModel>> watchSubmissions(String projectId, String taskId) {
+  Stream<List<TaskSubmissionModel>> watchSubmissions(
+    String projectId,
+    String taskId,
+  ) {
     // TODO: implement watchSubmissions
     throw UnimplementedError();
   }
@@ -380,6 +405,8 @@ Widget _wrapScreen({
 }
 
 void main() {
+  setUp(registerEmptyChatDependencies);
+  tearDown(unregisterEmptyChatDependencies);
   testWidgets('shows loading skeleton, error retry, and empty state', (
     tester,
   ) async {
@@ -407,7 +434,9 @@ void main() {
         term: 'learning',
         weeklyHours: 8,
       ),
-      members: const {'leader_1': ProjectMemberModel(userId: 'leader_1', role: 'leader')},
+      members: const {
+        'leader_1': ProjectMemberModel(userId: 'leader_1', role: 'leader'),
+      },
       requiredRoles: const {},
     );
 
@@ -446,7 +475,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Campus Carpool'), findsOneWidget);
+    expect(find.text('About the project'), findsOneWidget);
     expect(find.text('0%'), findsWidgets);
     await tester.dragUntilVisible(
       find.text('No recent activity yet'),
@@ -457,7 +486,7 @@ void main() {
     expect(find.text('No recent activity yet'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await cubit.close();
+    unawaited(cubit.close());
     repo.dispose();
   });
 
@@ -521,9 +550,8 @@ void main() {
             workspaceCubit: workspaceCubit,
             taskCubit: taskCubit,
             applicationCubit: applicationCubit,
-            profileCubitBuilder: () => UserProfileCubit(
-              useCase: GetUserProfileUseCase(leaderRepo),
-            ),
+            profileCubitBuilder: () =>
+                UserProfileCubit(useCase: GetUserProfileUseCase(leaderRepo)),
             currentUserId: 'leader_1',
           ),
         ),
@@ -553,10 +581,10 @@ void main() {
       expect(find.text('Flutter Developer'), findsWidgets);
 
       await tester.pumpWidget(const SizedBox.shrink());
-      await applicationCubit.close();
-      await cubit.close();
-      await workspaceCubit.close();
-      await taskCubit.close();
+      unawaited(applicationCubit.close());
+      unawaited(cubit.close());
+      unawaited(workspaceCubit.close());
+      unawaited(taskCubit.close());
       repo.dispose();
     },
   );
@@ -619,6 +647,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));
 
+      await tester.drag(find.byType(WorkspaceOverview), const Offset(0, -300));
+      await tester.pumpAndSettle();
       expect(find.text('Your Task Progress'), findsOneWidget);
       expect(find.text('Project Contribution'), findsOneWidget);
       expect(find.textContaining('Applications'), findsNothing);
@@ -627,9 +657,9 @@ void main() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
 
-      await cubit.close();
-      await workspaceCubit.close();
-      await taskCubit.close();
+      unawaited(cubit.close());
+      unawaited(workspaceCubit.close());
+      unawaited(taskCubit.close());
       repo.dispose();
     },
   );

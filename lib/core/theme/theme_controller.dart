@@ -13,6 +13,30 @@ class ThemeController extends ChangeNotifier {
   AppThemePreference _preference = AppThemePreference.system;
 
   AppThemePreference get preference => _preference;
+  double get textScale => _cache.textScale;
+  bool get boldText => _cache.boldText;
+  bool get highContrast => _cache.highContrast;
+  bool get reduceMotion => _cache.reduceMotion;
+
+  Future<void> setTextScale(double value) async {
+    await _cache.setTextScale(value.clamp(0.85, 1.3).toDouble());
+    notifyListeners();
+  }
+
+  Future<void> setBoldText(bool value) async {
+    await _cache.setBoldText(value);
+    notifyListeners();
+  }
+
+  Future<void> setHighContrast(bool value) async {
+    await _cache.setHighContrast(value);
+    notifyListeners();
+  }
+
+  Future<void> setReduceMotion(bool value) async {
+    await _cache.setReduceMotion(value);
+    notifyListeners();
+  }
 
   ThemeMode get themeMode {
     switch (_preference) {

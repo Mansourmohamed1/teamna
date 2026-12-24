@@ -23,6 +23,8 @@ class ProjectEntity {
   final String status; // 'published' or 'draft'
   final String? projectUrl;
   final String? coverImageUrl;
+  final DateTime? recruitmentOpensAt;
+  final DateTime? recruitmentDeadline;
 
   const ProjectEntity({
     this.id,
@@ -46,6 +48,8 @@ class ProjectEntity {
     required this.status,
     this.projectUrl,
     this.coverImageUrl,
+    this.recruitmentOpensAt,
+    this.recruitmentDeadline,
   });
 
   int get totalOpenSeats => roles.fold(0, (sum, role) => sum + role.count);

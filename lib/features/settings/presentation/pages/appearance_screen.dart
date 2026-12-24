@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:t2mna/core/di/service_locator.dart';
 import 'package:t2mna/core/theme/theme_controller.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 
 import '../theme/appearance_colors.dart';
 import '../widgets/appearance_theme_selector.dart';
@@ -15,11 +16,11 @@ class AppearanceScreen extends StatefulWidget {
 }
 
 class _AppearanceScreenState extends State<AppearanceScreen> {
-  double _textScale = 1.0;
-
-  bool _enhancedContrast = false;
-  bool _boldText = false;
-  bool _reduceMotion = false;
+  ThemeController get _controller => sl<ThemeController>();
+  double get _textScale => _controller.textScale;
+  bool get _enhancedContrast => _controller.highContrast;
+  bool get _boldText => _controller.boldText;
+  bool get _reduceMotion => _controller.reduceMotion;
 
   AppearanceTheme get _selectedTheme {
     switch (sl<ThemeController>().preference) {
@@ -46,9 +47,10 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: AppearanceColors.background(context),
-      body: SafeArea(
+    return TeamnaHomeBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
         child: Column(
           children: [
             _buildHeader(context),
@@ -67,7 +69,9 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                     AppearanceTextScale(
                       value: _textScale,
                       onChanged: (value) {
-                        setState(() => _textScale = value);
+                        _controller.setTextScale(value).then((_) {
+                          if (mounted) setState(() {});
+                        });
                       },
                       isDark: isDark,
                     ),
@@ -78,13 +82,19 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                       boldText: _boldText,
                       reduceMotion: _reduceMotion,
                       onEnhancedContrastChanged: (value) {
-                        setState(() => _enhancedContrast = value);
+                        _controller.setHighContrast(value).then((_) {
+                          if (mounted) setState(() {});
+                        });
                       },
                       onBoldTextChanged: (value) {
-                        setState(() => _boldText = value);
+                        _controller.setBoldText(value).then((_) {
+                          if (mounted) setState(() {});
+                        });
                       },
                       onReduceMotionChanged: (value) {
-                        setState(() => _reduceMotion = value);
+                        _controller.setReduceMotion(value).then((_) {
+                          if (mounted) setState(() {});
+                        });
                       },
                     ),
                   ],
@@ -93,6 +103,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

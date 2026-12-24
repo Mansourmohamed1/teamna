@@ -1,16 +1,19 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:t2mna/core/constants/app_design.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
+import 'package:t2mna/features/home/presentation/widgets/teamna_home_background.dart';
 import 'package:t2mna/core/theme/app_theme.dart';
 import 'package:t2mna/features/project_workspace/data/models/project_workspace.dart';
 import 'package:t2mna/features/project_workspace/data/models/workspace_member.dart';
 import 'package:t2mna/features/project_workspace/presentation/widgets/design_system/workspace_ui.dart';
 import 'package:t2mna/features/task_management/data/models/project_task_model.dart';
 import 'package:t2mna/features/task_management/data/models/task_submission_model.dart';
+import 'package:t2mna/features/task_management/domain/task_status_policy.dart';
 import 'package:t2mna/features/task_management/data/repositories/task_repository_impl.dart';
 import 'package:t2mna/features/task_management/domain/usecases/task_usecases.dart';
 import 'package:t2mna/features/task_management/presentation/widgets/task_form_sheet.dart';
@@ -23,6 +26,7 @@ class TaskDetailScreen extends StatefulWidget {
     required this.project,
     required this.task,
     required this.canManage,
+    this.canAssign = false,
     this.members = const [],
     this.currentUserId,
     this.useCases,
@@ -31,6 +35,7 @@ class TaskDetailScreen extends StatefulWidget {
   final ProjectWorkspaceModel project;
   final ProjectTaskModel task;
   final bool canManage;
+  final bool canAssign;
   final List<ProjectMemberProfile> members;
   final String? currentUserId;
   final TaskUseCases? useCases;
@@ -50,12 +55,16 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   StreamSubscription<List<TaskSubmissionModel>>? _submissionsSubscription;
 
   final _commentController = TextEditingController();
+  String? _pendingCommentRequestId;
+  String? _pendingCommentDraft;
   List<TaskCommentModel> _comments = const [];
   List<TaskActivityModel> _activity = const [];
   List<ProjectTaskModel> _subtasks = const [];
   List<TaskSubmissionModel> _submissions = const [];
   String? _error;
+  final _streamErrors = <String, String>{};
   bool _submitting = false;
+  bool _modalOpen = false;
 
   String get _userId =>
       widget.currentUserId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
@@ -65,27 +74,51 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _subscribe();
+  }
+
+  void _subscribe() {
+    _commentsSubscription?.cancel();
+    _activitySubscription?.cancel();
+    _tasksSubscription?.cancel();
+    _submissionsSubscription?.cancel();
     _commentsSubscription = _useCases
         .watchComments(widget.project.id, _task.id)
         .listen((items) {
-          if (mounted) setState(() => _comments = items);
-        }, onError: _setError);
+          if (mounted) {
+            setState(() {
+              _comments = items;
+              _streamErrors.remove('comments');
+            });
+          }
+        }, onError: (Object error) => _setStreamError('comments', error));
     _activitySubscription = _useCases
         .watchActivity(widget.project.id, _task.id)
         .listen((items) {
-          if (mounted) setState(() => _activity = items);
-        }, onError: _setError);
+          if (mounted) {
+            setState(() {
+              _activity = items;
+              _streamErrors.remove('activity');
+            });
+          }
+        }, onError: (Object error) => _setStreamError('activity', error));
     _submissionsSubscription = _useCases
         .watchSubmissions(widget.project.id, _task.id)
         .listen((items) {
-          if (mounted) setState(() => _submissions = items);
-        }, onError: _setError);
+          if (mounted) {
+            setState(() {
+              _submissions = items;
+              _streamErrors.remove('submissions');
+            });
+          }
+        }, onError: (Object error) => _setStreamError('submissions', error));
     _tasksSubscription = _useCases.watchTasks(widget.project.id).listen((
       tasks,
     ) {
       if (!mounted) return;
       final refreshed = tasks.where((t) => t.id == _task.id).toList();
       setState(() {
+        _streamErrors.remove('tasks');
         if (refreshed.isNotEmpty) {
           _task = refreshed.first;
         }
@@ -93,10 +126,14 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             .where((task) => task.parentTaskId == _task.id)
             .toList();
       });
-    }, onError: _setError);
+    }, onError: (Object error) => _setStreamError('tasks', error));
   }
 
-  void _setError(Object error, [StackTrace? stackTrace]) {
+  void _setStreamError(String source, Object error) {
+    if (mounted) setState(() => _streamErrors[source] = error.toString());
+  }
+
+  void _setError(Object error) {
     if (mounted) setState(() => _error = error.toString());
   }
 
@@ -118,13 +155,14 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         .where((t) => t.status == ProjectTaskStatus.done)
         .length;
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
+    return TeamnaHomeBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: Text(
           'Task Details',
           style: WorkspaceTokens.headingStyle(
             context: context,
@@ -150,398 +188,137 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           SizedBox(width: 6.w),
         ],
       ),
-      body: _error != null
-          ? Padding(
-              padding: EdgeInsets.all(AppDesign.padding),
-              child: Center(
-                child: WorkspaceErrorState(
-                  title: 'Something Went Wrong',
-                  message: _error!,
-                  onRetry: () => setState(() => _error = null),
-                ),
+      body: Column(
+        children: [
+          if (_streamErrors.isNotEmpty)
+            MaterialBanner(
+              content: const Text(
+                'Some task information could not be refreshed.',
               ),
-            )
-          : Column(
+              actions: [
+                TextButton(onPressed: _subscribe, child: const Text('Retry')),
+              ],
+            ),
+          if (_error != null)
+            MaterialBanner(
+              content: Text(_error!),
+              actions: [
+                TextButton(
+                  onPressed: () => setState(() => _error = null),
+                  child: const Text('Dismiss'),
+                ),
+              ],
+            ),
+          if (_submitting) const LinearProgressIndicator(minHeight: 2),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                AppDesign.padding,
+                8.h,
+                AppDesign.padding,
+                24.h,
+              ),
               children: [
-                if (_submitting) const LinearProgressIndicator(minHeight: 2),
-                Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.fromLTRB(
-                      AppDesign.padding,
-                      8.h,
-                      AppDesign.padding,
-                      24.h,
-                    ),
+                _TaskIdentityHero(task: _task),
+                SizedBox(height: 14.h),
+                TaskSubmissionSection(
+                  projectId: widget.project.id,
+                  task: _task,
+                  submissions: _submissions,
+                  currentUserId: _userId,
+                  canManage: widget.canManage,
+                  useCases: _useCases,
+                ),
+                SizedBox(height: 14.h),
+                WorkspaceSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _TaskIdentityHero(task: _task),
+                      const WorkspaceSectionHeader(title: 'Workflow Status'),
                       SizedBox(height: 14.h),
-                      TaskSubmissionSection(
-                        projectId: widget.project.id,
-                        task: _task,
-                        submissions: _submissions,
-                        currentUserId: _userId,
-                        canManage: widget.canManage,
-                        useCases: _useCases,
-                      ),
-                      SizedBox(height: 14.h),
-                      WorkspaceSurface(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const WorkspaceSectionHeader(
-                              title: 'Workflow Status',
-                            ),
-                            SizedBox(height: 14.h),
-                            _TaskLifecycleStepper(status: _task.status),
-                            if (_canChangeStatus) ...[
-                              SizedBox(height: 16.h),
-                              Divider(
-                                height: 1,
-                                color: context.appColors.border,
-                              ),
-                              SizedBox(height: 12.h),
-                              Text(
-                                'Change status',
-                                style: WorkspaceTokens.captionStyle(
+                      _TaskLifecycleStepper(status: _task.status),
+                      if (_canChangeStatus &&
+                          TaskStatusPolicy.availableStatuses(
+                            canManage: widget.canManage,
+                            currentStatus: _task.status,
+                          ).isNotEmpty) ...[
+                        SizedBox(height: 16.h),
+                        Divider(height: 1, color: context.appColors.border),
+                        SizedBox(height: 12.h),
+                        Text(
+                          'Change status',
+                          style: WorkspaceTokens.captionStyle(
+                            context: context,
+                            color: Theme.of(context).colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: 8.h),
+                        Wrap(
+                          spacing: 7.w,
+                          runSpacing: 7.h,
+                          children:
+                              TaskStatusPolicy.availableStatuses(
+                                canManage: widget.canManage,
+                                currentStatus: _task.status,
+                              ).map((s) {
+                                final active = _task.status == s;
+                                final color = TaskVisuals.statusColor(s);
+                                final soft = TaskVisuals.statusSoftColor(
+                                  s,
                                   context: context,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(height: 8.h),
-                              Wrap(
-                                spacing: 7.w,
-                                runSpacing: 7.h,
-                                children: ProjectTaskStatus.values
-                                    .where(
-                                      (s) =>
-                                          widget.canManage ||
-                                          s != ProjectTaskStatus.done,
-                                    )
-                                    .map((s) {
-                                      final active = _task.status == s;
-                                      final color = TaskVisuals.statusColor(s);
-                                      final soft = TaskVisuals.statusSoftColor(
-                                        s,
-                                        context: context,
-                                      );
-                                      return Material(
-                                        color: Colors.transparent,
-                                        child: InkWell(
-                                          onTap: _submitting || active
-                                              ? null
-                                              : () => _changeStatus(s),
-                                          borderRadius: BorderRadius.circular(
-                                            11.r,
-                                          ),
-                                          child: AnimatedContainer(
-                                            duration:
-                                                WorkspaceTokens.fastDuration,
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: 11.w,
-                                              vertical: 7.h,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: active
-                                                  ? soft
-                                                  : WorkspaceTokens
-                                                        .softSurfaceTint,
-                                              borderRadius:
-                                                  BorderRadius.circular(11.r),
-                                              border: Border.all(
-                                                color: active
-                                                    ? color
-                                                    : context.appColors.border,
-                                                width: active ? 1.4 : 1,
-                                              ),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  TaskVisuals.statusIcon(s),
-                                                  size: 14.sp,
-                                                  color: active
-                                                      ? color
-                                                      : Theme.of(context)
-                                                            .colorScheme
-                                                            .onSurfaceVariant,
-                                                ),
-                                                SizedBox(width: 5.w),
-                                                Text(
-                                                  TaskVisuals.statusLabel(s),
-                                                  style:
-                                                      WorkspaceTokens.captionStyle(
-                                                        context: context,
-                                                        color: active
-                                                            ? color
-                                                            : AppColors
-                                                                  .textColor,
-                                                        fontWeight: active
-                                                            ? FontWeight.w700
-                                                            : FontWeight.w500,
-                                                        fontSize: 11.5.sp,
-                                                      ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    })
-                                    .toList(),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 14.h),
-                      TaskSubmissionSection(
-                        projectId: widget.project.id,
-                        task: _task,
-                        submissions: _submissions,
-                        currentUserId: _userId,
-                        canManage: widget.canManage,
-                        useCases: _useCases,
-                      ),
-                      SizedBox(height: 14.h),
-                      WorkspaceSurface(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const WorkspaceSectionHeader(title: 'Description'),
-                            SizedBox(height: 10.h),
-                            Text(
-                              _task.description.trim().isEmpty
-                                  ? 'No description has been added yet.'
-                                  : _task.description.trim(),
-                              style: WorkspaceTokens.bodyStyle(
-                                context: context,
-                                color: _task.description.trim().isEmpty
-                                    ? Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant
-                                    : Theme.of(context).colorScheme.onSurface,
-                                fontSize: 13.5.sp,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 14.h),
-                      TaskSubmissionSection(
-                        projectId: widget.project.id,
-                        task: _task,
-                        submissions: _submissions,
-                        currentUserId: _userId,
-                        canManage: widget.canManage,
-                        useCases: _useCases,
-                      ),
-                      SizedBox(height: 14.h),
-                      WorkspaceSurface(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const WorkspaceSectionHeader(
-                              title: 'People & Schedule',
-                            ),
-                            SizedBox(height: 12.h),
-                            _PeoplePropertyRow(
-                              label: 'Assignee',
-                              member: assignee,
-                              fallbackName: _memberLabel(_task.assigneeId),
-                              onTap: widget.canManage ? _changeAssignee : null,
-                            ),
-                            SizedBox(height: 10.h),
-                            _PeoplePropertyRow(
-                              label: 'Reporter',
-                              member: reporter,
-                              fallbackName: _memberLabel(_task.reporterId),
-                            ),
-                            SizedBox(height: 10.h),
-                            Divider(height: 1, color: context.appColors.border),
-                            SizedBox(height: 10.h),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 16.sp,
-                                  color: TaskVisuals.isTaskOverdue(_task)
-                                      ? AppColors.redColor
-                                      : AppColors.primaryColor,
-                                ),
-                                SizedBox(width: 9.w),
-                                Expanded(
-                                  child: Text(
-                                    'Due date',
-                                    style: WorkspaceTokens.captionStyle(
-                                      context: context,
-                                      fontSize: 12.5.sp,
-                                    ),
-                                  ),
-                                ),
-                                if (_task.dueDate == null)
-                                  Text(
-                                    'No due date',
-                                    style: WorkspaceTokens.captionStyle(
-                                      context: context,
-                                      fontSize: 12.5.sp,
-                                    ),
-                                  )
-                                else
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        WorkspaceTokens.formatShortDate(
-                                          _task.dueDate!,
-                                        ),
-                                        style: WorkspaceTokens.captionStyle(
-                                          context: context,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 12.5.sp,
-                                        ),
-                                      ),
-                                      if (TaskVisuals.isTaskOverdue(_task)) ...[
-                                        SizedBox(width: 6.w),
-                                        const WorkspaceStatusBadge(
-                                          label: 'Overdue',
-                                          color: AppColors.redColor,
-                                          backgroundColor:
-                                              AppColors.lighRedColor,
-                                          compact: true,
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 14.h),
-                      TaskSubmissionSection(
-                        projectId: widget.project.id,
-                        task: _task,
-                        submissions: _submissions,
-                        currentUserId: _userId,
-                        canManage: widget.canManage,
-                        useCases: _useCases,
-                      ),
-                      SizedBox(height: 14.h),
-                      WorkspaceSurface(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            WorkspaceSectionHeader(
-                              title: 'Subtasks',
-                              subtitle: _subtasks.isEmpty
-                                  ? 'Break work into smaller deliverables'
-                                  : '$completedSubtasks of ${_subtasks.length} completed',
-                              count: _subtasks.length,
-                              actionLabel: widget.canManage ? 'Add' : null,
-                              onActionTap: widget.canManage && !_submitting
-                                  ? _createSubtask
-                                  : null,
-                            ),
-                            if (_subtasks.isNotEmpty) ...[
-                              SizedBox(height: 10.h),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                  WorkspaceTokens.pillRadius,
-                                ),
-                                child: LinearProgressIndicator(
-                                  minHeight: 6.h,
-                                  value: completedSubtasks / _subtasks.length,
-                                  backgroundColor:
-                                      context.appColors.selectedSurface,
-                                  valueColor: const AlwaysStoppedAnimation(
-                                    AppColors.greenColor,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: 12.h),
-                              ..._subtasks.map((subtask) {
-                                final done =
-                                    subtask.status == ProjectTaskStatus.done;
-                                final subAssignee = TaskVisuals.findMember(
-                                  widget.members,
-                                  subtask.assigneeId,
                                 );
-                                return Padding(
-                                  padding: EdgeInsets.only(bottom: 8.h),
+                                return Material(
+                                  color: Colors.transparent,
                                   child: InkWell(
-                                    onTap: _submitting
+                                    onTap: _submitting || active
                                         ? null
-                                        : () => _changeSubtaskStatus(
-                                            subtask,
-                                            !done,
-                                          ),
-                                    borderRadius: BorderRadius.circular(13.r),
-                                    child: Container(
+                                        : () => _changeStatus(s),
+                                    borderRadius: BorderRadius.circular(11.r),
+                                    child: AnimatedContainer(
+                                      duration: WorkspaceTokens.fastDuration,
                                       padding: EdgeInsets.symmetric(
-                                        horizontal: 12.w,
-                                        vertical: 10.h,
+                                        horizontal: 11.w,
+                                        vertical: 7.h,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: WorkspaceTokens.softSurfaceTint,
+                                        color: active
+                                            ? soft
+                                            : WorkspaceTokens.softSurfaceTint,
                                         borderRadius: BorderRadius.circular(
-                                          13.r,
+                                          11.r,
+                                        ),
+                                        border: Border.all(
+                                          color: active
+                                              ? color
+                                              : context.appColors.border,
+                                          width: active ? 1.4 : 1,
                                         ),
                                       ),
                                       child: Row(
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Icon(
-                                            done
-                                                ? Icons.check_circle_rounded
-                                                : Icons
-                                                      .radio_button_unchecked_rounded,
-                                            size: 20.sp,
-                                            color: done
-                                                ? AppColors.greenColor
+                                            TaskVisuals.statusIcon(s),
+                                            size: 14.sp,
+                                            color: active
+                                                ? color
                                                 : Theme.of(context)
                                                       .colorScheme
                                                       .onSurfaceVariant,
                                           ),
-                                          SizedBox(width: 10.w),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  subtask.title,
-                                                  style:
-                                                      WorkspaceTokens.cardTitleStyle(
-                                                        context: context,
-                                                        fontSize: 13.sp,
-                                                        color: done
-                                                            ? AppColors
-                                                                  .greyColor
-                                                            : AppColors
-                                                                  .textColor,
-                                                      ).copyWith(
-                                                        decoration: done
-                                                            ? TextDecoration
-                                                                  .lineThrough
-                                                            : null,
-                                                      ),
-                                                ),
-                                                if (subAssignee != null)
-                                                  Text(
-                                                    subAssignee.displayName,
-                                                    style:
-                                                        WorkspaceTokens.captionStyle(
-                                                          context: context,
-                                                          fontSize: 11.sp,
-                                                        ),
-                                                  ),
-                                              ],
+                                          SizedBox(width: 5.w),
+                                          Text(
+                                            TaskVisuals.statusLabel(s),
+                                            style: WorkspaceTokens.captionStyle(
+                                              context: context,
+                                              color: active
+                                                  ? color
+                                                  : AppColors.textColor,
+                                              fontWeight: active
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              fontSize: 11.5.sp,
                                             ),
                                           ),
                                         ],
@@ -549,111 +326,326 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                     ),
                                   ),
                                 );
-                              }),
-                            ] else ...[
-                              SizedBox(height: 8.h),
-                              Text(
-                                'No subtasks added yet.',
-                                style: WorkspaceTokens.captionStyle(
-                                  context: context,
-                                ),
-                              ),
-                            ],
-                          ],
+                              }).toList(),
                         ),
-                      ),
-                      SizedBox(height: 14.h),
-                      TaskSubmissionSection(
-                        projectId: widget.project.id,
-                        task: _task,
-                        submissions: _submissions,
-                        currentUserId: _userId,
-                        canManage: widget.canManage,
-                        useCases: _useCases,
-                      ),
-                      SizedBox(height: 14.h),
-                      WorkspaceSurface(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            WorkspaceSectionHeader(
-                              title: 'Discussion',
-                              count: _comments.length,
-                            ),
-                            SizedBox(height: 12.h),
-                            if (_comments.isEmpty)
-                              Text(
-                                'No comments yet. Share updates or questions with the team below.',
-                                style: WorkspaceTokens.captionStyle(
-                                  context: context,
-                                ),
-                              )
-                            else
-                              ..._comments.map((comment) {
-                                final author = TaskVisuals.findMember(
-                                  widget.members,
-                                  comment.authorId,
-                                );
-                                return _CommentCard(
-                                  authorName:
-                                      author?.displayName ??
-                                      _memberLabel(comment.authorId),
-                                  authorInitials: author?.profile?.initials,
-                                  authorPhotoUrl: author?.profile?.photoUrl,
-                                  authorRole: author?.membership.role,
-                                  content: comment.content,
-                                  date: comment.createdAt,
-                                  isMine: comment.authorId == _userId,
-                                );
-                              }),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 14.h),
-                      TaskSubmissionSection(
-                        projectId: widget.project.id,
-                        task: _task,
-                        submissions: _submissions,
-                        currentUserId: _userId,
-                        canManage: widget.canManage,
-                        useCases: _useCases,
-                      ),
-                      SizedBox(height: 14.h),
-                      WorkspaceSurface(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            WorkspaceSectionHeader(
-                              title: 'Activity Timeline',
-                              count: _activity.length,
-                            ),
-                            SizedBox(height: 12.h),
-                            if (_activity.isEmpty)
-                              Text(
-                                'Updates will appear here as the task progresses.',
-                                style: WorkspaceTokens.captionStyle(
-                                  context: context,
-                                ),
-                              )
-                            else
-                              for (var i = 0; i < _activity.length; i++)
-                                _buildActivityItem(
-                                  _activity[i],
-                                  isLast: i == _activity.length - 1,
-                                ),
-                          ],
+                      ],
+                    ],
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                WorkspaceSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const WorkspaceSectionHeader(title: 'Description'),
+                      SizedBox(height: 10.h),
+                      Text(
+                        _task.description.trim().isEmpty
+                            ? 'No description has been added yet.'
+                            : _task.description.trim(),
+                        style: WorkspaceTokens.bodyStyle(
+                          context: context,
+                          color: _task.description.trim().isEmpty
+                              ? Theme.of(context).colorScheme.onSurfaceVariant
+                              : Theme.of(context).colorScheme.onSurface,
+                          fontSize: 13.5.sp,
                         ),
                       ),
                     ],
                   ),
                 ),
-                _CommentComposer(
-                  controller: _commentController,
-                  submitting: _submitting,
-                  onSend: _addComment,
+                SizedBox(height: 14.h),
+                WorkspaceSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const WorkspaceSectionHeader(title: 'People & Schedule'),
+                      SizedBox(height: 12.h),
+                      _PeoplePropertyRow(
+                        label: 'Assignee',
+                        member: assignee,
+                        fallbackName: _memberLabel(_task.assigneeId),
+                        onTap: (widget.canManage || widget.canAssign)
+                            ? _changeAssignee
+                            : null,
+                      ),
+                      SizedBox(height: 10.h),
+                      _PeoplePropertyRow(
+                        label: 'Reporter',
+                        member: reporter,
+                        fallbackName: _memberLabel(_task.reporterId),
+                      ),
+                      SizedBox(height: 10.h),
+                      Divider(height: 1, color: context.appColors.border),
+                      SizedBox(height: 10.h),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today_outlined,
+                            size: 16.sp,
+                            color: TaskVisuals.isTaskOverdue(_task)
+                                ? AppColors.redColor
+                                : AppColors.primaryColor,
+                          ),
+                          SizedBox(width: 9.w),
+                          Expanded(
+                            child: Text(
+                              'Due date',
+                              style: WorkspaceTokens.captionStyle(
+                                context: context,
+                                fontSize: 12.5.sp,
+                              ),
+                            ),
+                          ),
+                          if (_task.dueDate == null)
+                            Text(
+                              'No due date',
+                              style: WorkspaceTokens.captionStyle(
+                                context: context,
+                                fontSize: 12.5.sp,
+                              ),
+                            )
+                          else
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  WorkspaceTokens.formatShortDate(
+                                    _task.dueDate!,
+                                  ),
+                                  style: WorkspaceTokens.captionStyle(
+                                    context: context,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12.5.sp,
+                                  ),
+                                ),
+                                if (TaskVisuals.isTaskOverdue(_task)) ...[
+                                  SizedBox(width: 6.w),
+                                  const WorkspaceStatusBadge(
+                                    label: 'Overdue',
+                                    color: AppColors.redColor,
+                                    backgroundColor: AppColors.lighRedColor,
+                                    compact: true,
+                                  ),
+                                ],
+                              ],
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                WorkspaceSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      WorkspaceSectionHeader(
+                        title: 'Subtasks',
+                        subtitle: _subtasks.isEmpty
+                            ? 'Break work into smaller deliverables'
+                            : '$completedSubtasks of ${_subtasks.length} completed',
+                        count: _subtasks.length,
+                        actionLabel: widget.canManage ? 'Add' : null,
+                        onActionTap: widget.canManage && !_submitting
+                            ? _createSubtask
+                            : null,
+                      ),
+                      if (_subtasks.isNotEmpty) ...[
+                        SizedBox(height: 10.h),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            WorkspaceTokens.pillRadius,
+                          ),
+                          child: LinearProgressIndicator(
+                            minHeight: 6.h,
+                            value: completedSubtasks / _subtasks.length,
+                            backgroundColor: context.appColors.selectedSurface,
+                            valueColor: const AlwaysStoppedAnimation(
+                              AppColors.greenColor,
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 12.h),
+                        ..._subtasks.map((subtask) {
+                          final done = subtask.status == ProjectTaskStatus.done;
+                          final canUpdate =
+                              widget.canManage || subtask.assigneeId == _userId;
+                          final nextStatus =
+                              canUpdate && subtask.archivedAt == null
+                              ? TaskStatusPolicy.nextSubtaskStatus(
+                                  canManage: widget.canManage,
+                                  currentStatus: subtask.status,
+                                )
+                              : null;
+                          final subAssignee = TaskVisuals.findMember(
+                            widget.members,
+                            subtask.assigneeId,
+                          );
+                          return Padding(
+                            padding: EdgeInsets.only(bottom: 8.h),
+                            child: InkWell(
+                              key: ValueKey('subtask_status_${subtask.id}'),
+                              onTap: _submitting || nextStatus == null
+                                  ? null
+                                  : () => _changeSubtaskStatus(
+                                      subtask,
+                                      nextStatus,
+                                    ),
+                              borderRadius: BorderRadius.circular(13.r),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12.w,
+                                  vertical: 10.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: WorkspaceTokens.softSurfaceTint,
+                                  borderRadius: BorderRadius.circular(13.r),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      done
+                                          ? Icons.check_circle_rounded
+                                          : subtask.status ==
+                                                ProjectTaskStatus.inProgress
+                                          ? Icons.timelapse_rounded
+                                          : Icons
+                                                .radio_button_unchecked_rounded,
+                                      size: 20.sp,
+                                      color: done
+                                          ? AppColors.greenColor
+                                          : subtask.status ==
+                                                ProjectTaskStatus.inProgress
+                                          ? AppColors.primaryColor
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                    ),
+                                    SizedBox(width: 10.w),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            subtask.title,
+                                            style:
+                                                WorkspaceTokens.cardTitleStyle(
+                                                  context: context,
+                                                  fontSize: 13.sp,
+                                                  color: done
+                                                      ? AppColors.greyColor
+                                                      : AppColors.textColor,
+                                                ).copyWith(
+                                                  decoration: done
+                                                      ? TextDecoration
+                                                            .lineThrough
+                                                      : null,
+                                                ),
+                                          ),
+                                          if (subAssignee != null)
+                                            Text(
+                                              subAssignee.displayName,
+                                              style:
+                                                  WorkspaceTokens.captionStyle(
+                                                    context: context,
+                                                    fontSize: 11.sp,
+                                                  ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ] else ...[
+                        SizedBox(height: 8.h),
+                        Text(
+                          'No subtasks added yet.',
+                          style: WorkspaceTokens.captionStyle(context: context),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                WorkspaceSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      WorkspaceSectionHeader(
+                        title: 'Discussion',
+                        count: _comments.length,
+                      ),
+                      SizedBox(height: 12.h),
+                      if (_comments.isEmpty)
+                        Text(
+                          'No comments yet. Share updates or questions with the team below.',
+                          style: WorkspaceTokens.captionStyle(context: context),
+                        )
+                      else
+                        ..._comments.map((comment) {
+                          final author = TaskVisuals.findMember(
+                            widget.members,
+                            comment.authorId,
+                          );
+                          return _CommentCard(
+                            authorName:
+                                author?.displayName ??
+                                _memberLabel(comment.authorId),
+                            authorInitials: author?.profile?.initials,
+                            authorPhotoUrl: author?.profile?.photoUrl,
+                            authorRole: author?.membership.role,
+                            content: comment.content,
+                            date: comment.createdAt,
+                            isMine: comment.authorId == _userId,
+                          );
+                        }),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                WorkspaceSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      WorkspaceSectionHeader(
+                        title: 'Activity Timeline',
+                        count: _activity.length,
+                      ),
+                      SizedBox(height: 12.h),
+                      if (_activity.isEmpty)
+                        Text(
+                          'Updates will appear here as the task progresses.',
+                          style: WorkspaceTokens.captionStyle(context: context),
+                        )
+                      else
+                        for (var i = 0; i < _activity.length; i++)
+                          _buildActivityItem(
+                            _activity[i],
+                            isLast: i == _activity.length - 1,
+                          ),
+                    ],
+                  ),
                 ),
               ],
             ),
+          ),
+          _CommentComposer(
+            controller: _commentController,
+            submitting: _submitting,
+            onSend: _addComment,
+          ),
+        ],
+      ),
+      ),
     );
   }
 
@@ -732,7 +724,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   Future<void> _changeStatus(ProjectTaskStatus status) async {
-    setState(() => _submitting = true);
+    if (_submitting || !mounted) return;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
     try {
       await _useCases.updateStatus(
         projectId: widget.project.id,
@@ -768,17 +764,27 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   Future<void> _changeAssignee() async {
-    final result = await TaskAssigneePickerSheet.show(
-      context,
-      members: widget.members,
-      selectedAssigneeId: _task.assigneeId,
-      title: 'Reassign Task',
-    );
+    if (_submitting || _modalOpen || !mounted) return;
+    _modalOpen = true;
+    String? result;
+    try {
+      result = await TaskAssigneePickerSheet.show(
+        context,
+        members: widget.members,
+        selectedAssigneeId: _task.assigneeId,
+        title: 'Reassign Task',
+      );
+    } finally {
+      if (mounted) _modalOpen = false;
+    }
     if (result == null || !mounted) return;
     final nextAssignee = result.isEmpty ? null : result;
     if (nextAssignee == _task.assigneeId) return;
 
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
     try {
       await _useCases.updateAssignee(
         projectId: widget.project.id,
@@ -814,17 +820,33 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   Future<void> _addComment() async {
-    final content = _commentController.text.trim();
-    if (content.isEmpty) return;
-    setState(() => _submitting = true);
+    final draft = _commentController.text;
+    final content = draft.trim();
+    if (_submitting || content.isEmpty) return;
+    final requestId = _pendingCommentDraft == content
+        ? _pendingCommentRequestId ?? _newCommentRequestId()
+        : _newCommentRequestId();
+    _pendingCommentDraft = content;
+    _pendingCommentRequestId = requestId;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
     try {
       await _useCases.addComment(
         projectId: widget.project.id,
         taskId: _task.id,
         authorId: _userId,
         content: content,
+        requestId: requestId,
       );
-      _commentController.clear();
+      if (mounted) {
+        if (_commentController.text == draft) _commentController.clear();
+        if (_pendingCommentRequestId == requestId) {
+          _pendingCommentDraft = null;
+          _pendingCommentRequestId = null;
+        }
+      }
     } catch (error) {
       _setError(error);
     } finally {
@@ -832,16 +854,28 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     }
   }
 
+  String _newCommentRequestId() {
+    final random = Random.secure();
+    return List<int>.generate(
+      24,
+      (_) => random.nextInt(256),
+    ).map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+  }
+
   Future<void> _changeSubtaskStatus(
     ProjectTaskModel task,
-    bool completed,
+    ProjectTaskStatus nextStatus,
   ) async {
-    setState(() => _submitting = true);
+    if (_submitting || !mounted) return;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
     try {
       await _useCases.updateStatus(
         projectId: widget.project.id,
         taskId: task.id,
-        status: completed ? ProjectTaskStatus.done : ProjectTaskStatus.todo,
+        status: nextStatus,
         actorId: _userId,
       );
     } catch (error) {
@@ -852,21 +886,172 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   Future<void> _createSubtask() async {
-    final controller = TextEditingController();
-    final title = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => WorkspaceBottomSheet(
+    if (_submitting || _modalOpen || !mounted) return;
+    _modalOpen = true;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => _SubtaskSheet(
+          parentTitle: _task.title,
+          onSubmit: (title) async {
+            await _useCases.createTask(
+              ProjectTaskModel(
+                id: '',
+                projectId: widget.project.id,
+                title: title,
+                description: '',
+                type: ProjectTaskType.subtask,
+                priority: _task.priority,
+                status: ProjectTaskStatus.todo,
+                reporterId: _userId,
+                assigneeId: _task.assigneeId,
+                createdAt: null,
+                updatedAt: null,
+                parentTaskId: _task.id,
+              ),
+            );
+          },
+        ),
+      );
+    } finally {
+      if (mounted) _modalOpen = false;
+    }
+  }
+
+  Future<void> _editTask() async {
+    if (_submitting || _modalOpen || !mounted) return;
+    _modalOpen = true;
+    String? saveFailure;
+    try {
+      await TaskFormSheet.showEdit(
+        context,
+        project: widget.project,
+        userId: _userId,
+        task: _task,
+        members: widget.members,
+        failureMessage: () => saveFailure,
+        onSubmit: (updated) async {
+          if (_submitting || !mounted) return false;
+          setState(() {
+            _submitting = true;
+            _error = null;
+          });
+          try {
+            await _useCases.updateTask(task: updated, actorId: _userId);
+            if (mounted) setState(() => _task = updated);
+            return true;
+          } catch (error) {
+            saveFailure = error.toString();
+            return false;
+          } finally {
+            if (mounted) setState(() => _submitting = false);
+          }
+        },
+      );
+    } finally {
+      if (mounted) _modalOpen = false;
+    }
+  }
+
+  Future<void> _archive() async {
+    if (_submitting || _modalOpen || !mounted) return;
+    _modalOpen = true;
+    try {
+      final shouldArchive = await WorkspaceConfirmationDialog.show(
+        context,
+        title: 'Archive Task?',
+        message: 'This task will be removed from the active board. Comments and activity history are preserved.',
+        confirmLabel: 'Archive Task',
+        isDestructive: true,
+        icon: Icons.archive_outlined,
+      );
+      if (!mounted || !shouldArchive) return;
+
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        await _useCases.archiveTask(
+          projectId: widget.project.id,
+          taskId: _task.id,
+          actorId: _userId,
+        );
+        if (mounted) Navigator.pop(context);
+      } catch (error) {
+        _setError(error);
+      } finally {
+        if (mounted) setState(() => _submitting = false);
+      }
+    } finally {
+      if (mounted) _modalOpen = false;
+    }
+  }
+}
+
+class _SubtaskSheet extends StatefulWidget {
+  const _SubtaskSheet({required this.parentTitle, required this.onSubmit});
+
+  final String parentTitle;
+  final Future<void> Function(String title) onSubmit;
+
+  @override
+  State<_SubtaskSheet> createState() => _SubtaskSheetState();
+}
+
+class _SubtaskSheetState extends State<_SubtaskSheet> {
+  final _controller = TextEditingController();
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final title = _controller.text.trim();
+    if (_submitting) return;
+    if (title.isEmpty) {
+      setState(() => _error = 'Enter a subtask title.');
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await widget.onSubmit(title);
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Could not save the subtask. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_submitting,
+      child: WorkspaceBottomSheet(
+        canClose: !_submitting,
         title: 'Add Subtask',
-        subtitle: 'Create a smaller step under "${_task.title}"',
+        subtitle: 'Create a smaller step under "${widget.parentTitle}"',
         footer: Row(
           children: [
             Expanded(
               child: WorkspaceSecondaryButton(
                 label: 'Cancel',
                 compact: true,
-                onPressed: () => Navigator.pop(sheetContext),
+                onPressed: _submitting ? null : () => Navigator.pop(context),
               ),
             ),
             SizedBox(width: 10.w),
@@ -874,96 +1059,28 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               child: WorkspacePrimaryButton(
                 label: 'Add Subtask',
                 compact: true,
-                onPressed: () {
-                  final text = controller.text.trim();
-                  if (text.isNotEmpty) Navigator.pop(sheetContext, text);
-                },
+                isLoading: _submitting,
+                onPressed: _submit,
               ),
             ),
           ],
         ),
-        child: WorkspaceTextField(
-          controller: controller,
-          label: 'Subtask title',
-          hintText: 'e.g. Write validation unit tests',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            WorkspaceTextField(
+              controller: _controller,
+              label: 'Subtask title',
+              hintText: 'e.g. Write validation unit tests',
+            ),
+            if (_error != null) ...[
+              SizedBox(height: 8.h),
+              Text(_error!, style: TextStyle(color: AppColors.redColor)),
+            ],
+          ],
         ),
       ),
     );
-    controller.dispose();
-    if (title == null || title.isEmpty) return;
-
-    setState(() => _submitting = true);
-    try {
-      await _useCases.createTask(
-        ProjectTaskModel(
-          id: '',
-          projectId: widget.project.id,
-          title: title,
-          description: '',
-          type: ProjectTaskType.subtask,
-          priority: _task.priority,
-          status: ProjectTaskStatus.todo,
-          reporterId: _userId,
-          assigneeId: _task.assigneeId,
-          createdAt: null,
-          updatedAt: null,
-          parentTaskId: _task.id,
-        ),
-      );
-    } catch (error) {
-      _setError(error);
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
-  Future<void> _editTask() async {
-    await TaskFormSheet.showEdit(
-      context,
-      project: widget.project,
-      userId: _userId,
-      task: _task,
-      members: widget.members,
-      onSubmit: (updated) async {
-        setState(() => _submitting = true);
-        try {
-          await _useCases.updateTask(task: updated, actorId: _userId);
-          if (mounted) setState(() => _task = updated);
-          return true;
-        } catch (error) {
-          _setError(error);
-          return false;
-        } finally {
-          if (mounted) setState(() => _submitting = false);
-        }
-      },
-    );
-  }
-
-  Future<void> _archive() async {
-    final shouldArchive = await WorkspaceConfirmationDialog.show(
-      context,
-      title: 'Archive Task?',
-      message: 'This task will be removed from the active board. Comments and activity history are preserved.',
-      confirmLabel: 'Archive Task',
-      isDestructive: true,
-      icon: Icons.archive_outlined,
-    );
-    if (!shouldArchive) return;
-
-    setState(() => _submitting = true);
-    try {
-      await _useCases.archiveTask(
-        projectId: widget.project.id,
-        taskId: _task.id,
-        actorId: _userId,
-      );
-      if (mounted) Navigator.pop(context);
-    } catch (error) {
-      _setError(error);
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
   }
 }
 

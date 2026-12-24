@@ -158,88 +158,79 @@ class TaskCard extends StatelessWidget {
             SizedBox(height: 12.h),
             Divider(height: 1, color: semantic.divider),
             SizedBox(height: 10.h),
-            Row(
+            Wrap(
+              spacing: 12.w,
+              runSpacing: 8.h,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 WorkspaceTagPill(
                   label: TaskVisuals.typeLabel(task.type),
                   icon: TaskVisuals.typeIcon(task.type),
                 ),
-                if (task.dueDate != null) ...[
-                  SizedBox(width: 8.w),
-                  Flexible(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.calendar_today_outlined,
-                          size: 13.sp,
+                if (task.dueDate != null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.calendar_today_outlined,
+                        size: 13.sp,
+                        color: isOverdue
+                            ? AppColors.redColor
+                            : semantic.textSecondary,
+                      ),
+                      SizedBox(width: 4.w),
+                      Text(
+                        WorkspaceTokens.formatDueLabel(task.dueDate!),
+                        style: WorkspaceTokens.captionStyle(
+                          context: context,
                           color: isOverdue
                               ? AppColors.redColor
                               : semantic.textSecondary,
+                          fontWeight: isOverdue
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          fontSize: 11.sp,
                         ),
-                        SizedBox(width: 4.w),
+                      ),
+                    ],
+                  ),
+                if (assignee != null)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: 180.w),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        WorkspaceAvatar(
+                          name: assignee.displayName,
+                          initials: assignee.profile?.initials,
+                          photoUrl: assignee.profile?.photoUrl,
+                          size: 24.w,
+                        ),
+                        SizedBox(width: 6.w),
                         Flexible(
                           child: Text(
-                            WorkspaceTokens.formatDueLabel(task.dueDate!),
+                            assignee.displayName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: WorkspaceTokens.captionStyle(
                               context: context,
-                              color: isOverdue
-                                  ? AppColors.redColor
-                                  : semantic.textSecondary,
-                              fontWeight: isOverdue
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              fontSize: 11.sp,
+                              color: semantic.textPrimary,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 11.5.sp,
                             ),
                           ),
                         ),
                       ],
                     ),
+                  )
+                else
+                  Text(
+                    'Unassigned',
+                    style: WorkspaceTokens.captionStyle(
+                      context: context,
+                      fontSize: 11.sp,
+                    ),
                   ),
-                ],
-                SizedBox(width: 8.w),
-                Expanded(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: assignee != null
-                        ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              WorkspaceAvatar(
-                                name: assignee.displayName,
-                                initials: assignee.profile?.initials,
-                                photoUrl: assignee.profile?.photoUrl,
-                                size: 24.w,
-                              ),
-                              SizedBox(width: 6.w),
-                              Flexible(
-                                child: Text(
-                                  assignee.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: WorkspaceTokens.captionStyle(
-                                    context: context,
-                                    color: semantic.textPrimary,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 11.5.sp,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        : Text(
-                            'Unassigned',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: WorkspaceTokens.captionStyle(
-                              context: context,
-                              fontSize: 11.sp,
-                            ),
-                          ),
-                  ),
-                ),
               ],
             ),
           ],

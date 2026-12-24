@@ -24,6 +24,8 @@ class ProjectModel extends ProjectEntity {
     required super.status,
     super.projectUrl,
     super.coverImageUrl,
+    super.recruitmentOpensAt,
+    super.recruitmentDeadline,
   });
 
   factory ProjectModel.fromEntity(ProjectEntity entity) {
@@ -49,6 +51,8 @@ class ProjectModel extends ProjectEntity {
       status: entity.status,
       projectUrl: entity.projectUrl,
       coverImageUrl: entity.coverImageUrl,
+      recruitmentOpensAt: entity.recruitmentOpensAt,
+      recruitmentDeadline: entity.recruitmentDeadline,
     );
   }
 
@@ -95,6 +99,10 @@ class ProjectModel extends ProjectEntity {
         'technologies': structuredTechnologies.map((t) => t.toMap()).toList(),
       'totalOpenSeats': totalOpenSeats,
       'status': status,
+      if (recruitmentOpensAt != null)
+        'recruitmentOpensAt': Timestamp.fromDate(recruitmentOpensAt!.toUtc()),
+      if (recruitmentDeadline != null)
+        'recruitmentDeadline': Timestamp.fromDate(recruitmentDeadline!.toUtc()),
       'projectUrl': url,
       'coverImage': coverImageUrl,
       if (clearLegacyImageFields) ...{'imageUrl': null, 'projectImage': null},

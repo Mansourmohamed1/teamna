@@ -37,6 +37,42 @@ class MarkAllNotificationsReadUseCase {
 }
 
 @injectable
+class ArchiveNotificationUseCase {
+  ArchiveNotificationUseCase(this._repository);
+  final NotificationRepositoryInterface _repository;
+
+  Future<void> call(String notificationId) =>
+      _repository.archiveNotification(notificationId);
+}
+
+@injectable
+class UnarchiveNotificationUseCase {
+  UnarchiveNotificationUseCase(this._repository);
+  final NotificationRepositoryInterface _repository;
+
+  Future<void> call(String notificationId) =>
+      _repository.unarchiveNotification(notificationId);
+}
+
+@injectable
+class DeleteNotificationUseCase {
+  DeleteNotificationUseCase(this._repository);
+  final NotificationRepositoryInterface _repository;
+
+  Future<void> call(String notificationId) =>
+      _repository.deleteNotification(notificationId);
+}
+
+@injectable
+class RestoreNotificationUseCase {
+  RestoreNotificationUseCase(this._repository);
+  final NotificationRepositoryInterface _repository;
+
+  Future<void> call(String notificationId) =>
+      _repository.restoreNotification(notificationId);
+}
+
+@injectable
 class RegisterDeviceTokenUseCase {
   RegisterDeviceTokenUseCase(this._repository);
   final NotificationRepositoryInterface _repository;

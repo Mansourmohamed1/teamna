@@ -12,22 +12,19 @@ import 'package:t2mna/features/project_workspace/presentation/widgets/overview/w
 class WorkspaceTaskDetailSheet extends StatelessWidget {
   final WorkspaceTaskModel task;
   final String? assigneeDisplayName;
-  final ValueChanged<int> onOpenBoardFilter;
 
   const WorkspaceTaskDetailSheet({
     super.key,
     required this.task,
     this.assigneeDisplayName,
-    required this.onOpenBoardFilter,
   });
 
-  static Future<void> show(
+  static Future<int?> show(
     BuildContext context, {
     required WorkspaceTaskModel task,
     String? assigneeDisplayName,
-    required ValueChanged<int> onOpenBoardFilter,
   }) {
-    return showModalBottomSheet<void>(
+    return showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       backgroundColor: context.appColors.elevatedSurface,
@@ -39,7 +36,6 @@ class WorkspaceTaskDetailSheet extends StatelessWidget {
       builder: (_) => WorkspaceTaskDetailSheet(
         task: task,
         assigneeDisplayName: assigneeDisplayName,
-        onOpenBoardFilter: onOpenBoardFilter,
       ),
     );
   }
@@ -216,10 +212,8 @@ class WorkspaceTaskDetailSheet extends StatelessWidget {
             AppButton(
               text: 'Open in Board',
               height: 46.h,
-              onPressed: () {
-                Navigator.pop(context);
-                onOpenBoardFilter(task.status.boardFilterIndex);
-              },
+              onPressed: () =>
+                  Navigator.pop(context, task.status.boardFilterIndex),
             ),
           ],
         ),
@@ -234,7 +228,6 @@ class WorkspaceTaskListSheet extends StatelessWidget {
   final List<WorkspaceTaskModel> tasks;
   final Color accentColor;
   final Map<String, String> memberNames;
-  final ValueChanged<int> onOpenBoardFilter;
 
   const WorkspaceTaskListSheet({
     super.key,
@@ -243,19 +236,17 @@ class WorkspaceTaskListSheet extends StatelessWidget {
     required this.tasks,
     required this.accentColor,
     required this.memberNames,
-    required this.onOpenBoardFilter,
   });
 
-  static Future<void> show(
+  static Future<WorkspaceTaskListAction?> show(
     BuildContext context, {
     required String title,
     required String subtitle,
     required List<WorkspaceTaskModel> tasks,
     required Color accentColor,
     required Map<String, String> memberNames,
-    required ValueChanged<int> onOpenBoardFilter,
   }) {
-    return showModalBottomSheet<void>(
+    return showModalBottomSheet<WorkspaceTaskListAction>(
       context: context,
       isScrollControlled: true,
       backgroundColor: context.appColors.elevatedSurface,
@@ -270,7 +261,6 @@ class WorkspaceTaskListSheet extends StatelessWidget {
         tasks: tasks,
         accentColor: accentColor,
         memberNames: memberNames,
-        onOpenBoardFilter: onOpenBoardFilter,
       ),
     );
   }
@@ -333,12 +323,12 @@ class WorkspaceTaskListSheet extends StatelessWidget {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14.r),
                         onTap: () {
-                          Navigator.pop(context);
-                          WorkspaceTaskDetailSheet.show(
+                          // Return the selection to the route that opened this
+                          // sheet. It can open task details after this route has
+                          // finished closing, without reusing a closing context.
+                          Navigator.pop(
                             context,
-                            task: task,
-                            assigneeDisplayName: memberNames[task.assigneeId],
-                            onOpenBoardFilter: onOpenBoardFilter,
+                            WorkspaceTaskListAction.openTask(task),
                           );
                         },
                         child: Padding(
@@ -410,13 +400,12 @@ class WorkspaceTaskListSheet extends StatelessWidget {
               AppButton(
                 text: 'Go to Board',
                 height: 46.h,
-                onPressed: () {
-                  Navigator.pop(context);
-                  final filter = tasks.isNotEmpty
-                      ? tasks.first.status.boardFilterIndex
-                      : 0;
-                  onOpenBoardFilter(filter);
-                },
+                onPressed: () => Navigator.pop(
+                  context,
+                  WorkspaceTaskListAction.openBoard(
+                    tasks.isNotEmpty ? tasks.first.status.boardFilterIndex : 0,
+                  ),
+                ),
               ),
             ],
           ),
@@ -424,6 +413,15 @@ class WorkspaceTaskListSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+class WorkspaceTaskListAction {
+  const WorkspaceTaskListAction.openTask(this.task) : boardFilterIndex = null;
+
+  const WorkspaceTaskListAction.openBoard(this.boardFilterIndex) : task = null;
+
+  final WorkspaceTaskModel? task;
+  final int? boardFilterIndex;
 }
 
 class _DetailMetaRow extends StatelessWidget {

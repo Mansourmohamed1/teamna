@@ -5,17 +5,29 @@ import 'package:t2mna/core/routes/routes_name.dart';
 import 'package:t2mna/core/theme/app_colors.dart';
 import 'package:t2mna/features/notifications/domain/usecases/notification_usecases.dart';
 
-class NotificationBellButton extends StatelessWidget {
+class NotificationBellButton extends StatefulWidget {
   const NotificationBellButton({super.key, this.onTap, this.iconColor});
 
   final VoidCallback? onTap;
   final Color? iconColor;
 
   @override
+  State<NotificationBellButton> createState() => _NotificationBellButtonState();
+}
+
+class _NotificationBellButtonState extends State<NotificationBellButton> {
+  late final Stream<int> _unreadStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _unreadStream = getIt<WatchUnreadNotificationCountUseCase>()();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final watchUnread = getIt<WatchUnreadNotificationCountUseCase>();
     return StreamBuilder<int>(
-      stream: watchUnread(),
+      stream: _unreadStream,
       builder: (context, snapshot) {
         final count = snapshot.data ?? 0;
         final badgeText = count > 99 ? '99+' : '$count';
@@ -23,7 +35,7 @@ class NotificationBellButton extends StatelessWidget {
         return InkWell(
           borderRadius: BorderRadius.circular(14.r),
           onTap:
-              onTap ??
+              widget.onTap ??
               () => Navigator.pushNamed(context, RouteNames.notifications),
           child: Stack(
             clipBehavior: Clip.none,
@@ -34,7 +46,7 @@ class NotificationBellButton extends StatelessWidget {
                   Icons.notifications_none_rounded,
                   size: 24.sp,
                   color:
-                      iconColor ??
+                      widget.iconColor ??
                       Theme.of(context).iconTheme.color ??
                       AppColors.textColor,
                 ),
